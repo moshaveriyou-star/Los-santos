@@ -103,3 +103,4 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_position
+        driver.global_rotation = Vector3(driver.global_rotation.x, global_rotation.y, driver.global_rotation.z)
