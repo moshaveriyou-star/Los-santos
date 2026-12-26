@@ -4,6 +4,7 @@ signal jump_pressed
 signal run_changed(active: bool)
 signal camera_pressed
 signal save_pressed
+signal interact_pressed
 
 class VirtualJoystick extends Control:
     signal vector_changed(value: Vector2)
@@ -81,6 +82,8 @@ func _build_hud() -> void:
     camera.pressed.connect(func(): camera_pressed.emit())
     var save := _make_button("ذخیره", Vector2(1, 0), Vector2(-220, 18), Vector2(-125, 72))
     save.pressed.connect(func(): save_pressed.emit())
+    var interact := _make_button("سوار / پیاده", Vector2(1, 1), Vector2(-220, -190), Vector2(-115, -135))
+    interact.pressed.connect(func(): interact_pressed.emit())
 
     status_label = Label.new()
     status_label.text = "SANDBOX  •  آفلاین"
