@@ -13,6 +13,7 @@ var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
 var current_vehicle: Variant
+var wanted_system: Node
 var in_vehicle_transition := false
 var saved_collision_layer := 1
 var saved_collision_mask := 1
@@ -110,6 +111,8 @@ func _toggle_vehicle() -> void:
             nearest = candidate
     if nearest != null:
         current_vehicle = nearest
+        if is_instance_valid(wanted_system):
+            wanted_system.add_attention(1)
         in_vehicle_transition = true
         saved_collision_layer = collision_layer
         saved_collision_mask = collision_mask
