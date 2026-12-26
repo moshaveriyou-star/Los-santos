@@ -122,7 +122,7 @@ func _create_interior(building_pos: Vector3, building_size: Vector3, seed: int) 
     # Simple original furniture gives each accessible space a readable purpose.
     _box(room_origin + Vector3(-1.6, 0.55, -1.2), Vector3(2.2, 1.1, 1.0), Color(0.28, 0.22, 0.18))
     _box(room_origin + Vector3(1.5, 0.45, 1.2), Vector3(1.5, 0.9, 0.8), Color(0.18, 0.27, 0.30))
-    _make_portal(building_pos + Vector3(0, 0.9, building_size.z * 0.5 + 0.8), room_origin + Vector3(0, 0.1, 2.8), "Enter")
+    _make_portal(building_pos + Vector3(0, 0.9, building_size.z * 0.5 + 0.8), room_origin + Vector3(0, 0.1, 1.3), "Enter")
     _make_portal(room_origin + Vector3(0, 0.9, 2.8), building_pos + Vector3(0, 0.1, building_size.z * 0.5 + 2.0), "Exit")
 
 func _make_portal(portal_position: Vector3, destination: Vector3, label_text: String) -> void:
