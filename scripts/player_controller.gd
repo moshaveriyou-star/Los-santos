@@ -19,6 +19,7 @@ var saved_collision_mask := 1
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
+    add_to_group("player")
     _build_character()
     _setup_mobile_hud()
     _load_game()
