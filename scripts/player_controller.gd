@@ -76,7 +76,7 @@ func _build_character() -> void:
 
 func _setup_mobile_hud() -> void:
     mobile_hud = preload("res://scripts/mobile_hud.gd").new()
-    get_tree().root.add_child.call_deferred(mobile_hud)
+    get_tree().root.add_child(mobile_hud)
     mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
     mobile_hud.jump_pressed.connect(_jump)
     mobile_hud.run_changed.connect(func(active: bool): mobile_running = active)
