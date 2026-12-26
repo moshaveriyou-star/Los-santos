@@ -3,6 +3,7 @@ extends CanvasLayer
 signal jump_pressed
 signal run_changed(active: bool)
 signal camera_pressed
+signal save_pressed
 
 class VirtualJoystick extends Control:
     signal vector_changed(value: Vector2)
@@ -78,6 +79,8 @@ func _build_hud() -> void:
     run.button_up.connect(func(): run_changed.emit(false))
     var camera := _make_button("دوربین", Vector2(1, 0), Vector2(-115, 18), Vector2(-20, 72))
     camera.pressed.connect(func(): camera_pressed.emit())
+    var save := _make_button("ذخیره", Vector2(1, 0), Vector2(-220, 18), Vector2(-125, 72))
+    save.pressed.connect(func(): save_pressed.emit())
 
     status_label = Label.new()
     status_label.text = "SANDBOX  •  آفلاین"
