@@ -14,7 +14,7 @@ func _ready() -> void:
     var vehicle_script := preload("res://scripts/vehicle_controller.gd")
     var vehicle := CharacterBody3D.new()
     vehicle.set_script(vehicle_script)
-    vehicle.position = Vector3(5.5, 0.05, 8)
+    vehicle.position = Vector3(0, 0.05, 4.0)
     add_child(vehicle)
 
 func _make_environment() -> void:
