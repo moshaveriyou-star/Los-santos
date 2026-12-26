@@ -60,6 +60,8 @@ func _build_rig() -> void:
     right_arm = _limb("RightArm", Vector3(0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
     left_leg = _limb("LeftLeg", Vector3(-0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
     right_leg = _limb("RightLeg", Vector3(0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
+    left_arm.position.y += 1.15
+    right_arm.position.y += 1.15
 
 func _limb(label: String, pos: Vector3, radius: float, height: float, color: Color) -> Node3D:
     var pivot := Node3D.new()
