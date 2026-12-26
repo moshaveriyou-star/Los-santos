@@ -1,6 +1,5 @@
 extends CharacterBody3D
-## Original playable protagonist for the offline city sandbox.
-## Visual placeholder is assembled from primitive meshes; replace with a commissioned/licensed rigged model later.
+## Original placeholder protagonist with keyboard, mouse, and mobile touch controls.
 
 @export var walk_speed := 5.0
 @export var run_speed := 8.0
@@ -10,10 +9,14 @@ extends CharacterBody3D
 var first_person := false
 var camera_pivot: Node3D
 var camera: Camera3D
+var mobile_hud: CanvasLayer
+var mobile_move := Vector2.ZERO
+var mobile_running := false
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
     _build_character()
+    _setup_mobile_hud()
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -37,9 +40,7 @@ func _capsule(radius: float, height: float) -> CapsuleMesh:
     return mesh
 
 func _build_character() -> void:
-    # Distinct original character silhouette and streetwear palette.
-    var torso := _capsule(0.30, 0.82)
-    _part(self, torso, Vector3(0, 1.12, 0), Color(0.12, 0.28, 0.34))
+    _part(self, _capsule(0.30, 0.82), Vector3(0, 1.12, 0), Color(0.12, 0.28, 0.34))
     var head := SphereMesh.new()
     head.radius = 0.19
     head.height = 0.38
@@ -48,8 +49,7 @@ func _build_character() -> void:
     hair.radius = 0.195
     hair.height = 0.20
     _part(self, hair, Vector3(0, 1.91, 0), Color(0.075, 0.06, 0.05))
-    var pants := _capsule(0.29, 0.72)
-    _part(self, pants, Vector3(0, 0.48, 0), Color(0.12, 0.14, 0.18))
+    _part(self, _capsule(0.29, 0.72), Vector3(0, 0.48, 0), Color(0.12, 0.14, 0.18))
     var shoe := BoxMesh.new()
     shoe.size = Vector3(0.22, 0.12, 0.36)
     _part(self, shoe, Vector3(-0.15, 0.08, -0.035), Color(0.08, 0.08, 0.09))
@@ -74,6 +74,18 @@ func _build_character() -> void:
     camera.current = true
     camera_pivot.add_child(camera)
 
+func _setup_mobile_hud() -> void:
+    mobile_hud = preload("res://scripts/mobile_hud.gd").new()
+    get_tree().root.add_child.call_deferred(mobile_hud)
+    mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
+    mobile_hud.jump_pressed.connect(_jump)
+    mobile_hud.run_changed.connect(func(active: bool): mobile_running = active)
+    mobile_hud.camera_pressed.connect(toggle_camera)
+
+func _jump() -> void:
+    if is_on_floor():
+        velocity.y = jump_velocity
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * mouse_sensitivity)
@@ -93,10 +105,13 @@ func _physics_process(delta: float) -> void:
         velocity.y -= gravity * delta
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
+
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    if mobile_move.length() > 0.12:
+        input_dir = mobile_move
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-    var current_speed := run_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
-    if direction:
+    var current_speed := run_speed if (Input.is_key_pressed(KEY_SHIFT) or mobile_running) else walk_speed
+    if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
     else:
