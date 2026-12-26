@@ -1,5 +1,5 @@
 extends Node3D
-## Procedural original greybox district. All geometry is generated at runtime.
+## Procedural original district with city-wide ambient population and accessible prototype interiors. All geometry is generated at runtime.
 
 const BLOCK_SPACING := 18.0
 const ROAD_WIDTH := 5.0
@@ -32,28 +32,34 @@ func _ready() -> void:
     add_child(settings)
 
 func _spawn_pedestrians() -> void:
-    for i in range(12):
+    for i in range(64):
         var npc := CharacterBody3D.new()
         npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
-        npc.position = Vector3(randf_range(-70, 70), 0.15, randf_range(-70, 70))
+        npc.position = Vector3(randf_range(-84, 84), 0.15, randf_range(-84, 84))
         add_child(npc)
 
 func _spawn_traffic() -> void:
-    for i in range(4):
-        var car := CharacterBody3D.new()
-        car.set_script(preload("res://scripts/traffic_ai.gd"))
-        car.position = Vector3(-70.0 + float(i) * 28.0, 0.1, -8.0)
-        add_child(car)
-        car.set_route(PackedVector3Array([
-            Vector3(-75, 0.1, -8), Vector3(75, 0.1, -8),
-            Vector3(75, 0.1, 8), Vector3(-75, 0.1, 8)
-        ]))
+    # Three cars on each of eight district-wide loops: 24 active traffic vehicles.
+    for route_index in range(8):
+        var road_z := -72.0 + float(route_index) * 20.0
+        var route := PackedVector3Array([
+            Vector3(-82, 0.1, road_z - 2.5),
+            Vector3(82, 0.1, road_z - 2.5),
+            Vector3(82, 0.1, road_z + 2.5),
+            Vector3(-82, 0.1, road_z + 2.5)
+        ])
+        for car_index in range(3):
+            var car := CharacterBody3D.new()
+            car.set_script(preload("res://scripts/traffic_ai.gd"))
+            car.position = route[0] + Vector3(float(car_index) * 48.0, 0, 0)
+            add_child(car)
+            car.set_route(route)
 
 func _spawn_police(player: Node3D, wanted: Node) -> void:
-    for i in range(2):
+    for i in range(6):
         var unit := CharacterBody3D.new()
         unit.set_script(preload("res://scripts/police_ai.gd"))
-        unit.position = Vector3(45.0 + float(i) * 8.0, 0.1, 45.0)
+        unit.position = Vector3(45.0 + float(i % 3) * 8.0, 0.1, 45.0 + float(i / 3) * 9.0)
         add_child(unit)
         unit.target = player
         unit.wanted = wanted
@@ -102,11 +108,57 @@ func _make_city() -> void:
             var palette := [Color(0.38, 0.40, 0.43), Color(0.48, 0.43, 0.37), Color(0.34, 0.39, 0.42), Color(0.52, 0.50, 0.44)]
             _building(center, Vector3(width, height, depth), palette[seed % palette.size()], seed)
 
+func _create_interior(building_pos: Vector3, building_size: Vector3, seed: int) -> void:
+    var room_index := int(seed % 9)
+    var room_origin := Vector3(250.0 + float(room_index) * 12.0, -28.0, 0)
+    var room_size := Vector3(8.0, 3.4, 8.0)
+    var floor_color := Color(0.34, 0.31, 0.27)
+    _box(room_origin + Vector3(0, -0.18, 0), Vector3(room_size.x, 0.36, room_size.z), floor_color)
+    _box(room_origin + Vector3(0, room_size.y * 0.5, -room_size.z * 0.5), Vector3(room_size.x, room_size.y, 0.25), Color(0.48, 0.45, 0.40))
+    _box(room_origin + Vector3(-room_size.x * 0.5, room_size.y * 0.5, 0), Vector3(0.25, room_size.y, room_size.z), Color(0.48, 0.45, 0.40))
+    _box(room_origin + Vector3(room_size.x * 0.5, room_size.y * 0.5, 0), Vector3(0.25, room_size.y, room_size.z), Color(0.48, 0.45, 0.40))
+    _box(room_origin + Vector3(0, room_size.y * 0.5, room_size.z * 0.5), Vector3(room_size.x, room_size.y, 0.25), Color(0.48, 0.45, 0.40))
+    _box(room_origin + Vector3(0, room_size.y + 0.12, 0), Vector3(room_size.x, 0.24, room_size.z), Color(0.39, 0.38, 0.35))
+    # Simple original furniture gives each accessible space a readable purpose.
+    _box(room_origin + Vector3(-1.6, 0.55, -1.2), Vector3(2.2, 1.1, 1.0), Color(0.28, 0.22, 0.18))
+    _box(room_origin + Vector3(1.5, 0.45, 1.2), Vector3(1.5, 0.9, 0.8), Color(0.18, 0.27, 0.30))
+    _make_portal(building_pos + Vector3(0, 0.9, building_size.z * 0.5 + 0.8), room_origin + Vector3(0, 0.1, 2.8), "Enter")
+    _make_portal(room_origin + Vector3(0, 0.9, 2.8), building_pos + Vector3(0, 0.1, building_size.z * 0.5 + 2.0), "Exit")
+
+func _make_portal(portal_position: Vector3, destination: Vector3, label_text: String) -> void:
+    var portal := Area3D.new()
+    portal.position = portal_position
+    portal.collision_layer = 0
+    portal.collision_mask = 1
+    var shape_node := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(1.8, 2.0, 1.8)
+    shape_node.shape = shape
+    portal.add_child(shape_node)
+    portal.body_entered.connect(_on_portal_body_entered.bind(destination, label_text))
+    add_child(portal)
+
+func _on_portal_body_entered(body: Node3D, destination: Vector3, label_text: String) -> void:
+    if body.is_in_group("player"):
+        body.global_position = destination
+        if body is CharacterBody3D:
+            body.velocity = Vector3.ZERO
+
 func _sidewalk(pos: Vector3, size: Vector3) -> void:
     _box(pos, size, Color(0.43, 0.43, 0.41))
 
 func _building(pos: Vector3, size: Vector3, color: Color, seed: int) -> void:
-    _box(pos, size, color)
+    var has_interior := seed % 9 == 0
+    if has_interior:
+        # Leave a ground-floor doorway gap in the front wall of selected buildings.
+        var wall_z := size.z * 0.5
+        var side_width := (size.x - 1.5) * 0.5
+        _box(pos + Vector3(-size.x * 0.25 - 0.375, 0, 0), Vector3(side_width, size.y, size.z), color)
+        _box(pos + Vector3(size.x * 0.25 + 0.375, 0, 0), Vector3(side_width, size.y, size.z), color)
+        _box(pos + Vector3(0, size.y * 0.5 - 1.25, 0), Vector3(1.5, 2.5, size.z), color)
+        _create_interior(pos, size, seed)
+    else:
+        _box(pos, size, color)
     var roof := BoxMesh.new()
     roof.size = Vector3(size.x + 0.25, 0.22, size.z + 0.25)
     _visual(roof, pos + Vector3(0, size.y * 0.5 + 0.12, 0), color.darkened(0.22))
