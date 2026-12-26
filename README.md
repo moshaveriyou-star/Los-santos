@@ -12,7 +12,10 @@ An original, offline-first open-world sandbox prototype built with Godot 4. It i
 - Right-side touch swipes rotate the camera; E / touch interaction enters or exits the nearby starter car.
 - One simple arcade-style drivable car with mobile steering/throttle input, a hinged driver door animation, and a follow camera.
 - Vehicle entry/exit transitions: character moves to the driver-side door, the door opens/closes, and the character switches to the seated/driver state.
-- Basic vehicle controller and six-stage fictional wanted-level state script.
+- Basic arcade vehicle controller and a six-stage wanted meter with on-screen stars and passive cooldown.
+- Twelve lightweight wandering pedestrian NPCs and four autonomous waypoint traffic cars in the starter district.
+- Two simple police pursuit units that follow the player while the wanted level is active.
+- In-game settings overlay with a shadow toggle and UI scale options.
 - GL Compatibility renderer selected for broad mobile device support.
 
 ## Controls
@@ -32,14 +35,14 @@ An original, offline-first open-world sandbox prototype built with Godot 4. It i
 
 ## Current limitations
 
-This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. There are not yet enterable buildings, traffic simulation, police behavior, a finished vehicle with wheel physics, mission systems, a save/load menu, audio, settings menu, or a tested Android APK export pipeline.
+This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: traffic follows a fixed loop, pedestrians wander locally, and police chase only while the wanted level is set by game logic. Buildings are still solid exterior shells with no enterable interiors. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, mission system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
 
 ## Development priorities
 
 1. Validate and profile the mobile build on real Android devices.
 2. Replace placeholder geometry with optimized, original or properly licensed assets.
 3. Replace the procedural rig with a properly licensed, skinned character and authored animation clips; refine vehicle entry/exit and driving poses.
-4. Build enterable interiors, traffic and pedestrian AI in small performance-tested stages.
+4. Build enterable interiors and expand traffic/pedestrian/police AI in performance-tested stages.
 5. Add local save data, settings and accessibility options.
 6. Configure Android export, signing and store compliance after the project is stable.
 
