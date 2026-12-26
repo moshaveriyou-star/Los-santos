@@ -95,7 +95,7 @@ func _toggle_vehicle() -> void:
         collision_layer = saved_collision_layer
         collision_mask = saved_collision_mask
         visible = true
-        global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
+        global_position = vehicle.global_position - vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
         return
 
     var nearest: Node3D
@@ -116,7 +116,7 @@ func _toggle_vehicle() -> void:
         animator.play("enter_vehicle")
         nearest.animate_door(true)
         var door_side := nearest.global_transform.basis.x * 1.15
-        var target := nearest.global_position + door_side + Vector3.UP * 0.05
+        var target := nearest.global_position - door_side + Vector3.UP * 0.05
         var tween := create_tween()
         tween.tween_property(self, "global_position", target, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
         await tween.finished
@@ -131,6 +131,8 @@ func _toggle_vehicle() -> void:
 func _jump() -> void:
     if is_on_floor():
         velocity.y = jump_velocity
+        var animator: Node = get_meta("animator")
+        animator.play("jump")
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
