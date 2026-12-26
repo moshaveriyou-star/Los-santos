@@ -1,0 +1,139 @@
+extends Node3D
+## Original procedural character rig and animation set. Replace with a licensed mocap rig later.
+var player: AnimationPlayer
+var rig: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var torso: Node3D
+var head: MeshInstance3D
+
+func _ready() -> void:
+    _build_rig()
+    _build_animations()
+    play("idle")
+
+func _mat(color: Color) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = 0.78
+    return m
+
+func _capsule(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color) -> void:
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    var node := MeshInstance3D.new()
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _mat(color)
+    parent.add_child(node)
+
+func _build_rig() -> void:
+    rig = Node3D.new()
+    rig.name = "Rig"
+    add_child(rig)
+    torso = Node3D.new()
+    torso.name = "Torso"
+    torso.position.y = 1.15
+    rig.add_child(torso)
+    _capsule(torso, 0.29, 0.78, Vector3.ZERO, Color(0.10, 0.25, 0.32))
+    head = MeshInstance3D.new()
+    var hm := SphereMesh.new()
+    hm.radius = 0.19
+    hm.height = 0.38
+    head.mesh = hm
+    head.position = Vector3(0, 0.64, 0)
+    head.material_override = _mat(Color(0.48, 0.31, 0.22))
+    torso.add_child(head)
+    var hair := MeshInstance3D.new()
+    var hair_mesh := SphereMesh.new()
+    hair_mesh.radius = 0.195
+    hair_mesh.height = 0.20
+    hair.mesh = hair_mesh
+    hair.position = Vector3(0, 0.77, 0)
+    hair.material_override = _mat(Color(0.06, 0.05, 0.045))
+    torso.add_child(hair)
+
+    left_arm = _limb("LeftArm", Vector3(-0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
+    right_arm = _limb("RightArm", Vector3(0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
+    left_leg = _limb("LeftLeg", Vector3(-0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
+    right_leg = _limb("RightLeg", Vector3(0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
+
+func _limb(label: String, pos: Vector3, radius: float, height: float, color: Color) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.name = label
+    pivot.position = pos
+    rig.add_child(pivot)
+    _capsule(pivot, radius, height, Vector3(0, -height * 0.34, 0), color)
+    return pivot
+
+func _build_animations() -> void:
+    player = AnimationPlayer.new()
+    player.name = "AnimationPlayer"
+    add_child(player)
+    var library := AnimationLibrary.new()
+    for clip in ["idle", "walk", "run", "jump", "enter_vehicle", "exit_vehicle", "drive"]:
+        library.add_animation(clip, _make_clip(clip))
+    player.add_animation_library("", library)
+
+func _make_clip(clip: String) -> Animation:
+    var a := Animation.new()
+    var duration := 1.0
+    a.length = duration
+    a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "drive"] else Animation.LOOP_NONE
+    var paths := {
+        "LeftArm": NodePath("Rig/LeftArm:rotation"),
+        "RightArm": NodePath("Rig/RightArm:rotation"),
+        "LeftLeg": NodePath("Rig/LeftLeg:rotation"),
+        "RightLeg": NodePath("Rig/RightLeg:rotation"),
+        "Torso": NodePath("Rig/Torso:rotation")
+    }
+    var amplitude := 0.0
+    if clip == "walk": amplitude = 0.52
+    elif clip == "run": amplitude = 0.95
+    for key in paths:
+        var idx := a.add_track(Animation.TYPE_VALUE)
+        a.track_set_path(idx, paths[key])
+        var base := Vector3.ZERO
+        var swing := amplitude
+        if key == "LeftArm" or key == "RightArm":
+            swing *= -0.75
+        if clip in ["walk", "run"]:
+            var sign := -1.0 if key in ["LeftArm", "RightLeg"] else 1.0
+            a.track_insert_key(idx, 0.0, base + Vector3(swing * sign, 0, 0))
+            a.track_insert_key(idx, 0.5, base - Vector3(swing * sign, 0, 0))
+            a.track_insert_key(idx, 1.0, base + Vector3(swing * sign, 0, 0))
+        elif clip == "idle":
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.5, Vector3(0.025 if key == "Torso" else 0.01, 0, 0))
+            a.track_insert_key(idx, 1.0, Vector3.ZERO)
+        elif clip == "jump":
+            var pose := Vector3(-0.55, 0, 0) if "Arm" in String(key) else Vector3(0.45, 0, 0)
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.35, pose)
+            a.track_insert_key(idx, 1.0, pose * 0.35)
+        elif clip == "enter_vehicle":
+            var pose := Vector3(-0.9, 0, 0) if "Arm" in String(key) else Vector3(0.75, 0, 0)
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.35, pose)
+            a.track_insert_key(idx, 0.8, pose * 0.55)
+            a.track_insert_key(idx, 1.0, Vector3.ZERO)
+        elif clip == "exit_vehicle":
+            var pose := Vector3(-0.65, 0, 0) if "Arm" in String(key) else Vector3(0.55, 0, 0)
+            a.track_insert_key(idx, 0.0, pose * 0.5)
+            a.track_insert_key(idx, 0.65, pose)
+            a.track_insert_key(idx, 1.0, Vector3.ZERO)
+        else:
+            var pose := Vector3(0.15, 0, 0) if "Arm" in String(key) else Vector3.ZERO
+            a.track_insert_key(idx, 0.0, pose)
+            a.track_insert_key(idx, 1.0, pose)
+    return a
+
+func play(clip: String, custom_blend: float = 0.12) -> void:
+    if is_instance_valid(player) and player.has_animation(clip) and player.current_animation != clip:
+        player.play(clip, custom_blend)
+
+func is_playing(clip: String) -> bool:
+    return is_instance_valid(player) and player.current_animation == clip and player.is_playing()
