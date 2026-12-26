@@ -11,6 +11,11 @@ func _ready() -> void:
     var player := preload("res://scenes/player.tscn").instantiate()
     player.position = Vector3(0, 0.1, 8)
     add_child(player)
+    var vehicle_script := preload("res://scripts/vehicle_controller.gd")
+    var vehicle := CharacterBody3D.new()
+    vehicle.set_script(vehicle_script)
+    vehicle.position = Vector3(5.5, 0.05, 8)
+    add_child(vehicle)
 
 func _make_environment() -> void:
     var env := WorldEnvironment.new()
