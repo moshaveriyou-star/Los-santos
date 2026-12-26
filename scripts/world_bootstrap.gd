@@ -17,6 +17,7 @@ func _ready() -> void:
     wanted.name = "WantedSystem"
     wanted.set_script(preload("res://scripts/wanted_system.gd"))
     add_child(wanted)
+    player.wanted_system = wanted
 
     var vehicle_script := preload("res://scripts/vehicle_controller.gd")
     var vehicle := CharacterBody3D.new()
