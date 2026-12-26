@@ -12,7 +12,7 @@ var camera: Camera3D
 var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
-var current_vehicle: CharacterBody3D
+var current_vehicle: Variant
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -119,6 +119,8 @@ func _unhandled_input(event: InputEvent) -> void:
         camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.2, 1.2)
     if event.is_action_pressed("toggle_camera"):
         toggle_camera()
+    if event.is_action_pressed("interact"):
+        _toggle_vehicle()
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F5:
             _save_game()
