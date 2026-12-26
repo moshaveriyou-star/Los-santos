@@ -1,10 +1,105 @@
-extends VehicleBody3D
-## Placeholder vehicle controller; requires a vehicle scene with wheels and collision.
-@export var engine_power := 110.0
-@export var steering_limit := 0.45
-@export var brake_power := 25.0
+extends CharacterBody3D
+## Lightweight arcade vehicle controller designed for mobile performance.
 
-func _physics_process(_delta: float) -> void:
-    engine_force = Input.get_axis("vehicle_reverse", "vehicle_accelerate") * engine_power
-    steering = move_toward(steering, Input.get_axis("vehicle_right", "vehicle_left") * steering_limit, 0.04)
-    brake = brake_power if Input.is_action_pressed("vehicle_brake") else 0.0
+@export var acceleration := 19.0
+@export var reverse_acceleration := 10.0
+@export var max_speed := 25.0
+@export var reverse_speed := 9.0
+@export var steering_rate := 1.65
+@export var drag := 5.5
+
+var driver: CharacterBody3D
+var mobile_input := Vector2.ZERO
+var speed_value := 0.0
+
+func _ready() -> void:
+    add_to_group("drivable_vehicle")
+    _build_vehicle()
+
+func _build_vehicle() -> void:
+    var body_mesh := BoxMesh.new()
+    body_mesh.size = Vector3(1.9, 0.72, 3.8)
+    _add_mesh(body_mesh, Vector3(0, 0.78, 0), Color(0.10, 0.31, 0.39))
+    var cabin := BoxMesh.new()
+    cabin.size = Vector3(1.48, 0.82, 1.75)
+    _add_mesh(cabin, Vector3(0, 1.48, -0.15), Color(0.12, 0.19, 0.23))
+    var windshield := BoxMesh.new()
+    windshield.size = Vector3(1.34, 0.56, 0.06)
+    _add_mesh(windshield, Vector3(0, 1.5, -1.04), Color(0.23, 0.37, 0.43))
+    var wheel_mesh := CylinderMesh.new()
+    wheel_mesh.top_radius = 0.38
+    wheel_mesh.bottom_radius = 0.38
+    wheel_mesh.height = 0.22
+    for x in [-0.98, 0.98]:
+        for z in [-1.22, 1.22]:
+            var wheel := MeshInstance3D.new()
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(x, 0.42, z)
+            wheel.rotation.z = PI / 2.0
+            var mat := StandardMaterial3D.new()
+            mat.albedo_color = Color(0.045, 0.045, 0.05)
+            wheel.material_override = mat
+            add_child(wheel)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(1.9, 1.25, 3.8)
+    collision.shape = shape
+    collision.position.y = 0.78
+    add_child(collision)
+
+func _add_mesh(mesh: Mesh, pos: Vector3, color: Color) -> void:
+    var instance := MeshInstance3D.new()
+    instance.mesh = mesh
+    instance.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.58
+    instance.material_override = mat
+    add_child(instance)
+
+func set_mobile_input(value: Vector2) -> void:
+    mobile_input = value.limit_length(1.0)
+
+func enter(driver_node: CharacterBody3D) -> void:
+    driver = driver_node
+    mobile_input = Vector2.ZERO
+
+func exit() -> void:
+    driver = null
+    mobile_input = Vector2.ZERO
+
+func _physics_process(delta: float) -> void:
+    if driver == null:
+        velocity.x = move_toward(velocity.x, 0.0, drag * delta)
+        velocity.z = move_toward(velocity.z, 0.0, drag * delta)
+        move_and_slide()
+        return
+
+    var throttle := Input.get_axis("vehicle_reverse", "vehicle_accelerate")
+    var steer_input := Input.get_axis("vehicle_right", "vehicle_left")
+    if mobile_input.length() > 0.08:
+        throttle = mobile_input.y
+        steer_input = mobile_input.x
+
+    var forward := -global_transform.basis.z
+    var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
+    var forward_speed := planar_velocity.dot(forward)
+    var target_limit := max_speed if throttle >= 0.0 else reverse_speed
+    if absf(throttle) > 0.05:
+        planar_velocity += forward * throttle * (acceleration if throttle > 0.0 else reverse_acceleration) * delta
+    else:
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, drag * delta)
+    if Input.is_action_pressed("vehicle_brake"):
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 22.0 * delta)
+    if planar_velocity.length() > target_limit:
+        planar_velocity = planar_velocity.normalized() * target_limit
+
+    if absf(forward_speed) > 0.7:
+        var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
+        rotate_y(-steer_input * steering_rate * delta * direction_sign * clampf(absf(forward_speed) / 5.0, 0.2, 1.0))
+    velocity.x = planar_velocity.x
+    velocity.z = planar_velocity.z
+    speed_value = planar_velocity.length()
+    move_and_slide()
+    if is_instance_valid(driver):
+        driver.global_position = global_position
