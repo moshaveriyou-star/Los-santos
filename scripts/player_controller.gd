@@ -13,6 +13,8 @@ var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
 var current_vehicle: Variant
+var saved_collision_layer := 1
+var saved_collision_mask := 1
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -96,6 +98,8 @@ func _toggle_vehicle() -> void:
         var vehicle := current_vehicle
         vehicle.exit()
         current_vehicle = null
+        collision_layer = saved_collision_layer
+        collision_mask = saved_collision_mask
         visible = true
         global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
         return
@@ -110,6 +114,10 @@ func _toggle_vehicle() -> void:
             nearest = candidate
     if nearest != null:
         current_vehicle = nearest
+        saved_collision_layer = collision_layer
+        saved_collision_mask = collision_mask
+        collision_layer = 0
+        collision_mask = 0
         current_vehicle.enter(self)
         visible = false
 
