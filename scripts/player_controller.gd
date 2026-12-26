@@ -86,6 +86,11 @@ func _setup_mobile_hud() -> void:
     mobile_hud.interact_pressed.connect(_toggle_vehicle)
     mobile_hud.save_pressed.connect(_save_game)
 
+func _apply_look(relative: Vector2) -> void:
+    rotate_y(-relative.x * mouse_sensitivity)
+    camera_pivot.rotate_x(-relative.y * mouse_sensitivity)
+    camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.2, 1.2)
+
 func _toggle_vehicle() -> void:
     if current_vehicle != null and is_instance_valid(current_vehicle):
         var vehicle := current_vehicle
@@ -114,9 +119,9 @@ func _jump() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-        rotate_y(-event.relative.x * mouse_sensitivity)
-        camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
-        camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.2, 1.2)
+        _apply_look(event.relative)
+    elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
+        _apply_look(event.relative * 1.6)
     if event.is_action_pressed("toggle_camera"):
         toggle_camera()
     if event.is_action_pressed("interact"):
