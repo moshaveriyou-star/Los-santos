@@ -11,6 +11,7 @@ extends CharacterBody3D
 var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
 var speed_value := 0.0
+var driver_door: Node3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -40,6 +41,20 @@ func _build_vehicle() -> void:
             mat.albedo_color = Color(0.045, 0.045, 0.05)
             wheel.material_override = mat
             add_child(wheel)
+    driver_door = Node3D.new()
+    driver_door.name = "DriverDoorHinge"
+    driver_door.position = Vector3(-0.98, 1.05, -0.15)
+    add_child(driver_door)
+    var door_mesh := BoxMesh.new()
+    door_mesh.size = Vector3(0.08, 0.72, 1.55)
+    var door_visual := MeshInstance3D.new()
+    door_visual.mesh = door_mesh
+    door_visual.position = Vector3(-0.38, 0, 0.02)
+    var door_mat := StandardMaterial3D.new()
+    door_mat.albedo_color = Color(0.08, 0.25, 0.32)
+    door_visual.material_override = door_mat
+    driver_door.add_child(door_visual)
+
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(1.9, 1.25, 3.8)
@@ -59,6 +74,12 @@ func _add_mesh(mesh: Mesh, pos: Vector3, color: Color) -> void:
 
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
+
+func animate_door(open: bool) -> void:
+    if not is_instance_valid(driver_door):
+        return
+    var tween := create_tween()
+    tween.tween_property(driver_door, "rotation:y", deg_to_rad(-62.0) if open else 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
