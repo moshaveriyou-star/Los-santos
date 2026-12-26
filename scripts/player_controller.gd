@@ -13,6 +13,7 @@ var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
 var current_vehicle: Variant
+var in_vehicle_transition := false
 var saved_collision_layer := 1
 var saved_collision_mask := 1
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -83,12 +84,14 @@ func _apply_look(relative: Vector2) -> void:
 func _toggle_vehicle() -> void:
     if current_vehicle != null and is_instance_valid(current_vehicle):
         var vehicle := current_vehicle
+        in_vehicle_transition = true
         var animator: Node = get_meta("animator")
         animator.play("exit_vehicle")
         vehicle.animate_door(false)
         await get_tree().create_timer(0.72).timeout
         vehicle.exit()
         current_vehicle = null
+        in_vehicle_transition = false
         collision_layer = saved_collision_layer
         collision_mask = saved_collision_mask
         visible = true
@@ -106,6 +109,7 @@ func _toggle_vehicle() -> void:
             nearest = candidate
     if nearest != null:
         current_vehicle = nearest
+        in_vehicle_transition = true
         saved_collision_layer = collision_layer
         saved_collision_mask = collision_mask
         var animator: Node = get_meta("animator")
@@ -121,6 +125,7 @@ func _toggle_vehicle() -> void:
         collision_mask = 0
         nearest.enter(self)
         visible = false
+        in_vehicle_transition = false
         nearest.animate_door(false)
 
 func _jump() -> void:
@@ -188,6 +193,8 @@ func toggle_camera() -> void:
 
 func _physics_process(delta: float) -> void:
     var animator: Node = get_meta("animator")
+    if in_vehicle_transition:
+        return
     if current_vehicle != null and is_instance_valid(current_vehicle):
         current_vehicle.set_mobile_input(mobile_move)
         animator.play("drive")
