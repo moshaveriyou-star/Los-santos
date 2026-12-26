@@ -27,6 +27,9 @@ func _ready() -> void:
     _spawn_pedestrians()
     _spawn_traffic()
     _spawn_police(player, wanted)
+    var settings := CanvasLayer.new()
+    settings.set_script(preload("res://scripts/settings_menu.gd"))
+    add_child(settings)
 
 func _spawn_pedestrians() -> void:
     for i in range(12):
@@ -70,6 +73,7 @@ func _make_environment() -> void:
     sun.rotation_degrees = Vector3(-48, -30, 0)
     sun.light_energy = 1.15
     sun.shadow_enabled = true
+    sun.add_to_group("sun_lights")
     add_child(sun)
 
 func _make_city() -> void:
