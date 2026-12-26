@@ -1,0 +1,106 @@
+extends CanvasLayer
+## Touch HUD for phones and tablets. Uses built-in Godot controls only.
+signal jump_pressed
+signal run_changed(active: bool)
+signal camera_pressed
+
+class VirtualJoystick extends Control:
+    signal vector_changed(value: Vector2)
+    var knob := Vector2.ZERO
+    var active_index := -1
+    var radius := 68.0
+
+    func _ready() -> void:
+        custom_minimum_size = Vector2(150, 150)
+        mouse_filter = Control.MOUSE_FILTER_STOP
+
+    func _gui_input(event: InputEvent) -> void:
+        if event is InputEventScreenTouch:
+            if event.pressed and active_index == -1:
+                active_index = event.index
+                _update_knob(event.position)
+                accept_event()
+            elif not event.pressed and event.index == active_index:
+                active_index = -1
+                knob = Vector2.ZERO
+                vector_changed.emit(Vector2.ZERO)
+                queue_redraw()
+                accept_event()
+        elif event is InputEventScreenDrag and event.index == active_index:
+            _update_knob(event.position)
+            accept_event()
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            if event.pressed:
+                active_index = 0
+                _update_knob(event.position)
+            else:
+                active_index = -1
+                knob = Vector2.ZERO
+                vector_changed.emit(Vector2.ZERO)
+                queue_redraw()
+        elif event is InputEventMouseMotion and active_index == 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            _update_knob(event.position)
+
+    func _update_knob(point: Vector2) -> void:
+        var center := size * 0.5
+        knob = (point - center).limit_length(radius)
+        vector_changed.emit(Vector2(knob.x / radius, -knob.y / radius))
+        queue_redraw()
+
+    func _draw() -> void:
+        var center := size * 0.5
+        draw_circle(center, radius, Color(0.04, 0.06, 0.08, 0.42))
+        draw_arc(center, radius, 0.0, TAU, 48, Color(0.8, 0.88, 0.95, 0.75), 2.0)
+        draw_circle(center + knob, 27.0, Color(0.65, 0.82, 0.94, 0.72))
+
+var joystick: VirtualJoystick
+var status_label: Label
+
+func _ready() -> void:
+    layer = 10
+    _build_hud()
+
+func _build_hud() -> void:
+    joystick = VirtualJoystick.new()
+    joystick.anchor_left = 0.02
+    joystick.anchor_top = 1.0
+    joystick.anchor_bottom = 1.0
+    joystick.offset_left = 0
+    joystick.offset_top = -170
+    joystick.offset_right = 150
+    joystick.offset_bottom = -20
+    add_child(joystick)
+
+    var jump := _make_button("پرش", Vector2(1, 1), Vector2(-105, -190), Vector2(-20, -135))
+    jump.pressed.connect(func(): jump_pressed.emit())
+    var run := _make_button("دویدن", Vector2(1, 1), Vector2(-205, -105), Vector2(-115, -50))
+    run.button_down.connect(func(): run_changed.emit(true))
+    run.button_up.connect(func(): run_changed.emit(false))
+    var camera := _make_button("دوربین", Vector2(1, 0), Vector2(-115, 18), Vector2(-20, 72))
+    camera.pressed.connect(func(): camera_pressed.emit())
+
+    status_label = Label.new()
+    status_label.text = "SANDBOX  •  آفلاین"
+    status_label.add_theme_font_size_override("font_size", 16)
+    status_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+    status_label.anchor_left = 0.02
+    status_label.anchor_top = 0.02
+    status_label.offset_left = 8
+    status_label.offset_top = 8
+    add_child(status_label)
+
+func _make_button(caption: String, anchor: Vector2, top_left: Vector2, bottom_right: Vector2) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.anchor_left = anchor.x
+    button.anchor_right = anchor.x
+    button.anchor_top = anchor.y
+    button.anchor_bottom = anchor.y
+    button.offset_left = top_left.x
+    button.offset_top = top_left.y
+    button.offset_right = bottom_right.x
+    button.offset_bottom = bottom_right.y
+    button.add_theme_font_size_override("font_size", 16)
+    button.modulate = Color(0.88, 0.94, 1.0, 0.88)
+    add_child(button)
+    return button
