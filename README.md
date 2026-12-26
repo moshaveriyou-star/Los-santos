@@ -1,24 +1,49 @@
 # Los Santos Offline Sandbox
 
-Early Godot 4 greybox prototype. This is not a finished game or a recreation containing GTA assets.
+An original, offline-first open-world sandbox prototype built with Godot 4. It is an independent project, not a GTA V port or a recreation using Rockstar assets.
 
-## Included
-- Procedurally generated placeholder street grid and block buildings
-- Basic third-person / first-person camera toggle (V)
-- Basic character movement
-- Starter vehicle controller script
-- Starter six-stage wanted-level state script
-- Offline-first project structure
+## Current prototype
+
+- Runtime-generated city district with a road grid, sidewalks, lane markings, block buildings, simple facade windows and collision.
+- Original placeholder protagonist assembled from primitive 3D meshes.
+- Third-person camera with first-person toggle (V on keyboard; touch button on mobile).
+- Keyboard movement and jump, mouse-look on desktop.
+- Mobile HUD with virtual joystick, jump, run and camera buttons.
+- Basic vehicle controller and six-stage fictional wanted-level state script.
+- GL Compatibility renderer selected for broad mobile device support.
+
+## Controls
+
+### Mobile
+- Left virtual joystick: move.
+- Run: hold to move faster.
+- Jump: tap.
+- Camera: switch first-person / third-person.
+
+### Keyboard
+- WASD: move.
+- Shift: run.
+- Space: jump.
+- V: switch camera.
+- Mouse: look around while captured.
 
 ## Current limitations
-- The city is a small greybox, not the complete Los Santos map.
-- Buildings are not yet enterable.
-- There is no finished traffic, police AI, weapons, vehicle roster, touch HUD, save menu, or Android export setup yet.
-- Vehicle controller is a script template and needs a configured vehicle scene with wheels.
-- Android APK export still requires Godot export templates and Android SDK configuration.
+
+This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist is a visual placeholder and has no skeletal rig or animation. There are not yet enterable buildings, traffic simulation, police behavior, a finished vehicle with wheel physics, mission systems, a save/load menu, audio, settings menu, or a tested Android APK export pipeline.
+
+## Development priorities
+
+1. Validate and profile the mobile build on real Android devices.
+2. Replace placeholder geometry with optimized, original or properly licensed assets.
+3. Add character animation, vehicle scenes and interaction systems.
+4. Build enterable interiors, traffic and pedestrian AI in small performance-tested stages.
+5. Add local save data, settings and accessibility options.
+6. Configure Android export, signing and store compliance after the project is stable.
 
 ## Run locally
-Open `project.godot` in Godot 4. Configure Input Map actions as needed, then run the main scene.
 
-## Rights
-Use original or properly licensed assets only. Do not distribute extracted GTA V assets, maps, sounds, or models without permission.
+Open `project.godot` in Godot 4.3 or a compatible Godot 4 release and run the main scene. The project currently uses only built-in Godot nodes and scripts.
+
+## Rights and publishing
+
+Use only original or properly licensed models, textures, sounds, maps, names and other assets. Do not distribute extracted GTA V assets, maps, sounds or models without permission. A store release also requires device testing, performance work, privacy disclosures if applicable, and compliance with the store's current policies.
