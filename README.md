@@ -8,7 +8,9 @@ An original, offline-first open-world sandbox prototype built with Godot 4. It i
 - Original placeholder protagonist assembled from primitive 3D meshes.
 - Third-person camera with first-person toggle (V on keyboard; touch button on mobile).
 - Keyboard movement and jump, mouse-look on desktop.
-- Mobile HUD with virtual joystick, jump, run and camera buttons.
+- Mobile HUD with virtual joystick, jump, run, camera, save and vehicle interaction buttons.
+- Right-side touch swipes rotate the camera; E / touch interaction enters or exits the nearby starter car.
+- One simple arcade-style drivable car with mobile steering/throttle input and a follow camera.
 - Basic vehicle controller and six-stage fictional wanted-level state script.
 - GL Compatibility renderer selected for broad mobile device support.
 
