@@ -6,16 +6,54 @@ const ROAD_WIDTH := 5.0
 const CITY_EXTENT := 180.0
 
 func _ready() -> void:
+    randomize()
     _make_environment()
     _make_city()
     var player := preload("res://scenes/player.tscn").instantiate()
     player.position = Vector3(0, 0.1, 8)
     add_child(player)
+
+    var wanted := Node.new()
+    wanted.name = "WantedSystem"
+    wanted.set_script(preload("res://scripts/wanted_system.gd"))
+    add_child(wanted)
+
     var vehicle_script := preload("res://scripts/vehicle_controller.gd")
     var vehicle := CharacterBody3D.new()
     vehicle.set_script(vehicle_script)
-    vehicle.position = Vector3(0, 0.05, 4.0)
+    vehicle.position = Vector3(-2.2, 0.05, 4.0)
     add_child(vehicle)
+
+    _spawn_pedestrians()
+    _spawn_traffic()
+    _spawn_police(player, wanted)
+
+func _spawn_pedestrians() -> void:
+    for i in range(12):
+        var npc := CharacterBody3D.new()
+        npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
+        npc.position = Vector3(randf_range(-70, 70), 0.15, randf_range(-70, 70))
+        add_child(npc)
+
+func _spawn_traffic() -> void:
+    for i in range(4):
+        var car := CharacterBody3D.new()
+        car.set_script(preload("res://scripts/traffic_ai.gd"))
+        car.position = Vector3(-70.0 + float(i) * 28.0, 0.1, -8.0)
+        add_child(car)
+        car.set_route(PackedVector3Array([
+            Vector3(-75, 0.1, -8), Vector3(75, 0.1, -8),
+            Vector3(75, 0.1, 8), Vector3(-75, 0.1, 8)
+        ]))
+
+func _spawn_police(player: Node3D, wanted: Node) -> void:
+    for i in range(2):
+        var unit := CharacterBody3D.new()
+        unit.set_script(preload("res://scripts/police_ai.gd"))
+        unit.position = Vector3(45.0 + float(i) * 8.0, 0.1, 45.0)
+        add_child(unit)
+        unit.target = player
+        unit.wanted = wanted
 
 func _make_environment() -> void:
     var env := WorldEnvironment.new()
