@@ -12,6 +12,7 @@ var camera: Camera3D
 var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
+var current_vehicle: CharacterBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -82,7 +83,30 @@ func _setup_mobile_hud() -> void:
     mobile_hud.jump_pressed.connect(_jump)
     mobile_hud.run_changed.connect(func(active: bool): mobile_running = active)
     mobile_hud.camera_pressed.connect(toggle_camera)
+    mobile_hud.interact_pressed.connect(_toggle_vehicle)
     mobile_hud.save_pressed.connect(_save_game)
+
+func _toggle_vehicle() -> void:
+    if current_vehicle != null and is_instance_valid(current_vehicle):
+        var vehicle := current_vehicle
+        vehicle.exit()
+        current_vehicle = null
+        visible = true
+        global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
+        return
+    var nearest: Node3D
+    var nearest_distance := 4.5
+    for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+        if not is_instance_valid(candidate):
+            continue
+        var distance := global_position.distance_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = candidate
+    if nearest != null:
+        current_vehicle = nearest
+        current_vehicle.enter(self)
+        visible = false
 
 func _jump() -> void:
     if is_on_floor():
@@ -146,6 +170,9 @@ func toggle_camera() -> void:
     camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
 func _physics_process(delta: float) -> void:
+    if current_vehicle != null and is_instance_valid(current_vehicle):
+        current_vehicle.set_mobile_input(mobile_move)
+        return
     if not is_on_floor():
         velocity.y -= gravity * delta
     if Input.is_action_just_pressed("jump") and is_on_floor():
