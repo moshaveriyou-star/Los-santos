@@ -44,23 +44,10 @@ func _capsule(radius: float, height: float) -> CapsuleMesh:
     return mesh
 
 func _build_character() -> void:
-    _part(self, _capsule(0.30, 0.82), Vector3(0, 1.12, 0), Color(0.12, 0.28, 0.34))
-    var head := SphereMesh.new()
-    head.radius = 0.19
-    head.height = 0.38
-    _part(self, head, Vector3(0, 1.78, 0), Color(0.48, 0.31, 0.22))
-    var hair := SphereMesh.new()
-    hair.radius = 0.195
-    hair.height = 0.20
-    _part(self, hair, Vector3(0, 1.91, 0), Color(0.075, 0.06, 0.05))
-    _part(self, _capsule(0.29, 0.72), Vector3(0, 0.48, 0), Color(0.12, 0.14, 0.18))
-    var shoe := BoxMesh.new()
-    shoe.size = Vector3(0.22, 0.12, 0.36)
-    _part(self, shoe, Vector3(-0.15, 0.08, -0.035), Color(0.08, 0.08, 0.09))
-    _part(self, shoe, Vector3(0.15, 0.08, -0.035), Color(0.08, 0.08, 0.09))
-    var arm := _capsule(0.105, 0.62)
-    _part(self, arm, Vector3(-0.39, 1.12, 0), Color(0.48, 0.31, 0.22))
-    _part(self, arm, Vector3(0.39, 1.12, 0), Color(0.48, 0.31, 0.22))
+    var animator := preload("res://scripts/character_animator.gd").new()
+    animator.name = "CharacterAnimator"
+    add_child(animator)
+    set_meta("animator", animator)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -96,6 +83,10 @@ func _apply_look(relative: Vector2) -> void:
 func _toggle_vehicle() -> void:
     if current_vehicle != null and is_instance_valid(current_vehicle):
         var vehicle := current_vehicle
+        var animator: Node = get_meta("animator")
+        animator.play("exit_vehicle")
+        vehicle.animate_door(false)
+        await get_tree().create_timer(0.72).timeout
         vehicle.exit()
         current_vehicle = null
         collision_layer = saved_collision_layer
@@ -103,6 +94,7 @@ func _toggle_vehicle() -> void:
         visible = true
         global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
         return
+
     var nearest: Node3D
     var nearest_distance := 4.5
     for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
@@ -116,10 +108,20 @@ func _toggle_vehicle() -> void:
         current_vehicle = nearest
         saved_collision_layer = collision_layer
         saved_collision_mask = collision_mask
+        var animator: Node = get_meta("animator")
+        animator.play("enter_vehicle")
+        nearest.animate_door(true)
+        var door_side := nearest.global_transform.basis.x * 1.15
+        var target := nearest.global_position + door_side + Vector3.UP * 0.05
+        var tween := create_tween()
+        tween.tween_property(self, "global_position", target, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        await tween.finished
+        await get_tree().create_timer(0.35).timeout
         collision_layer = 0
         collision_mask = 0
-        current_vehicle.enter(self)
+        nearest.enter(self)
         visible = false
+        nearest.animate_door(false)
 
 func _jump() -> void:
     if is_on_floor():
@@ -185,23 +187,31 @@ func toggle_camera() -> void:
     camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
 func _physics_process(delta: float) -> void:
+    var animator: Node = get_meta("animator")
     if current_vehicle != null and is_instance_valid(current_vehicle):
         current_vehicle.set_mobile_input(mobile_move)
+        animator.play("drive")
         return
     if not is_on_floor():
         velocity.y -= gravity * delta
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
+        animator.play("jump")
 
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     if mobile_move.length() > 0.12:
         input_dir = mobile_move
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-    var current_speed := run_speed if (Input.is_key_pressed(KEY_SHIFT) or mobile_running) else walk_speed
+    var running := Input.is_key_pressed(KEY_SHIFT) or mobile_running
+    var current_speed := run_speed if running else walk_speed
     if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
+        if is_on_floor() and not animator.is_playing("jump"):
+            animator.play("run" if running else "walk")
     else:
         velocity.x = move_toward(velocity.x, 0, walk_speed * 5 * delta)
         velocity.z = move_toward(velocity.z, 0, walk_speed * 5 * delta)
+        if is_on_floor() and not animator.is_playing("jump"):
+            animator.play("idle")
     move_and_slide()
