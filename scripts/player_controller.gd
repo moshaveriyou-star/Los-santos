@@ -17,6 +17,7 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _ready() -> void:
     _build_character()
     _setup_mobile_hud()
+    _load_game()
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -81,6 +82,7 @@ func _setup_mobile_hud() -> void:
     mobile_hud.jump_pressed.connect(_jump)
     mobile_hud.run_changed.connect(func(active: bool): mobile_running = active)
     mobile_hud.camera_pressed.connect(toggle_camera)
+    mobile_hud.save_pressed.connect(_save_game)
 
 func _jump() -> void:
     if is_on_floor():
@@ -93,8 +95,51 @@ func _unhandled_input(event: InputEvent) -> void:
         camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.2, 1.2)
     if event.is_action_pressed("toggle_camera"):
         toggle_camera()
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_F5:
+            _save_game()
+        elif event.keycode == KEY_F9:
+            _load_game()
     if event.is_action_pressed("ui_cancel"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+        _save_game()
+
+func _save_game() -> void:
+    var data := {
+        "version": 1,
+        "position": [global_position.x, global_position.y, global_position.z],
+        "rotation_y": rotation.y,
+        "first_person": first_person
+    }
+    var file := FileAccess.open("user://sandbox_save.json", FileAccess.WRITE)
+    if file == null:
+        push_warning("Could not open local save file for writing.")
+        return
+    file.store_string(JSON.stringify(data))
+    file.close()
+
+func _load_game() -> void:
+    if not FileAccess.file_exists("user://sandbox_save.json"):
+        return
+    var file := FileAccess.open("user://sandbox_save.json", FileAccess.READ)
+    if file == null:
+        push_warning("Could not open local save file.")
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) != TYPE_DICTIONARY:
+        push_warning("Save file is invalid; starting a new session.")
+        return
+    var saved_position: Variant = parsed.get("position", [])
+    if saved_position is Array and saved_position.size() == 3:
+        global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+    rotation.y = float(parsed.get("rotation_y", rotation.y))
+    first_person = bool(parsed.get("first_person", false))
+    if is_instance_valid(camera):
+        camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
 func toggle_camera() -> void:
     first_person = not first_person
