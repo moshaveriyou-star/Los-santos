@@ -183,13 +183,34 @@ func _make_vehicle_hubs() -> void:
     water_mesh.size = Vector2(110, 72)
     water.mesh = water_mesh
     water.position = Vector3(0, -0.08, -130)
-    var water_mat := StandardMaterial3D.new()
-    water_mat.albedo_color = Color(0.035, 0.24, 0.34)
-    water_mat.metallic = 0.22
-    water_mat.roughness = 0.2
-    water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    water_mat.albedo_color.a = 0.92
-    water.material_override = water_mat
+    water.add_to_group("water_surface")
+    var water_shader := Shader.new()
+    water_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
+uniform float reflection_strength = 0.32;
+uniform float surface_roughness = 0.22;
+varying vec3 world_position;
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+    vec2 ripple_uv = SCREEN_UV + vec2(sin(world_position.x * 0.075 + TIME) * 0.0025, cos(world_position.z * 0.065 + TIME * 0.8) * 0.0025);
+    vec3 screen_reflection = texture(screen_texture, ripple_uv).rgb;
+    vec3 deep_water = vec3(0.018, 0.105, 0.16);
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+    ALBEDO = mix(deep_water, screen_reflection, reflection_strength * (0.22 + fresnel * 0.78));
+    METALLIC = 0.28;
+    ROUGHNESS = surface_roughness;
+    ALPHA = 0.96;
+}
+"""
+    var water_material := ShaderMaterial.new()
+    water_material.shader = water_shader
+    water_material.set_shader_parameter("reflection_strength", 0.32)
+    water_material.set_shader_parameter("surface_roughness", 0.22)
+    water.material_override = water_material
     add_child(water)
     _box(Vector3(0, 0.12, -123), Vector3(15, 0.35, 18), Color(0.35, 0.25, 0.15))
     for pier_x in [-6.5, 6.5]:
