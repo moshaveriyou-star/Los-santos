@@ -12,6 +12,7 @@ var camera: Camera3D
 var mobile_hud: CanvasLayer
 var mobile_move := Vector2.ZERO
 var mobile_running := false
+var mobile_handbrake := false
 var current_vehicle: Variant
 var wanted_system: Node
 var in_vehicle_transition := false
@@ -93,6 +94,10 @@ func _setup_mobile_hud() -> void:
     mobile_hud.setup_minimap(get_world_3d(), self)
     mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
     mobile_hud.jump_pressed.connect(_jump)
+    mobile_hud.handbrake_changed.connect(func(active: bool):
+        mobile_handbrake = active
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_mobile_handbrake"):
+            current_vehicle.set_mobile_handbrake(active))
     mobile_hud.run_changed.connect(func(active: bool):
         mobile_running = active
         if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):
@@ -298,6 +303,7 @@ func _toggle_vehicle() -> void:
             exit_position = vehicle.global_position - vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
         vehicle.exit()
         current_vehicle = null
+        mobile_handbrake = false
         collision_layer = saved_collision_layer
         collision_mask = saved_collision_mask
         visible = true
@@ -457,6 +463,8 @@ func _physics_process(delta: float) -> void:
         return
     if current_vehicle != null and is_instance_valid(current_vehicle):
         current_vehicle.set_mobile_input(mobile_move)
+        if current_vehicle.has_method("set_mobile_handbrake"):
+            current_vehicle.set_mobile_handbrake(mobile_handbrake)
         mobile_hud.speed_label.visible = true
         var vehicle_speed: float = current_vehicle.velocity.length()
         mobile_hud.set_vehicle_speed(vehicle_speed)
