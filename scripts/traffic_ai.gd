@@ -175,13 +175,14 @@ func _physics_process(delta: float) -> void:
         obstacle_speed = clampf((obstacle_distance - 2.7) * 1.55, 0.0, speed)
     var red_signal := _is_stopped_by_red_signal(direction)
     var target_speed := 0.0 if red_signal else obstacle_speed
-    var rate := braking if target_speed < current_speed else acceleration
+    var is_braking := target_speed < current_speed - 0.05
+    var rate := braking if is_braking else acceleration
     current_speed = move_toward(current_speed, target_speed, rate * delta)
     var steering_error := wrapf(atan2(-direction.x, -direction.z) - rotation.y, -PI, PI)
     steering_angle = move_toward(steering_angle, clampf(steering_error, -0.55, 0.55), 2.8 * delta)
     for wheel in front_wheels:
         wheel.rotation.y = steering_angle
-    _update_brake_lamps(target_speed < current_speed + 0.12)
+    _update_brake_lamps(is_braking)
     _apply_motion(delta)
 
 func _is_stopped_by_red_signal(direction: Vector3) -> bool:
