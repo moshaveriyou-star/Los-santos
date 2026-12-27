@@ -12,6 +12,7 @@ var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
 var speed_value := 0.0
 var driver_door: Node3D
+var paintable_body: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -21,6 +22,7 @@ func _build_vehicle() -> void:
     var body_mesh := BoxMesh.new()
     body_mesh.size = Vector3(1.9, 0.72, 3.8)
     _add_mesh(body_mesh, Vector3(0, 0.78, 0), Color(0.10, 0.31, 0.39))
+    paintable_body = get_child(get_child_count() - 1) as MeshInstance3D
     var cabin := BoxMesh.new()
     cabin.size = Vector3(1.48, 0.82, 1.75)
     _add_mesh(cabin, Vector3(0, 1.48, -0.15), Color(0.12, 0.19, 0.23))
@@ -71,6 +73,14 @@ func _add_mesh(mesh: Mesh, pos: Vector3, color: Color) -> void:
     mat.roughness = 0.58
     instance.material_override = mat
     add_child(instance)
+
+func set_custom_paint(color: Color) -> void:
+    if is_instance_valid(paintable_body) and paintable_body.material_override is StandardMaterial3D:
+        var paint := (paintable_body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+        paint.albedo_color = color
+        paint.metallic = 0.42
+        paint.roughness = 0.28
+        paintable_body.material_override = paint
 
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
