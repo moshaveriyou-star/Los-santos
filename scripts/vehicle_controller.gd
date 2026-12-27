@@ -1467,6 +1467,14 @@ func _build_cargo_compartment(width: float, length: float) -> void:
     var boot_lamp := BoxMesh.new()
     boot_lamp.size = Vector3(0.13, 0.055, 0.025)
     _add_mesh(boot_lamp, Vector3(0.0, 1.28, cargo_z - 0.28), Color(0.82, 0.72, 0.48))
+    trunk_cargo_light = OmniLight3D.new()
+    trunk_cargo_light.name = "BootCompartmentLight"
+    trunk_cargo_light.position = Vector3(0.0, 1.30, cargo_z - 0.24)
+    trunk_cargo_light.light_color = Color(1.0, 0.78, 0.48)
+    trunk_cargo_light.light_energy = 0.75
+    trunk_cargo_light.omni_range = 2.8
+    trunk_cargo_light.visible = false
+    add_child(trunk_cargo_light)
     var latch := BoxMesh.new()
     latch.size = Vector3(0.18, 0.035, 0.025)
     _add_mesh(latch, Vector3(0.0, 1.045, cargo_z - 0.20), Color(0.48, 0.49, 0.50))
