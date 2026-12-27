@@ -238,12 +238,18 @@ func train_muscle(group_name: String, amount: int = 1) -> void:
         "arms": muscle_arms = mini(5, muscle_arms + amount)
         "legs": muscle_legs = mini(5, muscle_legs + amount)
     _apply_muscle_visuals()
+    var animator: Node = get_meta("animator")
+    if animator.has_method("play"):
+        animator.play("workout_" + group_name)
     _save_game()
 
 func train_cardio(amount: int = 1) -> void:
     cardio_level = mini(5, cardio_level + amount)
     stamina = 100.0
     stamina_regen = 18.0 + float(cardio_level) * 3.0
+    var animator: Node = get_meta("animator")
+    if animator.has_method("play"):
+        animator.play("workout_cardio")
     _save_game()
 
 func _apply_muscle_visuals() -> void:
