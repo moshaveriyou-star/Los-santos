@@ -20,6 +20,7 @@ func _ready() -> void:
     Engine.max_fps = int(device_profile.target_fps)
     _make_environment()
     _make_city()
+    _make_road_hazards()
     _make_street_furniture()
     _make_city_landmarks()
     _make_vehicle_hubs()
@@ -453,6 +454,46 @@ func _make_city() -> void:
             var center := Vector3(x * BLOCK_SPACING + 8.0, height * 0.5 + 0.2, z * BLOCK_SPACING + 8.0)
             var palette := [Color(0.38, 0.40, 0.43), Color(0.48, 0.43, 0.37), Color(0.34, 0.39, 0.42), Color(0.52, 0.50, 0.44)]
             _building(center, Vector3(width, height, depth), palette[seed % palette.size()], seed)
+
+func _make_road_hazards() -> void:
+    # Low-profile raised crossings on selected streets. Convex ramps avoid a harsh vertical curb.
+    var bump_specs := [
+        {"position": Vector3(0, 0.03, -54), "rotation": 0.0},
+        {"position": Vector3(0, 0.03, 54), "rotation": 0.0},
+        {"position": Vector3(0, 0.03, 108), "rotation": 0.0},
+        {"position": Vector3(-54, 0.03, 0), "rotation": PI * 0.5},
+        {"position": Vector3(54, 0.03, 0), "rotation": PI * 0.5},
+        {"position": Vector3(108, 0.03, 0), "rotation": PI * 0.5}
+    ]
+    for spec in bump_specs:
+        var bump := StaticBody3D.new()
+        bump.name = "RaisedRoadCrossing"
+        bump.position = spec["position"]
+        bump.rotation.y = float(spec["rotation"])
+        var ramp_shape := ConvexPolygonShape3D.new()
+        ramp_shape.points = PackedVector3Array([
+            Vector3(-2.35, 0.0, -0.48), Vector3(2.35, 0.0, -0.48),
+            Vector3(-2.35, 0.0, 0.48), Vector3(2.35, 0.0, 0.48),
+            Vector3(-2.35, 0.14, -0.20), Vector3(2.35, 0.14, -0.20),
+            Vector3(-2.35, 0.14, 0.20), Vector3(2.35, 0.14, 0.20)
+        ])
+        var collision := CollisionShape3D.new()
+        collision.shape = ramp_shape
+        bump.add_child(collision)
+        # Alternating painted strips make the crossing visible from a distance.
+        for stripe_index in range(10):
+            var stripe := MeshInstance3D.new()
+            var stripe_mesh := BoxMesh.new()
+            stripe_mesh.size = Vector3(0.46, 0.018, 0.36)
+            stripe.mesh = stripe_mesh
+            stripe.position = Vector3(-2.12 + float(stripe_index) * 0.47, 0.151, 0.0)
+            var stripe_mat := StandardMaterial3D.new()
+            stripe_mat.albedo_color = Color(0.92, 0.72, 0.12) if stripe_index % 2 == 0 else Color(0.12, 0.13, 0.14)
+            stripe_mat.roughness = 0.86
+            stripe.material_override = stripe_mat
+            bump.add_child(stripe)
+        add_child(bump)
+
 
 func _create_interior(building_pos: Vector3, building_size: Vector3, seed: int) -> void:
     var room_index := int(seed % 9)
