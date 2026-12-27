@@ -31,6 +31,7 @@ var original_bumper_position := Vector3.ZERO
 var crash_visual_tilt := Vector3.ZERO
 var damage_scars: Array[MeshInstance3D] = []
 var steering_wheel_node: Node3D
+var driver_seat_offset := Vector3(-0.44, 0.02, -0.48)
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -103,6 +104,7 @@ func _build_vehicle() -> void:
     var length := 4.75 if vehicle_style in ["van", "delivery"] else (4.45 if vehicle_style in ["pickup", "wagon"] else (3.45 if vehicle_style == "compact" else (3.62 if vehicle_style == "hatchback" else (4.0 if vehicle_style in ["suv", "muscle", "offroad"] else 3.8))))
     var height := 1.02 if vehicle_style in ["van", "delivery"] else (0.98 if vehicle_style in ["suv", "offroad", "pickup"] else (0.68 if vehicle_style in ["sports", "muscle"] else 0.76))
     body_mesh.size = Vector3(width, height, length)
+    driver_seat_offset = Vector3(-width * 0.23, 0.02, -0.48)
     _add_mesh(body_mesh, Vector3(0, 0.78, 0), body_color)
     paintable_body = get_child(get_child_count() - 1) as MeshInstance3D
     var cabin := BoxMesh.new()
@@ -490,6 +492,9 @@ func animate_door(open: bool) -> void:
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
     mobile_input = Vector2.ZERO
+    if is_instance_valid(driver):
+        driver.global_position = global_transform * driver_seat_offset
+        driver.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 
 func exit() -> void:
     driver = null
@@ -602,5 +607,5 @@ func _physics_process(delta: float) -> void:
                 acceleration = minf(acceleration, 6.0)
                 drag = maxf(drag, 9.0)
     if is_instance_valid(driver):
-        driver.global_position = global_position
-        driver.global_rotation = Vector3(driver.global_rotation.x, global_rotation.y, driver.global_rotation.z)
+        driver.global_position = global_transform * driver_seat_offset
+        driver.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
