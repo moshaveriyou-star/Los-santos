@@ -380,6 +380,8 @@ func _jump() -> void:
         animator.play("jump")
 
 func _unhandled_input(event: InputEvent) -> void:
+    if Input.is_action_just_pressed("mission_toggle"):
+        _toggle_optional_activity()
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _apply_look(event.relative)
     elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
@@ -480,7 +482,12 @@ func _physics_process(delta: float) -> void:
     if in_vehicle_transition:
         return
     if current_vehicle != null and is_instance_valid(current_vehicle):
-        mobile_hud.set_vehicle_mode(true, String(nearest.get("vehicle_style")) if nearest.get("vehicle_style") != null else "sedan")
+        var active_vehicle_style := "sedan"
+        if current_vehicle.get("vehicle_style") != null:
+            active_vehicle_style = String(current_vehicle.get("vehicle_style"))
+        elif current_vehicle.get("vehicle_kind") != null:
+            active_vehicle_style = String(current_vehicle.get("vehicle_kind"))
+        mobile_hud.set_vehicle_mode(true, active_vehicle_style)
         current_vehicle.set_mobile_input(mobile_move)
         if current_vehicle.has_method("set_mobile_handbrake"):
             current_vehicle.set_mobile_handbrake(mobile_handbrake)
