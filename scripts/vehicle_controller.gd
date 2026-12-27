@@ -45,6 +45,8 @@ var suspension_damping := 9.0
 var suspension_offsets: Array[float] = []
 var body_motion_tilt := Vector3.ZERO
 var previous_planar_velocity := Vector3.ZERO
+var drift_smoke_emitters: Array[GPUParticles3D] = []
+var engine_smoke_emitter: GPUParticles3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -360,6 +362,7 @@ func _build_vehicle() -> void:
         _add_mesh(caliper, Vector3(0.0,0.17,0.12), Color(0.58,0.12,0.07))
     driver_door = _create_door_hinge("DriverDoorHinge", -1.0, width)
     passenger_door = _create_door_hinge("PassengerDoorHinge", 1.0, width)
+    _build_vehicle_smoke(width, length)
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
@@ -368,6 +371,57 @@ func _build_vehicle() -> void:
     collision.position.y = 0.78
     add_child(collision)
 
+
+func _build_vehicle_smoke(width: float, length: float) -> void:
+    var smoke_mesh := SphereMesh.new()
+    smoke_mesh.radius = 0.16
+    smoke_mesh.height = 0.32
+    var tire_material := ParticleProcessMaterial.new()
+    tire_material.direction = Vector3(0.0, 1.0, 0.0)
+    tire_material.spread = 32.0
+    tire_material.initial_velocity_min = 0.35
+    tire_material.initial_velocity_max = 1.8
+    tire_material.gravity = Vector3(0.0, 0.35, 0.0)
+    tire_material.scale_min = 0.35
+    tire_material.scale_max = 1.1
+    tire_material.color = Color(0.66, 0.68, 0.70, 0.42)
+    for side in [-1.0, 1.0]:
+        var emitter := GPUParticles3D.new()
+        emitter.name = "RearTireSmoke"
+        emitter.amount = 18
+        emitter.lifetime = 0.85
+        emitter.explosiveness = 0.0
+        emitter.emitting = false
+        emitter.process_material = tire_material.duplicate()
+        emitter.draw_pass_1 = smoke_mesh
+        emitter.position = Vector3(side * width * 0.52, 0.48, length * 0.34)
+        add_child(emitter)
+        drift_smoke_emitters.append(emitter)
+    var engine_material := ParticleProcessMaterial.new()
+    engine_material.direction = Vector3(0.0, 1.0, 0.0)
+    engine_material.spread = 22.0
+    engine_material.initial_velocity_min = 0.25
+    engine_material.initial_velocity_max = 0.85
+    engine_material.gravity = Vector3(0.0, 0.18, 0.0)
+    engine_material.scale_min = 0.28
+    engine_material.scale_max = 0.85
+    engine_material.color = Color(0.28, 0.29, 0.30, 0.48)
+    engine_smoke_emitter = GPUParticles3D.new()
+    engine_smoke_emitter.name = "DamagedEngineSmoke"
+    engine_smoke_emitter.amount = 14
+    engine_smoke_emitter.lifetime = 1.25
+    engine_smoke_emitter.emitting = false
+    engine_smoke_emitter.process_material = engine_material
+    engine_smoke_emitter.draw_pass_1 = smoke_mesh
+    engine_smoke_emitter.position = Vector3(0.0, 1.38, -length * 0.34)
+    add_child(engine_smoke_emitter)
+
+func _update_damage_effects(is_drifting: bool) -> void:
+    for emitter in drift_smoke_emitters:
+        if is_instance_valid(emitter):
+            emitter.emitting = is_drifting
+    if is_instance_valid(engine_smoke_emitter):
+        engine_smoke_emitter.emitting = vehicle_health < 48.0 and speed_value > 2.5
 
 func _build_vehicle_interior(width: float, length: float) -> void:
     _add_mesh(_box_mesh(width * 0.78, 0.12, length * 0.66), Vector3(0, 0.98, 0.0), Color(0.055,0.062,0.07))
@@ -617,6 +671,7 @@ func _physics_process(delta: float) -> void:
         paintable_body.rotation = crash_visual_tilt + body_motion_tilt
     suspension_phase += delta * (5.0 + speed_value * 0.35)
     if driver == null:
+        _update_damage_effects(false)
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
         velocity.z = move_toward(velocity.z, 0.0, drag * delta)
         if not is_on_floor():
@@ -665,7 +720,7 @@ func _physics_process(delta: float) -> void:
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
     var speed_ratio_for_grip := clampf(absf(longitudinal) / max_speed, 0.0, 1.0)
-    var grip := style_grip + speed_ratio_for_grip * 3.2
+    var grip := (style_grip + speed_ratio_for_grip * 3.2) * lerpf(1.0, 0.68, _damage_ratio())
     if handbrake:
         grip *= 0.16
         longitudinal = move_toward(longitudinal,0.0,style_brake_force*0.52*delta)
@@ -701,6 +756,7 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = minf(velocity.y, 0.0)
     speed_value = planar_velocity.length()
+    _update_damage_effects(handbrake and speed_value > 5.0 and absf(lateral) > 2.8)
     var lateral_accel := (lateral - previous_planar_velocity.dot(right)) / maxf(delta, 0.001)
     var longitudinal_accel := (longitudinal - previous_planar_velocity.dot(forward)) / maxf(delta, 0.001)
     body_motion_tilt = Vector3(clampf(longitudinal_accel * 0.0045, -0.10, 0.10), 0.0, clampf(-lateral_accel * 0.006, -0.13, 0.13))
