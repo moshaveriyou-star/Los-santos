@@ -20,6 +20,10 @@ var idle_look_yaw := 0.0
 var idle_sway_phase := 0.0
 var anim_time := 0.0
 var _rng := RandomNumberGenerator.new()
+var crossing_signal: Node
+var crossing_target := Vector3.ZERO
+var crossing_mode := false
+var crossing_started := false
 
 func _ready() -> void:
     add_to_group("pedestrians")
@@ -115,7 +119,26 @@ func _pick_target() -> void:
     idle_sway_phase = _rng.randf_range(0.0, TAU)
 
 func _physics_process(delta: float) -> void:
-    if wait_time > 0.0:
+    if crossing_mode:
+        var can_cross := is_instance_valid(crossing_signal) and crossing_signal.has_method("is_pedestrian_walk_allowed") and crossing_signal.is_pedestrian_walk_allowed()
+        if not crossing_started and can_cross:
+            crossing_started = true
+        if crossing_started:
+            var crossing_offset := crossing_target - global_position
+            crossing_offset.y = 0.0
+            if crossing_offset.length() < 0.45:
+                crossing_mode = false
+                velocity.x = 0.0
+                velocity.z = 0.0
+            else:
+                var crossing_direction := crossing_offset.normalized()
+                mesh_root.rotation.y = rotate_toward(mesh_root.rotation.y, atan2(-crossing_direction.x, -crossing_direction.z), turn_rate * delta)
+                velocity.x = crossing_direction.x * walk_speed
+                velocity.z = crossing_direction.z * walk_speed
+        else:
+            velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
+            velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+    elif wait_time > 0.0:
         wait_time = maxf(0.0, wait_time - delta)
         velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
