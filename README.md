@@ -26,6 +26,19 @@ activation periodically instead of checking every actor every frame. This is
 a first performance layer: actors are still instantiated, so it is not yet
 full world/chunk streaming or memory-level despawning.
 
+## Aircraft and boat boarding
+
+The player can approach and enter the original procedural helicopter, jet,
+propeller plane, and motorboat. Each type selects its own boarding and exit
+animation clip and boarding point; aircraft use a longer climb-in transition,
+while the boat uses a low-side step-in. The airfield and marina are placed
+outside the initial street grid. Aircraft support forward movement, steering,
+and vertical lift; on mobile, hold Run to climb and push the movement stick
+back to descend. The boat has separate surface-style arcade handling. These
+are first playable vehicle prototypes: cockpit interiors, advanced flight
+physics, water collision, vehicle audio, and authored character motion capture
+remain future work.
+
 ## First playable mission and progression
 
 The mission manager now adds a repeatable offline gameplay loop. The player
@@ -45,7 +58,7 @@ come.
 - Keyboard movement and jump, mouse-look on desktop.
 - Mobile HUD with virtual joystick, jump, run, camera, save and vehicle interaction buttons.
 - Right-side touch swipes rotate the camera; E / touch interaction enters or exits the nearby starter car.
-- One simple arcade-style drivable car with mobile steering/throttle input, a hinged driver door animation, and a follow camera.
+- One simple arcade-style drivable car with mobile steering/throttle input, a hinged driver door animation, and a follow camera. Original procedural helicopter, jet, propeller plane, and motorboat prototypes are also available at the airfield and marina, with vehicle-specific boarding and exit animation clips.
 - Vehicle entry/exit transitions: character moves to the driver-side door, the door opens/closes, and the character switches to the seated/driver state.
 - Basic arcade vehicle controller and a six-stage wanted meter with on-screen stars and passive cooldown.
 - City-wide ambient population prototype: the adaptive profile spawns 18–64 wandering pedestrians, 8–24 autonomous traffic cars distributed across eight road loops, and 2–6 police pursuit units depending on the device profile. Distance-based activation hides and disables far actors to reduce active processing; actors remain instantiated, so this is not full memory-level streaming.
@@ -71,7 +84,7 @@ come.
 
 ## Current limitations
 
-This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, branching story campaign, full economy or purchase system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
+This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, branching story campaign, full economy or purchase system, polished save/load menu, full vehicle cockpit interiors, advanced flight/water physics, audio system, production character animation set, or tested Android APK export pipeline.
 
 ## Development priorities
 
