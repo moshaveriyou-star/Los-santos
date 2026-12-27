@@ -26,6 +26,12 @@ var respawn_button: Button
 var death_audio: AudioStreamPlayer
 var death_original_time_scale := 1.0
 var damage_cooldown := 0.0
+var muscle_chest := 0
+var muscle_arms := 0
+var muscle_legs := 0
+var cardio_level := 0
+var stamina := 100.0
+var stamina_regen := 18.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -226,6 +232,25 @@ func apply_outfit_variant() -> void:
     if animator.has_method("apply_outfit_variant"):
         animator.apply_outfit_variant(int(get_meta("outfit_variant", 0)))
 
+func train_muscle(group_name: String, amount: int = 1) -> void:
+    match group_name:
+        "chest": muscle_chest = mini(5, muscle_chest + amount)
+        "arms": muscle_arms = mini(5, muscle_arms + amount)
+        "legs": muscle_legs = mini(5, muscle_legs + amount)
+    _apply_muscle_visuals()
+    _save_game()
+
+func train_cardio(amount: int = 1) -> void:
+    cardio_level = mini(5, cardio_level + amount)
+    stamina = 100.0
+    stamina_regen = 18.0 + float(cardio_level) * 3.0
+    _save_game()
+
+func _apply_muscle_visuals() -> void:
+    var animator: Node = get_meta("animator")
+    if animator.has_method("apply_muscle_levels"):
+        animator.apply_muscle_levels(muscle_chest, muscle_arms, muscle_legs)
+
 func apply_hair_variant() -> void:
     var animator: Node = get_meta("animator")
     if animator.has_method("apply_hair_variant"):
@@ -348,7 +373,11 @@ func _save_game() -> void:
         "rotation_y": rotation.y,
         "first_person": first_person,
         "outfit_variant": int(get_meta("outfit_variant", 0)),
-        "hair_variant": int(get_meta("hair_variant", 0))
+        "hair_variant": int(get_meta("hair_variant", 0)),
+        "muscle_chest": muscle_chest,
+        "muscle_arms": muscle_arms,
+        "muscle_legs": muscle_legs,
+        "cardio_level": cardio_level
     }
     var file := FileAccess.open("user://sandbox_save.json", FileAccess.WRITE)
     if file == null:
@@ -376,8 +405,14 @@ func _load_game() -> void:
     first_person = bool(parsed.get("first_person", false))
     set_meta("outfit_variant", int(parsed.get("outfit_variant", 0)))
     set_meta("hair_variant", int(parsed.get("hair_variant", 0)))
+    muscle_chest = clampi(int(parsed.get("muscle_chest", 0)), 0, 5)
+    muscle_arms = clampi(int(parsed.get("muscle_arms", 0)), 0, 5)
+    muscle_legs = clampi(int(parsed.get("muscle_legs", 0)), 0, 5)
+    cardio_level = clampi(int(parsed.get("cardio_level", 0)), 0, 5)
+    stamina_regen = 18.0 + float(cardio_level) * 3.0
     apply_outfit_variant()
     apply_hair_variant()
+    _apply_muscle_visuals()
     if is_instance_valid(camera):
         camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
@@ -414,7 +449,11 @@ func _physics_process(delta: float) -> void:
         input_dir = mobile_move
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
     var running := Input.is_key_pressed(KEY_SHIFT) or mobile_running
-    var current_speed := run_speed if running else walk_speed
+    var current_speed := run_speed if running and stamina > 1.0 else walk_speed
+    if running and direction.length() > 0.01:
+        stamina = maxf(0.0, stamina - (13.0 - float(cardio_level) * 1.2) * delta)
+    else:
+        stamina = minf(100.0, stamina + stamina_regen * delta)
     if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
