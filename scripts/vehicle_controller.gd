@@ -559,6 +559,14 @@ func repair_vehicle() -> void:
         wheel_condition[index] = 100.0
         if index < wheel_nodes.size() and is_instance_valid(wheel_nodes[index]):
             wheel_nodes[index].scale = Vector3.ONE
+        if index < suspension_offsets.size():
+            suspension_offsets[index] = 0.0
+            suspension_velocities[index] = 0.0
+            suspension_impact[index] = 0.0
+        if index < wheel_home_y.size() and index < wheel_nodes.size():
+            var pivot := wheel_nodes[index].get_parent() as Node3D
+            if is_instance_valid(pivot):
+                pivot.position.y = wheel_home_y[index]
     for scar in damage_scars:
         if is_instance_valid(scar):
             scar.queue_free()
@@ -685,6 +693,7 @@ func _physics_process(delta: float) -> void:
         paintable_body.rotation = crash_visual_tilt + body_motion_tilt
     suspension_phase += delta * (5.0 + speed_value * 0.35)
     if driver == null:
+        speed_value = Vector2(velocity.x, velocity.z).length()
         _update_damage_effects(false)
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
         velocity.z = move_toward(velocity.z, 0.0, drag * delta)
@@ -787,8 +796,10 @@ func _physics_process(delta: float) -> void:
         var wheel := wheel_nodes[wheel_index]
         wheel.rotate_x(-longitudinal * delta / 0.38)
         var pivot := wheel.get_parent() as Node3D
-        var wheel_side := -1.0 if wheel_index % 2 == 0 else 1.0
-        var wheel_front := -1.0 if wheel_index < 2 else 1.0
+        # Wheel order is left-front, left-rear, right-front, right-rear.
+        # Read the actual pivot position so suspension loads match the correct axle and side.
+        var wheel_side := signf(pivot.position.x)
+        var wheel_front := -1.0 if pivot.position.z < 0.0 else 1.0
         var bump_wave := sin(suspension_phase + float(wheel_index % 2) * PI) * 0.009
         var braking_dive := (0.045 if braking else 0.0) * (1.0 if wheel_front < 0.0 else -0.55)
         var corner_load := clampf(-steer_input * lateral_accel * wheel_side * 0.0007, -0.045, 0.045)
@@ -807,9 +818,18 @@ func _physics_process(delta: float) -> void:
             vehicle_health = maxf(0.0, vehicle_health - impact_speed * 1.8)
             var normal := impact.get_normal()
             var local_normal := global_transform.basis.inverse() * normal
-            var impacted_side := 0 if local_normal.x > 0.0 else 1
-            var impacted_axle := 0 if local_normal.z > 0.0 else 1
-            var impacted_wheel := impacted_side * 2 + impacted_axle
+            # Pick the wheel nearest the collision point; this avoids confusing
+            # front/rear and left/right when the vehicle hits at an angle.
+            var local_impact_position := to_local(impact.get_position())
+            var impacted_wheel := 0
+            var nearest_wheel_distance := INF
+            for wheel_index in range(wheel_nodes.size()):
+                var wheel_pivot := wheel_nodes[wheel_index].get_parent() as Node3D
+                if is_instance_valid(wheel_pivot):
+                    var distance := wheel_pivot.position.distance_squared_to(local_impact_position)
+                    if distance < nearest_wheel_distance:
+                        nearest_wheel_distance = distance
+                        impacted_wheel = wheel_index
             if impacted_wheel >= 0 and impacted_wheel < wheel_condition.size():
                 wheel_condition[impacted_wheel] = maxf(0.0, wheel_condition[impacted_wheel] - impact_speed * 2.4)
                 suspension_impact[impacted_wheel] = minf(suspension_travel * 1.8, suspension_impact[impacted_wheel] + impact_speed * 0.009)
