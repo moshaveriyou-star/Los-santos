@@ -97,6 +97,8 @@ var wipers_enabled := false
 var wiper_clock := 0.0
 var mirror_pivots: Array[Node3D] = []
 var mirrors_folded := false
+var side_window_nodes: Array[MeshInstance3D] = []
+var side_windows_open := false
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -255,7 +257,13 @@ func _build_vehicle() -> void:
     for side in [-1.0, 1.0]:
         var side_glass := BoxMesh.new()
         side_glass.size = Vector3(0.055, 0.48, 1.28)
-        _add_mesh(side_glass, Vector3(side * width * 0.395, 1.52, -0.10), Color(0.16, 0.29, 0.35))
+        var side_window := MeshInstance3D.new()
+        side_window.mesh = side_glass
+        side_window.position = Vector3(side * width * 0.395, 1.52, -0.10)
+        side_window.material_override = _mat_vehicle(Color(0.16, 0.29, 0.35, 0.68))
+        side_window.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        add_child(side_window)
+        side_window_nodes.append(side_window)
         var handle := BoxMesh.new()
         handle.size = Vector3(0.055, 0.055, 0.32)
         _add_mesh(handle, Vector3(side * width * 0.515, 1.08, 0.42), Color(0.66, 0.69, 0.70))
@@ -820,6 +828,16 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     var dash_trim := BoxMesh.new()
     dash_trim.size = Vector3(width * 0.70,0.035,0.035)
     _add_mesh(dash_trim, Vector3(0,1.34,-1.035), Color(0.42,0.45,0.46))
+    # Interior rear-view mirror, mounted at the top-center of the windshield.
+    var rear_view_mount := BoxMesh.new()
+    rear_view_mount.size = Vector3(0.035, 0.14, 0.045)
+    _add_mesh(rear_view_mount, Vector3(0.0, 1.77, -0.98), Color(0.12, 0.13, 0.14))
+    var rear_view := BoxMesh.new()
+    rear_view.size = Vector3(0.28, 0.12, 0.035)
+    _add_mesh(rear_view, Vector3(0.0, 1.72, -0.96), Color(0.035, 0.045, 0.052))
+    var rear_view_glass := BoxMesh.new()
+    rear_view_glass.size = Vector3(0.245, 0.085, 0.009)
+    _add_mesh(rear_view_glass, Vector3(0.0, 1.72, -0.981), Color(0.31, 0.39, 0.43))
     var center_stack := BoxMesh.new()
     center_stack.size = Vector3(0.30,0.32,0.22)
     _add_mesh(center_stack, Vector3(0,1.20,-0.62), Color(0.10,0.12,0.14))
@@ -1412,6 +1430,13 @@ func set_mobile_handbrake(active: bool) -> void:
     mobile_handbrake = active
 
 func _physics_process(delta: float) -> void:
+    if driver != null and Input.is_key_just_pressed(KEY_N):
+        side_windows_open = not side_windows_open
+        for side_window in side_window_nodes:
+            if is_instance_valid(side_window):
+                var target_y := 1.18 if side_windows_open else 1.52
+                var window_tween := create_tween()
+                window_tween.tween_property(side_window, "position:y", target_y, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     if driver != null and Input.is_key_just_pressed(KEY_V):
         wipers_enabled = not wipers_enabled
     if driver != null and Input.is_key_just_pressed(KEY_M):
