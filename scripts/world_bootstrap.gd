@@ -678,6 +678,43 @@ func _make_neighborhood_props() -> void:
             var side := -1.0 if seed % 2 == 0 else 1.0
             var prop_pos := Vector3(street_x + side * 3.28, 0.18, street_z + 5.2)
 
+            # Landscaped curb beds soften the block edges without narrowing sidewalks.
+            if seed % 3 != 1:
+                var planter_pos := Vector3(
+                    float(block_x) * BLOCK_SPACING + 13.0,
+                    0.12,
+                    float(block_z) * BLOCK_SPACING + 8.0
+                )
+                var planter := _flat_box(Vector3(1.65, 0.24, 2.25))
+                _visual(planter, planter_pos, Color(0.31, 0.29, 0.25))
+                var soil := _flat_box(Vector3(1.48, 0.07, 2.08))
+                _visual(soil, planter_pos + Vector3(0, 0.15, 0), Color(0.20, 0.16, 0.11))
+                if seed % 2 == 0:
+                    _make_city_tree(planter_pos + Vector3(0, 0.2, 0), 2.35)
+                else:
+                    for shrub_index in range(3):
+                        var shrub := SphereMesh.new()
+                        shrub.radius = 0.42
+                        shrub.height = 0.62
+                        _visual(shrub,
+                            planter_pos + Vector3(-0.48 + float(shrub_index) * 0.48, 0.52, 0),
+                            Color(0.14, 0.30 + float(shrub_index % 2) * 0.06, 0.16))
+
+            # A few small public seating pockets in quieter blocks.
+            if seed % 7 == 0:
+                var seat_pos := Vector3(
+                    float(block_x) * BLOCK_SPACING + 12.2,
+                    0.48,
+                    float(block_z) * BLOCK_SPACING + 4.0
+                )
+                _visual(_flat_box(Vector3(1.55, 0.14, 0.48)),
+                    seat_pos, Color(0.34, 0.23, 0.15))
+                _visual(_flat_box(Vector3(1.55, 0.62, 0.13)),
+                    seat_pos + Vector3(0, 0.34, -0.18), Color(0.30, 0.20, 0.13))
+                for leg_x in [-0.62, 0.62]:
+                    _visual(_flat_box(Vector3(0.10, 0.42, 0.12)),
+                        seat_pos + Vector3(leg_x, -0.27, 0), Color(0.18, 0.19, 0.19))
+
             # Waste bin: dark body, lid and a small front opening.
             if seed % 4 != 0:
                 _visual(_flat_box(Vector3(0.52, 0.72, 0.48)),
