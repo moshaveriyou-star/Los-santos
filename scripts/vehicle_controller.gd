@@ -47,6 +47,7 @@ var body_motion_tilt := Vector3.ZERO
 var previous_planar_velocity := Vector3.ZERO
 var drift_smoke_emitters: Array[GPUParticles3D] = []
 var engine_smoke_emitter: GPUParticles3D
+var wheel_condition: Array[float] = []
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -258,6 +259,7 @@ func _build_vehicle() -> void:
             wheel.material_override = mat
             wheel_pivot.add_child(wheel)
             wheel_nodes.append(wheel)
+            wheel_condition.append(100.0)
             wheel_home_y.append(wheel_pivot.position.y)
             suspension_offsets.append(0.0)
             if z < 0.0:
@@ -720,7 +722,13 @@ func _physics_process(delta: float) -> void:
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
     var speed_ratio_for_grip := clampf(absf(longitudinal) / max_speed, 0.0, 1.0)
-    var grip := (style_grip + speed_ratio_for_grip * 3.2) * lerpf(1.0, 0.68, _damage_ratio())
+    var average_tire_condition := 100.0
+    if not wheel_condition.is_empty():
+        var tire_total := 0.0
+        for condition in wheel_condition:
+            tire_total += condition
+        average_tire_condition = tire_total / float(wheel_condition.size())
+    var grip := (style_grip + speed_ratio_for_grip * 3.2) * lerpf(0.62, 1.0, average_tire_condition / 100.0) * lerpf(1.0, 0.68, _damage_ratio())
     if handbrake:
         grip *= 0.16
         longitudinal = move_toward(longitudinal,0.0,style_brake_force*0.52*delta)
@@ -784,6 +792,13 @@ func _physics_process(delta: float) -> void:
             vehicle_health = maxf(0.0, vehicle_health - impact_speed * 1.8)
             var normal := impact.get_normal()
             var local_normal := global_transform.basis.inverse() * normal
+            var impacted_side := 0 if local_normal.x > 0.0 else 1
+            var impacted_axle := 0 if local_normal.z > 0.0 else 1
+            var impacted_wheel := impacted_side * 2 + impacted_axle
+            if impacted_wheel >= 0 and impacted_wheel < wheel_condition.size():
+                wheel_condition[impacted_wheel] = maxf(0.0, wheel_condition[impacted_wheel] - impact_speed * 2.4)
+                var damaged_wheel := wheel_nodes[impacted_wheel]
+                damaged_wheel.scale.y = lerpf(1.0, 0.82, 1.0 - wheel_condition[impacted_wheel] / 100.0)
             _add_crash_scuff(local_normal, impact_speed)
             _refresh_damage_visuals()
             crash_visual_tilt = Vector3(
