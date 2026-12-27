@@ -672,7 +672,7 @@ func _make_neighborhood_props() -> void:
     # Small, non-colliding street furniture gives each block a lived-in identity.
     for block_x in range(-6, 7, 2):
         for block_z in range(-6, 7, 2):
-            var seed := abs(block_x * 31 + block_z * 17)
+            var seed: int = absi(block_x * 31 + block_z * 17)
             var street_x := float(block_x) * BLOCK_SPACING
             var street_z := float(block_z) * BLOCK_SPACING
             var side := -1.0 if seed % 2 == 0 else 1.0
