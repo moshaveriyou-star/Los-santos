@@ -48,7 +48,7 @@ func _apply_medium() -> void:
     pedestrian_distance = 48.0
     traffic_distance = 78.0
     police_distance = 105.0
-    shadows_enabled = false
+    shadows_enabled = true
     target_fps = 45
 
 func _apply_high() -> void:
