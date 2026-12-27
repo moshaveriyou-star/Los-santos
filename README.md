@@ -1,8 +1,8 @@
 # Los Santos Offline Sandbox
 
-An original, offline-first open-world sandbox prototype built with Godot 4. It is an independent project, not a GTA V port or a recreation using Rockstar assets.
+An original, offline-first open-world sandbox prototype built with Godot 4. Free roaming is the default; optional contracts never block exploration. It is an independent project and uses no Rockstar game assets.
 
-Traffic vehicles choose the next waypoint from their spawn position, steer smoothly, pause briefly at route corners, and brake when a physics ray detects an obstacle ahead. Each of the eight horizontal routes now has a timed two-direction signal at its central crossing, including green, yellow, and all-red clearance phases. Cars brake in an approach zone and wait for their direction's green phase. Routes remain predefined loops; lane changes and turning route choices are not implemented yet.
+Traffic vehicles choose the next waypoint from their spawn position, steer smoothly, pause briefly at route corners, and brake when a physics ray detects an obstacle ahead. Each horizontal traffic route has a timed two-direction signal at its central crossing, including green, yellow, and all-red clearance phases. Cars brake in an approach zone and wait for their direction's green phase. Routes remain predefined loops; lane changes and turning route choices are not implemented yet.
 
 ## Adaptive Android performance profiles
 
@@ -56,9 +56,9 @@ come.
 - Original procedural protagonist rig with AnimationPlayer clips for idle, walk, run, jump, vehicle entry, vehicle exit, and seated driving pose.
 - Third-person camera with first-person toggle (V on keyboard; touch button on mobile).
 - Keyboard movement and jump, mouse-look on desktop.
-- Mobile HUD with virtual joystick, jump, run, camera, save and vehicle interaction buttons.
+- Mobile HUD with virtual joystick, jump, run, camera, save, vehicle interaction and optional activity buttons; a persistent wallet display shows the in-game balance.
 - Right-side touch swipes rotate the camera; E / touch interaction enters or exits the nearby starter car.
-- One simple arcade-style drivable car with mobile steering/throttle input, a hinged driver door animation, and a follow camera. Original procedural helicopter, jet, propeller plane, and motorboat prototypes are also available at the airfield and marina, with vehicle-specific boarding and exit animation clips.
+- Five original arcade land-vehicle classes with different silhouettes, colors and handling, plus a starter sedan and six additional parked vehicles. Original procedural helicopter, jet, propeller plane and motorboat prototypes are also available at the airfield and marina.
 - Vehicle entry/exit transitions: character moves to the driver-side door, the door opens/closes, and the character switches to the seated/driver state.
 - Basic arcade vehicle controller and a six-stage wanted meter with on-screen stars and passive cooldown.
 - City-wide ambient population prototype: the adaptive profile spawns 18–64 wandering pedestrians, 8–24 autonomous traffic cars distributed across eight road loops, and 2–6 police pursuit units depending on the device profile. Distance-based activation hides and disables far actors to reduce active processing; actors remain instantiated, so this is not full memory-level streaming.
@@ -84,17 +84,16 @@ come.
 
 ## Current limitations
 
-This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, branching story campaign, full economy or purchase system, polished save/load menu, full vehicle cockpit interiors, advanced flight/water physics, audio system, production character animation set, or tested Android APK export pipeline.
+This is still an early playable greybox, not a finished game. The city is an expanded procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, branching story campaign, full vehicle cockpit interiors, advanced flight/water physics, audio system, production character animation set, or tested Android APK export pipeline. The economy and shop interactions are still prototype systems.
 
 ## Development priorities
 
-1. Expand the first mission loop into a story campaign with dialogue, varied objectives, rewards, and side activities.
-2. Build out a much larger city with distinct districts, landmarks, storefronts, parks, and more enterable interiors.
-3. Add several distinct vehicles and improve their handling, damage feedback, and driving feel.
-4. Replace placeholder geometry with original or properly licensed character, vehicle, environment, and animation assets.
-5. Deepen pedestrian, traffic, and police behavior and connect it to mission progression.
-6. Add shops, properties, garages, purchases, audio, and a polished save/load experience.
-7. Configure Android export, signing, device testing, and store compliance after the game is stable.
+1. Expand the world with distinct neighborhoods, landmarks, parks and enterable interiors.
+2. Improve vehicle handling, collisions, damage feedback and aircraft/water physics.
+3. Deepen pedestrian, traffic and police behavior.
+4. Replace placeholder geometry with original or properly licensed character, vehicle, environment and animation assets.
+5. Add original audio, more sandbox activities and a polished save/load experience.
+6. Configure Android export, signing, device testing and store compliance after the game is stable.
 
 ## Run locally
 
