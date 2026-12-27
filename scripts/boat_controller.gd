@@ -97,12 +97,85 @@ func _build_boat() -> void:
         prop_blade.material_override = _boat_mat(Color(0.55,0.58,0.60),0.5)
         propeller.add_child(prop_blade)
     _build_boat_cockpit()
+    _build_boat_exterior_details()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(2.8, 1.2, 5.8)
     collision.shape = shape
     collision.position.y = 0.65
     add_child(collision)
+
+func _build_boat_exterior_details() -> void:
+    var trim := _boat_mat(Color(0.72,0.75,0.76),0.55)
+    var glass := _boat_mat(Color(0.07,0.23,0.30),0.15)
+    var accent := _boat_mat(Color(0.82,0.76,0.54),0.25)
+    # Continuous accent stripe and rubber rubbing strakes along both hull sides.
+    for side in [-1.0,1.0]:
+        var stripe := MeshInstance3D.new()
+        stripe.mesh = _box_mesh(0.035,0.20,4.75)
+        stripe.position = Vector3(side*1.405,0.52,0.0)
+        stripe.material_override = accent
+        add_child(stripe)
+        var rub_rail := MeshInstance3D.new()
+        rub_rail.mesh = _box_mesh(0.10,0.12,4.95)
+        rub_rail.position = Vector3(side*1.43,0.88,0.0)
+        rub_rail.material_override = _boat_mat(Color(0.045,0.055,0.065))
+        add_child(rub_rail)
+        # Cabin side windows and slim frames.
+        var side_window := MeshInstance3D.new()
+        side_window.mesh = _box_mesh(0.045,0.48,1.12)
+        side_window.position = Vector3(side*0.87,1.48,0.20)
+        side_window.material_override = glass
+        add_child(side_window)
+        var window_frame := MeshInstance3D.new()
+        window_frame.mesh = _box_mesh(0.07,0.055,1.22)
+        window_frame.position = Vector3(side*0.90,1.75,0.20)
+        window_frame.material_override = trim
+        add_child(window_frame)
+        for z in [-1.75,1.72]:
+            var rail_post := MeshInstance3D.new()
+            rail_post.mesh = _box_mesh(0.065,0.42,0.065)
+            rail_post.position = Vector3(side*1.20,1.24,z)
+            rail_post.material_override = trim
+            add_child(rail_post)
+        var fender := MeshInstance3D.new()
+        var fender_mesh := SphereMesh.new()
+        fender_mesh.radius = 0.16
+        fender_mesh.height = 0.34
+        fender.mesh = fender_mesh
+        fender.position = Vector3(side*1.48,0.95,0.95)
+        fender.material_override = _boat_mat(Color(0.88,0.88,0.84))
+        add_child(fender)
+    # Bow cleat, anchor roller, stern swim platform and ladder.
+    var bow_cleat := MeshInstance3D.new()
+    bow_cleat.mesh = _box_mesh(0.32,0.08,0.13)
+    bow_cleat.position = Vector3(0,1.12,-2.62)
+    bow_cleat.material_override = trim
+    add_child(bow_cleat)
+    var anchor_roller := MeshInstance3D.new()
+    anchor_roller.mesh = _box_mesh(0.28,0.16,0.42)
+    anchor_roller.position = Vector3(0,0.88,-2.82)
+    anchor_roller.material_override = trim
+    add_child(anchor_roller)
+    var swim_platform := MeshInstance3D.new()
+    swim_platform.mesh = _box_mesh(1.65,0.14,0.62)
+    swim_platform.position = Vector3(0,0.35,3.10)
+    swim_platform.material_override = _boat_mat(Color(0.22,0.25,0.27))
+    add_child(swim_platform)
+    for side in [-1.0,1.0]:
+        var ladder_rail := MeshInstance3D.new()
+        ladder_rail.mesh = _box_mesh(0.06,0.75,0.06)
+        ladder_rail.position = Vector3(side*0.28,0.30,3.34)
+        ladder_rail.material_override = trim
+        add_child(ladder_rail)
+    var roof_light := MeshInstance3D.new()
+    var roof_mesh := SphereMesh.new()
+    roof_mesh.radius = 0.09
+    roof_mesh.height = 0.16
+    roof_light.mesh = roof_mesh
+    roof_light.position = Vector3(0,1.92,0.20)
+    roof_light.material_override = _boat_mat(Color(0.95,0.86,0.58))
+    add_child(roof_light)
 
 func _build_boat_cockpit() -> void:
     var dark := Color(0.055,0.07,0.085)
