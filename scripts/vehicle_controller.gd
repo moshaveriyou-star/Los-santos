@@ -61,6 +61,9 @@ var glass_is_cracked := false
 var front_bumper_detached := false
 var rear_bumper_detached := false
 var steering_wheel_node: Node3D
+var speedometer_needle: Node3D
+var tachometer_needle: Node3D
+var infotainment_screen: MeshInstance3D
 var driver_seat_offset := Vector3(-0.44, 0.02, -0.48)
 var style_grip := 11.0
 var style_brake_force := 32.0
@@ -548,6 +551,21 @@ func apply_road_roughness(world_position: Vector3) -> void:
     if speed_value > 8.0:
         velocity.y = maxf(velocity.y, 0.16)
 
+func _update_cockpit_instruments(delta: float) -> void:
+    if is_instance_valid(speedometer_needle):
+        var speed_kmh := speed_value * 3.6
+        var speed_angle := lerpf(-2.35, 2.35, clampf(speed_kmh / 240.0, 0.0, 1.0))
+        speedometer_needle.rotation.z = lerp_angle(speedometer_needle.rotation.z, speed_angle, minf(delta * 8.0, 1.0))
+    if is_instance_valid(tachometer_needle):
+        var throttle_input := absf(mobile_input.y) if mobile_input.length() > 0.08 else absf(Input.get_axis("vehicle_reverse", "vehicle_accelerate"))
+        var rpm_ratio := clampf(0.16 + throttle_input * 0.58 + speed_value / maxf(max_speed, 1.0) * 0.26, 0.0, 1.0)
+        var rpm_angle := lerpf(-2.35, 2.35, rpm_ratio)
+        tachometer_needle.rotation.z = lerp_angle(tachometer_needle.rotation.z, rpm_angle, minf(delta * 6.0, 1.0))
+    if is_instance_valid(infotainment_screen):
+        var screen_mat := infotainment_screen.material_override as StandardMaterial3D
+        if screen_mat != null:
+            screen_mat.emission_energy_multiplier = 0.65 if headlights_enabled or driver != null else 0.28
+
 func _update_headlights() -> void:
     for index in range(headlight_lights.size()):
         var light := headlight_lights[index]
@@ -589,7 +607,58 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     _add_mesh(center_stack, Vector3(0,1.20,-0.62), Color(0.10,0.12,0.14))
     var screen := BoxMesh.new()
     screen.size = Vector3(0.22,0.12,0.025)
-    _add_mesh(screen, Vector3(0,1.30,-0.74), Color(0.12,0.42,0.56))
+    infotainment_screen = MeshInstance3D.new()
+    infotainment_screen.mesh = screen
+    infotainment_screen.position = Vector3(0,1.30,-0.74)
+    var screen_mat := StandardMaterial3D.new()
+    screen_mat.albedo_color = Color(0.025,0.12,0.16)
+    screen_mat.emission_enabled = true
+    screen_mat.emission = Color(0.08,0.48,0.72)
+    screen_mat.emission_energy_multiplier = 0.65
+    screen_mat.roughness = 0.25
+    infotainment_screen.material_override = screen_mat
+    add_child(infotainment_screen)
+    var vent_mat := Color(0.025,0.03,0.035)
+    for side in [-1.0,1.0]:
+        var vent := BoxMesh.new()
+        vent.size = Vector3(0.22,0.045,0.035)
+        _add_mesh(vent, Vector3(side * width * 0.29,1.31,-1.035), vent_mat)
+        for slot in range(3):
+            var vent_slit := BoxMesh.new()
+            vent_slit.size = Vector3(0.012,0.035,0.012)
+            _add_mesh(vent_slit, Vector3(side * width * 0.29 + (float(slot)-1.0)*0.055,1.31,-1.056), Color(0.34,0.37,0.39))
+    # Two illuminated analogue-style instrument dials with moving needles.
+    for gauge_index in range(2):
+        var gauge_x := -width * 0.23 + float(gauge_index) * 0.19
+        var gauge := CylinderMesh.new()
+        gauge.top_radius = 0.105
+        gauge.bottom_radius = 0.105
+        gauge.height = 0.018
+        var gauge_face := MeshInstance3D.new()
+        gauge_face.mesh = gauge
+        gauge_face.position = Vector3(gauge_x,1.44,-0.805)
+        gauge_face.rotation.x = PI * 0.5
+        var gauge_mat := StandardMaterial3D.new()
+        gauge_mat.albedo_color = Color(0.018,0.025,0.032)
+        gauge_mat.emission_enabled = true
+        gauge_mat.emission = Color(0.06,0.20,0.26)
+        gauge_mat.emission_energy_multiplier = 0.45
+        gauge_face.material_override = gauge_mat
+        add_child(gauge_face)
+        var needle := Node3D.new()
+        needle.position = Vector3(gauge_x,1.44,-0.825)
+        add_child(needle)
+        var needle_mesh := BoxMesh.new()
+        needle_mesh.size = Vector3(0.012,0.075,0.012)
+        var needle_node := MeshInstance3D.new()
+        needle_node.mesh = needle_mesh
+        needle_node.position = Vector3(0.0,0.035,0.0)
+        needle_node.material_override = _mat_vehicle(Color(0.95,0.30,0.12))
+        needle.add_child(needle_node)
+        if gauge_index == 0:
+            speedometer_needle = needle
+        else:
+            tachometer_needle = needle
     var console := BoxMesh.new()
     console.size = Vector3(0.34,0.16,0.78)
     _add_mesh(console, Vector3(0,1.06,0.02), Color(0.075,0.082,0.09))
@@ -645,6 +714,27 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     gear_node.position = Vector3(0.16,1.24,-0.05)
     gear_node.material_override = _mat_vehicle(Color(0.16,0.17,0.18))
     add_child(gear_node)
+    var gear_knob := SphereMesh.new()
+    gear_knob.radius = 0.065
+    gear_knob.height = 0.12
+    var gear_knob_node := MeshInstance3D.new()
+    gear_knob_node.mesh = gear_knob
+    gear_knob_node.position = Vector3(0.16,1.36,-0.05)
+    gear_knob_node.material_override = _mat_vehicle(Color(0.10,0.11,0.12))
+    add_child(gear_knob_node)
+    for cup_index in range(2):
+        var cup_holder := CylinderMesh.new()
+        cup_holder.top_radius = 0.065
+        cup_holder.bottom_radius = 0.055
+        cup_holder.height = 0.045
+        var cup_node := MeshInstance3D.new()
+        cup_node.mesh = cup_holder
+        cup_node.position = Vector3(0.12 + cup_index * 0.15,1.16,0.32)
+        cup_node.material_override = _mat_vehicle(Color(0.025,0.03,0.035))
+        add_child(cup_node)
+    var glovebox := BoxMesh.new()
+    glovebox.size = Vector3(width * 0.30,0.15,0.025)
+    _add_mesh(glovebox, Vector3(width * 0.22,1.15,-1.025), Color(0.065,0.072,0.08))
     for side in [-1.0,1.0]:
         var door_card := BoxMesh.new()
         door_card.size = Vector3(0.08,0.34,1.18)
@@ -1014,6 +1104,7 @@ func _physics_process(delta: float) -> void:
             var daylight := maxf(0.06, sin(cycle * TAU))
             headlights_enabled = daylight <= 0.34
     _update_headlights()
+    _update_cockpit_instruments(delta)
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
     crash_visual_tilt = crash_visual_tilt.lerp(Vector3.ZERO, minf(delta * 5.5, 1.0))
     body_motion_tilt = body_motion_tilt.lerp(Vector3.ZERO, minf(delta * 4.2, 1.0))
