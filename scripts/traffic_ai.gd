@@ -30,12 +30,16 @@ func _ready() -> void:
     _build_car()
 
 func _build_car() -> void:
-    var styles := ["sedan","compact","suv","van","pickup","sports","wagon","taxi"]
+    var styles := ["sedan","compact","suv","van","pickup","sports","wagon","taxi","bus"]
     var style := styles[_rng.randi_range(0,styles.size()-1)]
     var width := 1.65
     model_length = 3.1
     var body_height := 0.65
     match style:
+        "bus":
+            width = 2.35
+            model_length = 8.2
+            body_height = 1.30
         "compact":
             width = 1.48
             model_length = 2.65
@@ -73,13 +77,33 @@ func _build_car() -> void:
     add_child(body_mesh)
     var cabin := MeshInstance3D.new()
     var cabin_mesh := BoxMesh.new()
-    cabin_mesh.size = Vector3(width * 0.76, 0.56 if style in ["compact","sports"] else 0.76, model_length * 0.48)
+    cabin_mesh.size = Vector3(width * 0.82, 1.16 if style == "bus" else (0.56 if style in ["compact","sports"] else 0.76), model_length * (0.80 if style == "bus" else 0.48))
     cabin.mesh = cabin_mesh
-    cabin.position = Vector3(0,1.22,-0.12)
+    cabin.position = Vector3(0,1.62,-0.12 if style != "bus" else 0.0)
     var glass := StandardMaterial3D.new()
     glass.albedo_color = Color(0.12,0.22,0.28)
     cabin.material_override = glass
     add_child(cabin)
+
+    if style == "bus":
+        for side in [-1.0, 1.0]:
+            for window_index in range(5):
+                var passenger_glass := MeshInstance3D.new()
+                var glass_mesh := BoxMesh.new()
+                glass_mesh.size = Vector3(0.05, 0.70, 0.92)
+                passenger_glass.mesh = glass_mesh
+                passenger_glass.position = Vector3(side * width * 0.51, 1.82, -2.55 + float(window_index) * 1.2)
+                var glass_mat := StandardMaterial3D.new()
+                glass_mat.albedo_color = Color(0.12, 0.25, 0.31)
+                passenger_glass.material_override = glass_mat
+                add_child(passenger_glass)
+        var bus_roof := MeshInstance3D.new()
+        var bus_roof_mesh := BoxMesh.new()
+        bus_roof_mesh.size = Vector3(width * 0.94, 0.14, model_length * 0.90)
+        bus_roof.mesh = bus_roof_mesh
+        bus_roof.position = Vector3(0, 2.30, 0)
+        bus_roof.material_override = mat
+        add_child(bus_roof)
     if style == "pickup":
         var bed := MeshInstance3D.new()
         var bed_mesh := BoxMesh.new()
