@@ -9,6 +9,10 @@ signal interact_pressed
 signal activity_pressed
 signal trunk_pressed
 signal rear_seats_pressed
+signal headlights_pressed
+signal windows_pressed
+signal hood_pressed
+signal mirrors_pressed
 var vehicle_action_buttons: Array[Button] = []
 
 class VirtualJoystick extends Control:
@@ -171,7 +175,15 @@ func _build_hud() -> void:
     trunk.pressed.connect(func(): trunk_pressed.emit())
     var rear_seats := _make_button("صندلی عقب", Vector2(1, 0), Vector2(-430, 80), Vector2(-335, 134))
     rear_seats.pressed.connect(func(): rear_seats_pressed.emit())
-    vehicle_action_buttons = [trunk, rear_seats]
+    var lights := _make_button("چراغ", Vector2(1, 0), Vector2(-340, 238), Vector2(-260, 286))
+    lights.pressed.connect(func(): headlights_pressed.emit())
+    var windows := _make_button("شیشه‌ها", Vector2(1, 0), Vector2(-255, 238), Vector2(-175, 286))
+    windows.pressed.connect(func(): windows_pressed.emit())
+    var hood := _make_button("کاپوت", Vector2(1, 0), Vector2(-170, 238), Vector2(-90, 286))
+    hood.pressed.connect(func(): hood_pressed.emit())
+    var mirrors := _make_button("آینه‌ها", Vector2(1, 0), Vector2(-85, 238), Vector2(-5, 286))
+    mirrors.pressed.connect(func(): mirrors_pressed.emit())
+    vehicle_action_buttons = [trunk, rear_seats, lights, windows, hood, mirrors]
     set_vehicle_mode(false)
 
     health_bar = ProgressBar.new()
