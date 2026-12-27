@@ -12,6 +12,7 @@ var world_environment: Environment
 var street_lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
+    add_to_group("world_controller")
     randomize()
     device_profile = Node.new()
     device_profile.name = "DeviceProfile"
