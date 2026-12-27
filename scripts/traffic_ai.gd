@@ -258,7 +258,7 @@ func _set_bus_doors(open: bool) -> void:
         var panel := bus_door_panels[panel_index]
         if is_instance_valid(panel):
             var side_sign := -1.0 if panel_index == 0 else 1.0
-            var target_x := side_sign * 1.15 if open else side_sign * 1.29
+            var target_x := side_sign * 1.58 if open else side_sign * 1.29
             var tween := create_tween()
             tween.tween_property(panel, "position:x", target_x, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
