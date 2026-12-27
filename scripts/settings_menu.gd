@@ -59,7 +59,7 @@ func _build() -> void:
     _add_option(list, "بازتاب‌ها (Reflection)", ["خاموش", "متوسط", "زیاد"], "reflections", 1)
     _add_check(list, "سایه‌های بلند (Long Shadow)", "long_shadows")
     _add_option(list, "کیفیت سایه", ["خاموش", "متوسط", "بالا", "خیلی بالا"], "shadow_quality", 1)
-    _add_option(list, "کیفیت بافت‌ها", ["پایین", "متوسط", "بالا"], "texture_quality", 1)
+    _add_option(list, "کیفیت فیلتر بافت‌ها", ["پایین", "متوسط", "بالا"], "texture_quality", 1)
     _add_option(list, "کیفیت آب", ["پایین", "متوسط", "بالا"], "water_quality", 2)
     _add_option(list, "وضوح رندر", ["۵۵٪ - عملکرد", "۷۵٪ - متعادل", "۱۰۰٪ - واضح", "۱۱۵٪ - سنگین"], "resolution_scale", 2, [0.55, 0.75, 1.0, 1.15])
 
@@ -131,7 +131,9 @@ func _apply_all() -> void:
         if node is MeshInstance3D and node.material_override is ShaderMaterial:
             var water_mat := node.material_override as ShaderMaterial
             var water_quality := int(graphics["water_quality"])
-            var reflection_strength := [0.0, 0.18, 0.38][water_quality]
+            var reflection_level := int(graphics["reflections"])
+            var reflection_factor := [0.0, 0.55, 1.0][reflection_level]
+            var reflection_strength := [0.0, 0.18, 0.38][water_quality] * reflection_factor
             water_mat.set_shader_parameter("reflection_strength", reflection_strength)
             water_mat.set_shader_parameter("surface_roughness", [0.72, 0.38, 0.16][water_quality])
 
