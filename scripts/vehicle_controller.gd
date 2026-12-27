@@ -38,6 +38,7 @@ var base_paint_color := Color(0.10, 0.31, 0.39)
 var original_bumper_position := Vector3.ZERO
 var crash_visual_tilt := Vector3.ZERO
 var damage_scars: Array[MeshInstance3D] = []
+var _key_was_pressed: Dictionary = {}
 var front_panel: MeshInstance3D
 var rear_panel: MeshInstance3D
 var left_panel: MeshInstance3D
@@ -1118,7 +1119,7 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     var seat_mat := Color(0.095,0.105,0.115) if vehicle_style not in ["van","delivery"] else Color(0.20,0.19,0.16)
     for row_z in [-0.48,0.82]:
         for side in [-1.0,1.0]:
-            var seat_x := side * width * 0.23
+            var seat_x: float = float(side) * width * 0.23
             var seat_base := BoxMesh.new()
             seat_base.size = Vector3(width * 0.31,0.18,0.48)
             _add_mesh(seat_base, Vector3(seat_x,1.10,row_z), seat_mat)
@@ -1859,7 +1860,7 @@ func repair_vehicle() -> void:
 
 func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
     if damage_scars.size() >= 5:
-        var oldest := damage_scars.pop_front()
+        var oldest: MeshInstance3D = damage_scars.pop_front()
         if is_instance_valid(oldest):
             oldest.queue_free()
     var scuff := MeshInstance3D.new()
@@ -2052,8 +2053,14 @@ func exit() -> void:
 func set_mobile_handbrake(active: bool) -> void:
     mobile_handbrake = active
 
+func _key_just_pressed(keycode: int) -> bool:
+    var pressed := Input.is_key_pressed(keycode)
+    var was_pressed := bool(_key_was_pressed.get(keycode, false))
+    _key_was_pressed[keycode] = pressed
+    return pressed and not was_pressed
+
 func _physics_process(delta: float) -> void:
-    if driver != null and Input.is_key_just_pressed(KEY_N):
+    if driver != null and _key_just_pressed(KEY_N):
         side_windows_open = not side_windows_open
         for side_window in side_window_nodes:
             if is_instance_valid(side_window):
