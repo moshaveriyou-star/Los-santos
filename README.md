@@ -2,7 +2,7 @@
 
 An original, offline-first open-world sandbox prototype built with Godot 4. It is an independent project, not a GTA V port or a recreation using Rockstar assets.
 
-Traffic vehicles now choose the next waypoint from their spawn position, steer smoothly, pause briefly at route corners, and brake when a physics ray detects an obstacle ahead. This remains a lightweight prototype: routes are still predefined loops and do not yet include signal-controlled intersections or lane-changing.
+Traffic vehicles choose the next waypoint from their spawn position, steer smoothly, pause briefly at route corners, and brake when a physics ray detects an obstacle ahead. Each of the eight horizontal routes now has a timed two-direction signal at its central crossing, including green, yellow, and all-red clearance phases. Cars brake in an approach zone and wait for their direction's green phase. Routes remain predefined loops; lane changes and turning route choices are not implemented yet.
 
 ## Mobile simulation streaming
 
@@ -24,7 +24,7 @@ full world/chunk streaming or memory-level despawning.
 - One simple arcade-style drivable car with mobile steering/throttle input, a hinged driver door animation, and a follow camera.
 - Vehicle entry/exit transitions: character moves to the driver-side door, the door opens/closes, and the character switches to the seated/driver state.
 - Basic arcade vehicle controller and a six-stage wanted meter with on-screen stars and passive cooldown.
-- City-wide ambient population prototype: 64 wandering pedestrian NPCs, 24 autonomous traffic cars distributed across eight road loops, and six police pursuit units across the generated district. These are currently always spawned; mobile performance still needs profiling and distance-based activation/LOD.
+- City-wide ambient population prototype: 64 wandering pedestrian NPCs, 24 autonomous traffic cars distributed across eight road loops, and six police pursuit units. Distance-based activation hides and disables far actors to reduce active processing; actors remain instantiated, so this is not full memory-level streaming.
 - In-game settings overlay with a shadow toggle and UI scale options.
 - Prototype enterable interiors in selected buildings, using doorway triggers and separate furnished interior rooms.
 - Vehicle entry currently raises the wanted level by one; the six-star HUD and cooldown are connected to this event.
@@ -47,7 +47,7 @@ full world/chunk streaming or memory-level despawning.
 
 ## Current limitations
 
-This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally, traffic follows eight fixed loops, and police chase while the wanted level is active. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles are spawned at once, so distance-based streaming/LOD and device profiling are required before increasing density further. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, mission system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
+This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally, traffic follows eight fixed loops with timed central signals, and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, mission system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
 
 ## Development priorities
 
