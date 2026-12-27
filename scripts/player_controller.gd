@@ -409,6 +409,51 @@ func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
         _save_game()
 
+func _collect_vehicle_state() -> Array:
+    var saved: Array = []
+    for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
+        if not is_instance_valid(vehicle) or vehicle == current_vehicle:
+            continue
+        if vehicle.get("vehicle_style") == null:
+            continue
+        var color: Color = vehicle.get("body_color") if vehicle.get("body_color") is Color else Color.WHITE
+        saved.append({
+            "style": String(vehicle.get("vehicle_style")),
+            "position": [vehicle.global_position.x, vehicle.global_position.y, vehicle.global_position.z],
+            "rotation_y": vehicle.global_rotation.y,
+            "health": float(vehicle.get("vehicle_health")) if vehicle.get("vehicle_health") != null else 100.0,
+            "color": [color.r, color.g, color.b, color.a]
+        })
+    return saved
+
+func _restore_vehicle_state(saved: Array) -> void:
+    var vehicles: Array = []
+    for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
+        if is_instance_valid(vehicle) and vehicle.get("vehicle_style") != null:
+            vehicles.append(vehicle)
+    var count := mini(vehicles.size(), saved.size())
+    for index in range(count):
+        var state: Variant = saved[index]
+        var vehicle: Node3D = vehicles[index]
+        if not state is Dictionary or String(state.get("style", "")) != String(vehicle.get("vehicle_style")):
+            continue
+        var position_data: Variant = state.get("position", [])
+        if position_data is Array and position_data.size() == 3:
+            vehicle.global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+        vehicle.global_rotation.y = float(state.get("rotation_y", vehicle.global_rotation.y))
+        if vehicle.get("vehicle_health") != null:
+            vehicle.set("vehicle_health", clampf(float(state.get("health", 100.0)), 0.0, 100.0))
+        var color_data: Variant = state.get("color", [])
+        if color_data is Array and color_data.size() == 4 and vehicle.get("body_color") != null:
+            var restored_color := Color(float(color_data[0]), float(color_data[1]), float(color_data[2]), float(color_data[3]))
+            vehicle.set("body_color", restored_color)
+            if vehicle.get("paintable_body") is MeshInstance3D:
+                var paint_mesh := vehicle.get("paintable_body") as MeshInstance3D
+                if paint_mesh.material_override is StandardMaterial3D:
+                    var paint_material := (paint_mesh.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    paint_material.albedo_color = restored_color
+                    paint_mesh.material_override = paint_material
+
 func _save_game() -> void:
     var data := {
         "version": 1,
@@ -420,7 +465,8 @@ func _save_game() -> void:
         "muscle_chest": muscle_chest,
         "muscle_arms": muscle_arms,
         "muscle_legs": muscle_legs,
-        "cardio_level": cardio_level
+        "cardio_level": cardio_level,
+        "vehicles": _collect_vehicle_state()
     }
     var file := FileAccess.open("user://sandbox_save.json", FileAccess.WRITE)
     if file == null:
@@ -441,6 +487,9 @@ func _load_game() -> void:
     if typeof(parsed) != TYPE_DICTIONARY:
         push_warning("Save file is invalid; starting a new session.")
         return
+    var saved_vehicles: Variant = parsed.get("vehicles", [])
+    if saved_vehicles is Array:
+        call_deferred("_restore_vehicle_state", saved_vehicles)
     var saved_position: Variant = parsed.get("position", [])
     if saved_position is Array and saved_position.size() == 3:
         global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
