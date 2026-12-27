@@ -125,6 +125,8 @@ func _spawn_business(data: Dictionary) -> void:
     glass.position = Vector3(0,1.45,2.66)
     glass.material_override = _mat(Color(0.12,0.32,0.4))
     root.add_child(glass)
+    if String(data.kind) == "gym":
+        _build_gym_equipment(root)
     var area := Area3D.new()
     area.position = Vector3(0,1.0,4.0)
     area.collision_layer = 0
@@ -135,6 +137,101 @@ func _spawn_business(data: Dictionary) -> void:
     collision.shape = shape
     area.add_child(collision)
     root.add_child(area)
+
+
+func _gym_piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    node.mesh = mesh
+    node.position = pos
+    node.rotation = rotation
+    node.material_override = _mat(color)
+    parent.add_child(node)
+    return node
+
+func _gym_cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = pos
+    node.rotation = rotation
+    node.material_override = _mat(color)
+    parent.add_child(node)
+    return node
+
+func _build_gym_equipment(gym: Node3D) -> void:
+    var dark := Color(0.055, 0.075, 0.095)
+    var steel := Color(0.55, 0.61, 0.66)
+    var pad := Color(0.16, 0.20, 0.25)
+    var orange := Color(0.96, 0.43, 0.08)
+    _gym_piece(gym, Vector3(8.8,0.12,8.0), Vector3(0,0.08,7.8), Color(0.12,0.14,0.16))
+    _gym_piece(gym, Vector3(8.8,0.08,0.16), Vector3(0,0.16,11.75), orange)
+    _gym_piece(gym, Vector3(0.12,0.08,8.0), Vector3(-4.35,0.16,7.8), orange)
+    _gym_piece(gym, Vector3(0.12,0.08,8.0), Vector3(4.35,0.16,7.8), orange)
+    var bench := Node3D.new()
+    bench.name = "BenchPressStation"
+    bench.position = Vector3(-2.8,0,6.0)
+    bench.set_meta("station_type","chest")
+    bench.set_meta("station_name","BENCH PRESS")
+    bench.add_to_group("gym_station")
+    gym.add_child(bench)
+    _gym_piece(bench,Vector3(0.24,0.52,0.24),Vector3(-0.58,0.27,0),dark)
+    _gym_piece(bench,Vector3(0.24,0.52,0.24),Vector3(0.58,0.27,0),dark)
+    _gym_piece(bench,Vector3(0.18,0.18,2.25),Vector3(0,0.63,0),steel)
+    _gym_piece(bench,Vector3(0.72,0.18,1.35),Vector3(0,0.43,0.15),pad)
+    _gym_cylinder(bench,0.11,2.15,Vector3(0,1.36,0),steel,Vector3(0,0,PI*0.5))
+    for side in [-1,1]:
+        _gym_cylinder(bench,0.34,0.12,Vector3(0,1.36,float(side)*0.82),dark,Vector3(0,0,PI*0.5))
+        _gym_cylinder(bench,0.24,0.12,Vector3(0,1.36,float(side)*0.98),orange,Vector3(0,0,PI*0.5))
+    var dumbbells := Node3D.new()
+    dumbbells.name = "DumbbellRackStation"
+    dumbbells.position = Vector3(2.7,0,6.0)
+    dumbbells.set_meta("station_type","arms")
+    dumbbells.set_meta("station_name","DUMBBELL RACK")
+    dumbbells.add_to_group("gym_station")
+    gym.add_child(dumbbells)
+    _gym_piece(dumbbells,Vector3(1.7,0.12,0.55),Vector3(0,0.72,0),steel)
+    for row in range(2):
+        _gym_piece(dumbbells,Vector3(1.7,0.12,0.12),Vector3(0,0.38+float(row)*0.36,0.18),dark)
+        for i in range(4):
+            var x := -0.62 + float(i)*0.4
+            _gym_cylinder(dumbbells,0.12,0.38,Vector3(x,0.5+float(row)*0.36,0.18),orange,Vector3(0,0,PI*0.5))
+            _gym_cylinder(dumbbells,0.12,0.38,Vector3(x,0.5+float(row)*0.36,-0.18),orange,Vector3(0,0,PI*0.5))
+    var squat := Node3D.new()
+    squat.name = "SquatRackStation"
+    squat.position = Vector3(-2.7,0,10.0)
+    squat.set_meta("station_type","legs")
+    squat.set_meta("station_name","SQUAT RACK")
+    squat.add_to_group("gym_station")
+    gym.add_child(squat)
+    for side in [-1,1]:
+        _gym_piece(squat,Vector3(0.16,2.25,0.16),Vector3(float(side)*0.72,1.12,0),steel)
+        _gym_piece(squat,Vector3(0.18,0.14,0.65),Vector3(float(side)*0.72,1.55,0),orange)
+    _gym_cylinder(squat,0.07,1.85,Vector3(0,1.68,0),steel,Vector3(0,0,PI*0.5))
+    var treadmill := Node3D.new()
+    treadmill.name = "TreadmillStation"
+    treadmill.position = Vector3(2.6,0,10.0)
+    treadmill.set_meta("station_type","cardio")
+    treadmill.set_meta("station_name","TREADMILL")
+    treadmill.add_to_group("gym_station")
+    gym.add_child(treadmill)
+    _gym_piece(treadmill,Vector3(1.15,0.16,2.15),Vector3(0,0.28,0),dark,Vector3(-0.12,0,0))
+    _gym_piece(treadmill,Vector3(0.12,1.25,0.12),Vector3(-0.48,0.7,0.8),steel)
+    _gym_piece(treadmill,Vector3(0.12,1.25,0.12),Vector3(0.48,0.7,0.8),steel)
+    _gym_piece(treadmill,Vector3(1.15,0.12,0.22),Vector3(0,1.32,0.8),orange)
+    _gym_piece(treadmill,Vector3(0.72,0.48,0.18),Vector3(0,1.05,0.95),dark)
+    for station in [bench,dumbbells,squat,treadmill]:
+        var label := Label3D.new()
+        label.text = String(station.get_meta("station_name"))
+        label.position = Vector3(0,2.15,0)
+        label.font_size = 24
+        label.pixel_size = 0.009
+        label.modulate = Color(0.95,0.97,1.0)
+        station.add_child(label)
 
 func _mat(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
