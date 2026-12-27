@@ -741,6 +741,14 @@ func _toggle_hood() -> void:
     var tween := create_tween()
     tween.tween_property(hood_hinge, "rotation:x", target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
+func mobile_toggle_rear_seats() -> void:
+    if driver != null and vehicle_style not in ["delivery"]:
+        _toggle_rear_seats()
+
+func mobile_toggle_trunk() -> void:
+    if driver != null:
+        _toggle_trunk()
+
 func _toggle_rear_seats() -> void:
     if rear_seat_backrest_pivots.is_empty():
         return
