@@ -5,8 +5,15 @@ const BLOCK_SPACING := 18.0
 const ROAD_WIDTH := 5.0
 const CITY_EXTENT := 180.0
 
+var device_profile: Node
+
 func _ready() -> void:
     randomize()
+    device_profile = Node.new()
+    device_profile.name = "DeviceProfile"
+    device_profile.set_script(preload("res://scripts/device_profile.gd"))
+    add_child(device_profile)
+    Engine.max_fps = int(device_profile.target_fps)
     _make_environment()
     _make_city()
     var player := preload("res://scenes/player.tscn").instantiate()
@@ -33,6 +40,9 @@ func _ready() -> void:
     streaming.name = "WorldStreaming"
     streaming.set_script(preload("res://scripts/world_streaming.gd"))
     streaming.player = player
+    streaming.pedestrian_active_distance = float(device_profile.pedestrian_distance)
+    streaming.traffic_active_distance = float(device_profile.traffic_distance)
+    streaming.police_active_distance = float(device_profile.police_distance)
     add_child(streaming)
 
     var settings := CanvasLayer.new()
@@ -40,7 +50,7 @@ func _ready() -> void:
     add_child(settings)
 
 func _spawn_pedestrians() -> void:
-    for i in range(64):
+    for i in range(int(device_profile.pedestrian_count)):
         var npc := CharacterBody3D.new()
         npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
         npc.position = Vector3(randf_range(-84, 84), 0.15, randf_range(-84, 84))
@@ -62,7 +72,7 @@ func _spawn_traffic() -> void:
         signal_controller.position = Vector3(0.0, 0.0, road_z)
         add_child(signal_controller)
 
-        for car_index in range(3):
+        for car_index in range(int(device_profile.traffic_per_route)):
             var car := CharacterBody3D.new()
             car.set_script(preload("res://scripts/traffic_ai.gd"))
             car.position = route[0] + Vector3(float(car_index) * 48.0, 0, 0)
@@ -71,7 +81,7 @@ func _spawn_traffic() -> void:
             car.set_route(route)
 
 func _spawn_police(player: Node3D, wanted: Node) -> void:
-    for i in range(6):
+    for i in range(int(device_profile.police_count)):
         var unit := CharacterBody3D.new()
         unit.set_script(preload("res://scripts/police_ai.gd"))
         unit.position = Vector3(45.0 + float(i % 3) * 8.0, 0.1, 45.0 + float(i / 3) * 9.0)
@@ -93,7 +103,7 @@ func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -30, 0)
     sun.light_energy = 1.15
-    sun.shadow_enabled = true
+    sun.shadow_enabled = bool(device_profile.shadows_enabled)
     sun.add_to_group("sun_lights")
     add_child(sun)
 
