@@ -6,6 +6,9 @@ const ROAD_WIDTH := 5.0
 const CITY_EXTENT := 252.0
 
 var device_profile: Node
+var day_cycle := 0.22
+var sun_light: DirectionalLight3D
+var world_environment: Environment
 
 func _ready() -> void:
     randomize()
@@ -103,6 +106,17 @@ func _ready() -> void:
     var settings := CanvasLayer.new()
     settings.set_script(preload("res://scripts/settings_menu.gd"))
     add_child(settings)
+
+func _process(delta: float) -> void:
+    day_cycle = fposmod(day_cycle + delta / 900.0, 1.0)
+    var daylight := maxf(0.06, sin(day_cycle * TAU))
+    if is_instance_valid(sun_light):
+        sun_light.rotation_degrees = Vector3(-90.0 + daylight * 58.0, -30.0, 0.0)
+        sun_light.light_energy = 0.08 + daylight * 1.25
+        sun_light.light_color = Color(1.0, 0.72, 0.48).lerp(Color.WHITE, clampf(daylight * 1.8, 0.0, 1.0))
+    if world_environment != null:
+        world_environment.ambient_light_energy = 0.22 + daylight * 0.62
+        world_environment.ambient_light_color = Color(0.20, 0.24, 0.38).lerp(Color(0.72, 0.78, 0.88), daylight)
 
 func _make_vehicle_hubs() -> void:
     # A small original airfield beyond the city edge.
@@ -233,14 +247,15 @@ func _make_environment() -> void:
     e.ambient_light_energy = 0.7
     e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.environment = e
+    world_environment = e
     add_child(env)
 
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -30, 0)
-    sun.light_energy = 1.15
-    sun.shadow_enabled = bool(device_profile.shadows_enabled)
-    sun.add_to_group("sun_lights")
-    add_child(sun)
+    sun_light = DirectionalLight3D.new()
+    sun_light.rotation_degrees = Vector3(-48, -30, 0)
+    sun_light.light_energy = 1.15
+    sun_light.shadow_enabled = bool(device_profile.shadows_enabled)
+    sun_light.add_to_group("sun_lights")
+    add_child(sun_light)
 
 func _make_city() -> void:
     _box(Vector3(0, -0.18, 0), Vector3(CITY_EXTENT, 0.36, CITY_EXTENT), Color(0.16, 0.17, 0.18))
