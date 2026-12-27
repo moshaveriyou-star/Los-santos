@@ -21,6 +21,7 @@ func _ready() -> void:
     _make_environment()
     _make_city()
     _make_street_furniture()
+    _make_city_landmarks()
     _make_vehicle_hubs()
     _make_hospital()
     var player := preload("res://scenes/player.tscn").instantiate()
@@ -229,6 +230,136 @@ func _make_street_furniture() -> void:
         var back := BoxMesh.new()
         back.size = Vector3(2.2, 0.72, 0.14)
         _visual(back, bench_pos + Vector3(0, 0.42, 0.24), Color(0.34, 0.22, 0.13))
+
+
+func _make_city_landmarks() -> void:
+    # Civic plaza in the open downtown core.
+    _box(Vector3(0,0.02,0), Vector3(30,0.16,30), Color(0.34,0.36,0.37))
+    _box(Vector3(0,0.12,0), Vector3(8,0.08,8), Color(0.22,0.30,0.33))
+    var fountain := CylinderMesh.new()
+    fountain.top_radius = 2.8
+    fountain.bottom_radius = 3.2
+    fountain.height = 0.65
+    _visual(fountain, Vector3(0,0.52,0), Color(0.48,0.54,0.58))
+    var water := CylinderMesh.new()
+    water.top_radius = 2.45
+    water.bottom_radius = 2.45
+    water.height = 0.08
+    _visual(water, Vector3(0,0.9,0), Color(0.12,0.48,0.62))
+    _box(Vector3(0,2.1,0), Vector3(0.45,2.4,0.45), Color(0.72,0.73,0.70))
+    for angle_index in range(8):
+        var angle := TAU * float(angle_index) / 8.0
+        var tree_pos := Vector3(cos(angle)*11.0,0,sin(angle)*11.0)
+        _make_city_tree(tree_pos, 3.2)
+        _box(tree_pos + Vector3(0,0.48,0), Vector3(2.0,0.12,0.7), Color(0.28,0.19,0.12))
+
+    # Public park on the western edge with paths, lawn, benches and a playground.
+    _box(Vector3(-148,-0.01,0), Vector3(34,0.18,68), Color(0.18,0.34,0.20))
+    _box(Vector3(-148,0.10,0), Vector3(4,0.06,62), Color(0.62,0.57,0.45))
+    _box(Vector3(-148,0.11,0), Vector3(29,0.05,3), Color(0.62,0.57,0.45))
+    for x in [-160.0,-150.0,-138.0]:
+        for z in [-24.0,-12.0,12.0,24.0]:
+            _make_city_tree(Vector3(x,0,z), 2.7 + float(int(absf(x+z)) % 3)*0.25)
+    for bench_z in [-18.0,0.0,18.0]:
+        _box(Vector3(-151,0.62,bench_z), Vector3(2.4,0.16,0.62), Color(0.34,0.22,0.13))
+        _box(Vector3(-151,1.0,bench_z+0.25), Vector3(2.4,0.68,0.14), Color(0.34,0.22,0.13))
+    _box(Vector3(-139,0.55,-8), Vector3(4.0,0.12,0.35), Color(0.88,0.30,0.14))
+    _box(Vector3(-139,1.35,-8), Vector3(0.16,1.6,0.16), Color(0.20,0.22,0.25))
+    _box(Vector3(-139,2.1,-8), Vector3(3.2,0.14,0.14), Color(0.20,0.22,0.25))
+    _city_sign(Vector3(-148,4.0,34), "LIBERTY PARK", Color(0.78,0.91,0.72))
+
+    # Sports stadium beyond the north-west blocks.
+    _box(Vector3(-148,0.0,112), Vector3(54,0.25,36), Color(0.16,0.20,0.18))
+    _box(Vector3(-148,0.16,112), Vector3(34,0.12,20), Color(0.12,0.40,0.19))
+    for side in [-1.0,1.0]:
+        _box(Vector3(-148+side*22.0,3.0,112), Vector3(7,5.8,34), Color(0.42,0.45,0.49))
+        for row in range(4):
+            _box(Vector3(-148+side*(18.5+float(row)*1.1),0.9+float(row)*0.75,112), Vector3(1.0,0.18,30), Color(0.72,0.30,0.16))
+    for z in [94.0,130.0]:
+        _box(Vector3(-148,3.0,z), Vector3(40,5.8,6), Color(0.38,0.42,0.46))
+    _city_sign(Vector3(-148,7.2,133), "LOS SANTOS STADIUM", Color(0.95,0.84,0.48))
+    for lx in [-171.0,-125.0]:
+        var pole := CylinderMesh.new()
+        pole.top_radius = 0.12
+        pole.bottom_radius = 0.18
+        pole.height = 11.0
+        _visual(pole, Vector3(lx,5.5,112), Color(0.20,0.22,0.24))
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(lx,10.8,112)
+        lamp.omni_range = 22.0
+        lamp.light_energy = 0.0
+        add_child(lamp)
+        street_lights.append(lamp)
+
+    # Downtown landmark towers, visible above the low-rise blocks.
+    var tower_specs := [
+        {"p":Vector3(-8,0,-42),"h":48.0,"c":Color(0.30,0.39,0.46),"w":12.0},
+        {"p":Vector3(10,0,-42),"h":36.0,"c":Color(0.42,0.43,0.41),"w":9.0},
+        {"p":Vector3(-8,0,42),"h":31.0,"c":Color(0.38,0.42,0.45),"w":10.0}
+    ]
+    for spec in tower_specs:
+        var tower_pos: Vector3 = spec["p"]
+        var tower_h: float = spec["h"]
+        var tower_w: float = spec["w"]
+        var tower_color: Color = spec["c"]
+        _box(tower_pos + Vector3(0,tower_h*0.5,0), Vector3(tower_w,tower_h,tower_w), tower_color)
+        _box(tower_pos + Vector3(0,tower_h+0.25,0), Vector3(tower_w+0.7,0.5,tower_w+0.7), tower_color.darkened(0.28))
+        for floor_index in range(2,int(tower_h/3.0)):
+            for side in [-1.0,1.0]:
+                _box(tower_pos + Vector3(side*(tower_w*0.5+0.045),float(floor_index)*3.0,0), Vector3(0.08,1.35,tower_w*0.58), Color(0.12,0.29,0.37))
+        _city_sign(tower_pos + Vector3(0,tower_h+1.4,0), "LS", Color(0.92,0.75,0.32))
+
+    # Coastal promenade, sandy beach and a simple pier extension.
+    _box(Vector3(0,-0.12,-183), Vector3(190,0.24,34), Color(0.72,0.62,0.43))
+    _box(Vector3(0,0.02,-165), Vector3(190,0.18,3.0), Color(0.43,0.39,0.32))
+    _box(Vector3(0,0.12,-177), Vector3(130,0.16,2.0), Color(0.34,0.25,0.17))
+    for x in range(-60,61,20):
+        _make_city_tree(Vector3(float(x),0,-172), 2.8)
+        _box(Vector3(float(x),0.65,-165), Vector3(2.4,0.14,0.6), Color(0.34,0.22,0.13))
+    _city_sign(Vector3(0,3.2,-195), "VESPUCCI BEACH", Color(0.92,0.86,0.68))
+
+    # Industrial docks and container yard on the eastern outskirts.
+    _box(Vector3(145,-0.04,-85), Vector3(52,0.22,52), Color(0.27,0.29,0.30))
+    for i in range(6):
+        var container_color := [Color(0.62,0.20,0.14),Color(0.12,0.34,0.48),Color(0.68,0.52,0.18)][i%3]
+        _box(Vector3(128+float(i%3)*12.0,1.5,-100+float(i/3)*14.0), Vector3(10,3.0,11), container_color)
+        for rib in range(5):
+            _box(Vector3(123.5+float(i%3)*12.0+float(rib)*2.0,1.5,-94.5+float(i/3)*14.0), Vector3(0.08,2.7,0.08), container_color.lightened(0.22))
+    _city_sign(Vector3(145,5.0,-112), "PORT OF LOS SANTOS", Color(0.92,0.84,0.58))
+
+    # Outer ring road connects the city edge to the airport, park and port.
+    for road_z in [-145.0,145.0]:
+        _box(Vector3(0,0.015,road_z), Vector3(330,0.12,7), Color(0.18,0.19,0.20))
+        for mark_x in range(-150,151,12):
+            _box(Vector3(float(mark_x),0.09,road_z), Vector3(4.0,0.025,0.12), Color(0.86,0.82,0.68))
+    for road_x in [-145.0,145.0]:
+        _box(Vector3(road_x,0.015,0), Vector3(7,0.12,290), Color(0.18,0.19,0.20))
+        for mark_z in range(-132,133,12):
+            _box(Vector3(road_x,0.09,float(mark_z)), Vector3(0.12,0.025,4.0), Color(0.86,0.82,0.68))
+
+func _make_city_tree(pos: Vector3, height: float) -> void:
+    var trunk := CylinderMesh.new()
+    trunk.top_radius = 0.12
+    trunk.bottom_radius = 0.22
+    trunk.height = height
+    _visual(trunk, pos + Vector3(0,height*0.5,0), Color(0.34,0.23,0.14))
+    var crown := SphereMesh.new()
+    crown.radius = height*0.42
+    crown.height = height*0.9
+    _visual(crown, pos + Vector3(0,height*0.95,0), Color(0.12,0.34,0.17))
+
+func _city_sign(pos: Vector3, text_value: String, color: Color) -> void:
+    var post := BoxMesh.new()
+    post.size = Vector3(0.16,2.8,0.16)
+    _visual(post,pos+Vector3(0,-1.0,0),Color(0.16,0.18,0.20))
+    var sign := Label3D.new()
+    sign.text = text_value
+    sign.position = pos
+    sign.font_size = 38
+    sign.pixel_size = 0.012
+    sign.modulate = color
+    sign.outline_size = 9
+    add_child(sign)
 
 func _spawn_pedestrians() -> void:
     for i in range(int(device_profile.pedestrian_count)):
