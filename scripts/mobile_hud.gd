@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Touch HUD for phones and tablets. Uses built-in Godot controls only.
 signal jump_pressed
 signal run_changed(active: bool)
+signal handbrake_changed(active: bool)
 signal camera_pressed
 signal save_pressed
 signal interact_pressed
@@ -160,6 +161,9 @@ func _build_hud() -> void:
     interact.pressed.connect(func(): interact_pressed.emit())
     var activity := _make_button("فعالیت", Vector2(1, 0), Vector2(-325, 18), Vector2(-230, 72))
     activity.pressed.connect(func(): activity_pressed.emit())
+    var handbrake := _make_button("ترمز دستی", Vector2(1, 1), Vector2(-325, -190), Vector2(-230, -135))
+    handbrake.button_down.connect(func(): handbrake_changed.emit(true))
+    handbrake.button_up.connect(func(): handbrake_changed.emit(false))
 
     health_bar = ProgressBar.new()
     health_bar.anchor_left = 0.02
