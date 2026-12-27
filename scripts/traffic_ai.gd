@@ -206,7 +206,7 @@ func _physics_process(delta: float) -> void:
 
     if not bus_stop_positions.is_empty() and vehicle_style_override == "bus":
         var stop_position: Vector3 = bus_stop_positions[bus_stop_index % bus_stop_positions.size()]
-        if global_position.distance_to(stop_position) < 4.2 and current_speed < 2.0:
+        if global_position.distance_to(stop_position) < 10.0:
             current_speed = move_toward(current_speed, 0.0, braking * delta)
             if current_speed < 0.35:
                 bus_dwell_timer = 3.2
