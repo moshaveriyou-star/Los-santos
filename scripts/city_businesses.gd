@@ -376,7 +376,7 @@ func _use_gym_station(player_node: CharacterBody3D, station: Node3D) -> void:
         return
     player = player_node
     var station_type := String(station.get_meta("station_type","chest"))
-    var current_level := player.cardio_level if station_type == "cardio" else int(player.get("muscle_" + station_type))
+    var current_level: int = int(player.cardio_level) if station_type == "cardio" else int(player.get("muscle_" + station_type))
     if current_level >= 5:
         _say("این بخش به حداکثر سطح رسیده است.")
         return
@@ -526,7 +526,7 @@ func _purchase_option(action: String) -> void:
         "repair": cost = 0
     if action in ["gym_chest","gym_arms","gym_legs","gym_cardio"] and is_instance_valid(player):
         var training_key := action.trim_prefix("gym_")
-        var training_level := player.cardio_level if training_key == "cardio" else int(player.get("muscle_" + training_key))
+        var training_level: int = int(player.cardio_level) if training_key == "cardio" else int(player.get("muscle_" + training_key))
         if training_level >= 5:
             _say("این بخش به حداکثر سطح رسیده است.")
             return
