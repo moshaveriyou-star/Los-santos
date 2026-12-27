@@ -32,6 +32,12 @@ func _ready() -> void:
     vehicle.position = Vector3(-2.2, 0.05, 4.0)
     add_child(vehicle)
 
+    var missions := Node3D.new()
+    missions.name = "MissionManager"
+    missions.set_script(preload("res://scripts/mission_manager.gd"))
+    missions.player = player
+    add_child(missions)
+
     _spawn_pedestrians()
     _spawn_traffic()
     _spawn_police(player, wanted)
