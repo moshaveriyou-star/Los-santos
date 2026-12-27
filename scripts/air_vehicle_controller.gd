@@ -71,11 +71,32 @@ func _build_aircraft() -> void:
         cross.material_override = b.material_override
         rotor.add_child(cross)
         _box(Vector3(0.3, 0.12, 1.0), Vector3(0, 0.45, 0.1), Color(0.08, 0.09, 0.1))
+        # Tail rotor and landing skids give the helicopter a complete silhouette.
+        var tail_rotor := Node3D.new()
+        tail_rotor.position = Vector3(0.0,1.65,4.35)
+        add_child(tail_rotor)
+        for angle in [0.0, PI * 0.5]:
+            var tail_blade := MeshInstance3D.new()
+            var tail_mesh := BoxMesh.new()
+            tail_mesh.size = Vector3(0.12,1.35,0.08)
+            tail_blade.mesh = tail_mesh
+            tail_blade.rotation.z = angle
+            tail_blade.material_override = _mat(Color(0.07,0.08,0.09))
+            tail_rotor.add_child(tail_blade)
+        for side in [-0.85,0.85]:
+            _box(Vector3(0.12,0.12,3.0),Vector3(side,0.18,0.15),Color(0.07,0.08,0.09))
+            _box(Vector3(0.12,0.62,0.12),Vector3(side,0.45,-1.05),Color(0.07,0.08,0.09))
     else:
         _box(Vector3(1.25, 0.85, 7.5), Vector3(0, 0.95, 0), paint)
         _box(Vector3(12.0, 0.16, 1.55), Vector3(0, 0.95, 0.15), paint)
         _box(Vector3(0.55, 0.5, 2.2), Vector3(0, 1.38, -1.65), Color(0.14, 0.27, 0.37))
         _box(Vector3(0.65, 0.14, 2.2), Vector3(0, 1.12, 3.55), paint)
+        # Wing-mounted engine pods, wing tips, navigation lamps and a vertical fin.
+        for side in [-1.0,1.0]:
+            _box(Vector3(0.82,0.48,2.1),Vector3(side*3.1,0.62,0.15),paint.darkened(0.08))
+            _box(Vector3(0.22,0.13,0.75),Vector3(side*5.8,1.02,0.12),Color(0.92,0.12,0.08) if side < 0 else Color(0.12,0.82,0.28))
+        _box(Vector3(0.18,1.35,1.15),Vector3(0,1.65,3.55),paint)
+        _box(Vector3(0.12,0.9,1.4),Vector3(0,1.45,-3.3),paint.darkened(0.12))
         if vehicle_kind == "plane":
             propeller = Node3D.new()
             propeller.position = Vector3(0, 1.0, -3.9)
@@ -128,12 +149,22 @@ func _physics_process(delta: float) -> void:
         throttle = Input.get_axis("vehicle_reverse", "vehicle_accelerate")
         steer = Input.get_axis("vehicle_right", "vehicle_left")
         vertical_input = Input.get_axis("move_back", "jump")
-    rotate_y(-steer * 0.85 * delta)
+    var speed_ratio := clampf(Vector2(velocity.x,velocity.z).length() / cruise_speed,0.0,1.0)
+    rotate_y(-steer * (0.72 if vehicle_kind == "helicopter" else 0.48) * delta)
     var forward := -global_transform.basis.z
-    velocity.x = move_toward(velocity.x, forward.x * throttle * cruise_speed, 12.0 * delta)
-    velocity.z = move_toward(velocity.z, forward.z * throttle * cruise_speed, 12.0 * delta)
-    var lift := 7.0 if vehicle_kind == "helicopter" else 3.2
-    velocity.y = move_toward(velocity.y, vertical_input * lift, 5.0 * delta)
+    var target_speed := cruise_speed * (1.0 if vehicle_kind == "jet" else 0.78)
+    var desired := forward * throttle * target_speed
+    var response := 7.5 if vehicle_kind == "jet" else 5.5
+    velocity.x = move_toward(velocity.x,desired.x,response*delta)
+    velocity.z = move_toward(velocity.z,desired.z,response*delta)
+    var lift := 8.5 if vehicle_kind == "helicopter" else (3.8 if vehicle_kind == "jet" else 4.8)
+    var gravity := 0.8 if vehicle_kind == "helicopter" else 2.4
+    velocity.y = move_toward(velocity.y,vertical_input*lift-gravity,4.2*delta)
+    # Aircraft bank into turns and pitch gently with climb/descent input.
+    rotation.z = lerpf(rotation.z,clampf(-steer*0.32*speed_ratio,-0.38,0.38),3.0*delta)
+    rotation.x = lerpf(rotation.x,clampf(-vertical_input*0.16,-0.2,0.2),2.2*delta)
+    if vehicle_kind == "helicopter" and vertical_input == 0.0:
+        velocity.y = move_toward(velocity.y,0.0,2.2*delta)
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_position + Vector3.UP * 1.0
