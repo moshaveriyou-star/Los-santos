@@ -6,6 +6,10 @@ var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
+var left_forearm: Node3D
+var right_forearm: Node3D
+var left_shin: Node3D
+var right_shin: Node3D
 var torso: Node3D
 var head: MeshInstance3D
 var hair: MeshInstance3D
@@ -60,6 +64,23 @@ func _build_rig() -> void:
     hair.position = Vector3(0, 0.77, 0)
     hair.material_override = _mat(Color(0.06, 0.05, 0.045))
     torso.add_child(hair)
+    # A shaped hairline and ears give the head a more readable silhouette.
+    var hairline := MeshInstance3D.new()
+    var hairline_mesh := BoxMesh.new()
+    hairline_mesh.size = Vector3(0.29,0.075,0.22)
+    hairline.mesh = hairline_mesh
+    hairline.position = Vector3(0,0.75,-0.025)
+    hairline.material_override = _mat(Color(0.055,0.045,0.04))
+    torso.add_child(hairline)
+    for ear_x in [-0.19,0.19]:
+        var ear := MeshInstance3D.new()
+        var ear_mesh := SphereMesh.new()
+        ear_mesh.radius = 0.045
+        ear_mesh.height = 0.075
+        ear.mesh = ear_mesh
+        ear.position = Vector3(ear_x,0.62,0)
+        ear.material_override = _mat(Color(0.45,0.28,0.20))
+        torso.add_child(ear)
     var neck := MeshInstance3D.new()
     var neck_mesh := CylinderMesh.new()
     neck_mesh.top_radius = 0.09
@@ -92,13 +113,17 @@ func _build_rig() -> void:
     right_arm = _limb("RightArm", Vector3(0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
     left_leg = _limb("LeftLeg", Vector3(-0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
     right_leg = _limb("RightLeg", Vector3(0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
+    left_forearm = _add_lower_limb(left_arm, "LeftForearm", Color(0.48,0.31,0.22), 0.31, 0.105)
+    right_forearm = _add_lower_limb(right_arm, "RightForearm", Color(0.48,0.31,0.22), 0.31, 0.105)
+    left_shin = _add_lower_limb(left_leg, "LeftShin", Color(0.12,0.14,0.18), 0.39, 0.13)
+    right_shin = _add_lower_limb(right_leg, "RightShin", Color(0.12,0.14,0.18), 0.39, 0.13)
     for arm in [left_arm,right_arm]:
         var hand := MeshInstance3D.new()
         var hand_mesh := SphereMesh.new()
         hand_mesh.radius = 0.105
         hand_mesh.height = 0.18
         hand.mesh = hand_mesh
-        hand.position = Vector3(0,-0.58,0)
+        hand.position = Vector3(0,-0.31,0)
         hand.material_override = _mat(Color(0.48,0.31,0.22))
         arm.add_child(hand)
     for leg in [left_leg,right_leg]:
@@ -106,13 +131,21 @@ func _build_rig() -> void:
         var shoe_mesh := BoxMesh.new()
         shoe_mesh.size = Vector3(0.29,0.16,0.42)
         shoe.mesh = shoe_mesh
-        shoe.position = Vector3(0,-0.62,-0.10)
+        shoe.position = Vector3(0,-0.76,-0.10)
         shoe.material_override = _mat(Color(0.045,0.045,0.05))
         leg.add_child(shoe)
     left_arm.position.y += 1.15
     right_arm.position.y += 1.15
     base_torso_scale = torso.scale
     base_arm_scales = [left_arm.scale, right_arm.scale]
+
+func _add_lower_limb(parent: Node3D, label: String, color: Color, length: float, radius: float) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.name = label
+    pivot.position = Vector3(0,-0.34,0)
+    parent.add_child(pivot)
+    _capsule(pivot,radius,length,Vector3(0,-length*0.34,0),color)
+    return pivot
 
 func _limb(label: String, pos: Vector3, radius: float, height: float, color: Color) -> Node3D:
     var pivot := Node3D.new()
@@ -179,6 +212,10 @@ func _make_clip(clip: String) -> Animation:
         "RightArm": NodePath("Rig/RightArm:rotation"),
         "LeftLeg": NodePath("Rig/LeftLeg:rotation"),
         "RightLeg": NodePath("Rig/RightLeg:rotation"),
+        "LeftForearm": NodePath("Rig/LeftArm/LeftForearm:rotation"),
+        "RightForearm": NodePath("Rig/RightArm/RightForearm:rotation"),
+        "LeftShin": NodePath("Rig/LeftLeg/LeftShin:rotation"),
+        "RightShin": NodePath("Rig/RightLeg/RightShin:rotation"),
         "Torso": NodePath("Rig/Torso:rotation")
     }
     var amplitude := 0.0
@@ -191,8 +228,12 @@ func _make_clip(clip: String) -> Animation:
         var swing := amplitude
         if key == "LeftArm" or key == "RightArm":
             swing *= -0.75
+        elif key in ["LeftForearm","RightForearm"]:
+            swing = amplitude * 0.22
+        elif key in ["LeftShin","RightShin"]:
+            swing = amplitude * 0.58
         if clip in ["walk", "run"]:
-            var sign := -1.0 if key in ["LeftArm", "RightLeg"] else 1.0
+            var sign := -1.0 if key in ["LeftArm", "RightLeg","LeftForearm","RightShin"] else 1.0
             a.track_insert_key(idx, 0.0, base + Vector3(swing * sign, 0, 0))
             a.track_insert_key(idx, 0.5, base - Vector3(swing * sign, 0, 0))
             a.track_insert_key(idx, 1.0, base + Vector3(swing * sign, 0, 0))
