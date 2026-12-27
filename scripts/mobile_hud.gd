@@ -241,10 +241,16 @@ func _make_vehicle_button(caption: String, top_left: Vector2, bottom_right: Vect
     button.tooltip_text = caption
     return button
 
-func set_vehicle_mode(active: bool) -> void:
+func set_vehicle_mode(active: bool, style: String = "sedan") -> void:
     for action_button in vehicle_action_buttons:
         if is_instance_valid(action_button):
             action_button.visible = active
+    if not active:
+        return
+    # Cargo vans have no passenger rear-seat folding or conventional trunk lid.
+    if vehicle_action_buttons.size() >= 2:
+        vehicle_action_buttons[0].visible = style != "delivery"
+        vehicle_action_buttons[1].visible = style not in ["delivery", "pickup"]
 
 func _make_button(caption: String, anchor: Vector2, top_left: Vector2, bottom_right: Vector2) -> Button:
     var button := Button.new()
