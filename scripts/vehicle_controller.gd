@@ -661,10 +661,10 @@ func _apply_panel_damage(local_normal: Vector3, impact_speed: float) -> void:
     var amount := clampf((impact_speed - 5.0) / 26.0, 0.035, 0.42)
     if absf(local_normal.x) > absf(local_normal.z):
         var side_key := "left" if local_normal.x > 0.0 else "right"
-        panel_damage[side_key] = minf(1.0, (panel_damage[side_key] as float) + amount)
+        panel_damage[side_key] = minf(1.0, float(panel_damage[side_key]) + amount)
     else:
         var end_key := "front" if local_normal.z > 0.0 else "rear"
-        panel_damage[end_key] = minf(1.0, (panel_damage[end_key] as float) + amount)
+        panel_damage[end_key] = minf(1.0, float(panel_damage[end_key]) + amount)
     _refresh_panel_damage()
     if impact_speed > 10.0 and not glass_is_cracked:
         _add_windshield_cracks()
