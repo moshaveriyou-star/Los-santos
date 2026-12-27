@@ -13,6 +13,7 @@ var points: PackedVector3Array = []
 var target_index := 0
 var current_speed := 0.0
 var stop_timer := 0.0
+var signal_controller: Node = null
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -86,10 +87,25 @@ func _physics_process(delta: float) -> void:
     rotation.y = rotate_toward(rotation.y, desired_yaw, turn_rate * delta)
 
     var blocked := _is_path_blocked(direction)
-    var target_speed := 0.0 if blocked else speed
-    var rate := braking if blocked else acceleration
+    var red_signal := _is_stopped_by_red_signal(direction)
+    var must_stop := blocked or red_signal
+    var target_speed := 0.0 if must_stop else speed
+    var rate := braking if must_stop else acceleration
     current_speed = move_toward(current_speed, target_speed, rate * delta)
     _apply_motion(delta)
+
+func _is_stopped_by_red_signal(direction: Vector3) -> bool:
+    if not is_instance_valid(signal_controller):
+        return false
+    # The central crossing is at x=0. Stop on the approach lane, before
+    # entering the junction, and resume only when this travel direction is green.
+    if absf(direction.x) < 0.65:
+        return false
+    var approaching_east := direction.x > 0.0 and global_position.x < -5.0 and global_position.x > -10.0
+    var approaching_west := direction.x < 0.0 and global_position.x > 5.0 and global_position.x < 10.0
+    if not approaching_east and not approaching_west:
+        return false
+    return not signal_controller.is_green_for(direction.x)
 
 func _is_path_blocked(direction: Vector3) -> bool:
     var origin := global_position + Vector3.UP * 0.75
