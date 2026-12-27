@@ -21,10 +21,10 @@ var save_path := "user://sandbox_progress.json"
 
 func _ready() -> void:
     add_to_group("mission_manager")
-    _load_progress()
     _build_marker()
     _build_hud()
-    marker.visible = false
+    _load_progress()
+    marker.visible = active and stage == 1
     _refresh_hud()
 
 func _process(delta: float) -> void:
