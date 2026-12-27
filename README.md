@@ -121,3 +121,15 @@ Los Santos Customs now offers more than paint: sport wheels, rear spoiler, sport
 ### Physical gym floor and equipment
 
 Both gyms now have visible, original 3D equipment arranged in a small training floor: a bench-press station with bar and plates, a dumbbell rack, a squat rack, and a treadmill with console. Walk up close to a labeled station and use the game's interact control to train directly there. Each station charges in-game cash, plays its matching looping exercise pose, briefly holds the protagonist at the equipment, and advances the corresponding saved muscle or cardio level. Training attributes cap at level five; maxed stations do not charge.
+
+## Expanded city districts and interiors
+
+- Added an original downtown civic plaza with a fountain and surrounding trees.
+- Added Liberty Park with walking paths, seating and a small playground.
+- Added Los Santos Stadium with field, stands and floodlight towers.
+- Added a coastal promenade and Vespucci Beach, plus a container port and industrial yard.
+- Added an outer ring road connecting the outskirts and landmarks.
+- Added three skyline towers to give downtown a more recognizable silhouette.
+- Added enterable interiors for city businesses, with distinct room palettes and simple counters, seating and service fixtures.
+- Added Sunset Diner for health-restoring meals and drinks, and City Auto for purchasing new sedan, sports and SUV vehicles.
+- These are original procedural prototype environments and meshes; a final art pass, audio, detailed interiors and device playtesting are still required.
