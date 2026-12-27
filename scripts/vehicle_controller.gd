@@ -654,7 +654,7 @@ func _physics_process(delta: float) -> void:
         var indicator := indicator_lamps[index]
         var indicator_material := indicator.material_override as StandardMaterial3D
         if indicator_material != null:
-            var selected := (steer_input < -0.12 and index % 2 == 0) or (steer_input > 0.12 and index % 2 == 1)
+            var selected := (steer_input > 0.12 and index < 2) or (steer_input < -0.12 and index >= 2)
             indicator_material.emission_enabled = selected and indicator_on
             indicator_material.emission = Color(1.0,0.36,0.025)
             indicator_material.emission_energy_multiplier = 2.0 if selected and indicator_on else 0.0
