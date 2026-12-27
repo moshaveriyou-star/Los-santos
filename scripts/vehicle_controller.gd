@@ -72,6 +72,8 @@ var engine_smoke_emitter: GPUParticles3D
 var wheel_condition: Array[float] = []
 var traction_control_strength := 0.62
 var offroad_drive_bias := 1.0
+var engine_condition := 100.0
+var cooling_condition := 100.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -526,7 +528,7 @@ func _update_damage_effects(is_drifting: bool) -> void:
         if is_instance_valid(emitter):
             emitter.emitting = is_drifting
     if is_instance_valid(engine_smoke_emitter):
-        engine_smoke_emitter.emitting = vehicle_health < 48.0 and speed_value > 2.5
+        engine_smoke_emitter.emitting = (vehicle_health < 48.0 or engine_condition < 62.0 or cooling_condition < 45.0) and speed_value > 2.5
 
 func _build_vehicle_interior(width: float, length: float) -> void:
     _add_mesh(_box_mesh(width * 0.78, 0.12, length * 0.66), Vector3(0, 0.98, 0.0), Color(0.055,0.062,0.07))
@@ -713,6 +715,12 @@ func _apply_panel_damage(local_normal: Vector3, impact_speed: float) -> void:
     if absf(local_normal.x) > absf(local_normal.z):
         var door_key := "left" if local_normal.x > 0.0 else "right"
         door_damage[door_key] = minf(1.0, float(door_damage[door_key]) + amount * 1.15)
+    else:
+        if local_normal.z > 0.0:
+            engine_condition = maxf(0.0, engine_condition - impact_speed * 1.05)
+            cooling_condition = maxf(0.0, cooling_condition - impact_speed * 1.35)
+        elif local_normal.z < 0.0:
+            engine_condition = maxf(0.0, engine_condition - impact_speed * 0.28)
     _refresh_panel_damage()
     _refresh_component_damage()
     if impact_speed > 10.0 and not glass_is_cracked:
@@ -761,6 +769,8 @@ func _spawn_detached_bumper(source: MeshInstance3D, is_front: bool) -> void:
 
 func repair_vehicle() -> void:
     vehicle_health = 100.0
+    engine_condition = 100.0
+    cooling_condition = 100.0
     max_speed = base_max_speed
     acceleration = base_acceleration
     drag = base_drag
@@ -966,8 +976,11 @@ func _physics_process(delta: float) -> void:
     var forward := -global_transform.basis.z
     var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
     var forward_speed := planar_velocity.dot(forward)
-    var target_limit := max_speed if throttle >= 0.0 else reverse_speed
-    var engine_force := acceleration if throttle > 0.0 else reverse_acceleration
+    var engine_health_factor := lerpf(0.38, 1.0, engine_condition / 100.0)
+    var cooling_factor := lerpf(0.72, 1.0, cooling_condition / 100.0)
+    var effective_max_speed := max_speed * engine_health_factor * cooling_factor
+    var target_limit := effective_max_speed if throttle >= 0.0 else reverse_speed * engine_health_factor
+    var engine_force := (acceleration if throttle > 0.0 else reverse_acceleration) * engine_health_factor
     if absf(throttle) > 0.05:
         # Reduce drive force as the vehicle approaches its class-specific top speed.
         var speed_headroom := clampf(1.0 - absf(forward_speed) / target_limit, 0.12, 1.0)
@@ -998,7 +1011,7 @@ func _physics_process(delta: float) -> void:
     var right := global_transform.basis.x
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
-    var speed_ratio_for_grip := clampf(absf(longitudinal) / max_speed, 0.0, 1.0)
+    var speed_ratio_for_grip := clampf(absf(longitudinal) / maxf(effective_max_speed, 1.0), 0.0, 1.0)
     var average_tire_condition := 100.0
     if not wheel_condition.is_empty():
         var tire_total := 0.0
