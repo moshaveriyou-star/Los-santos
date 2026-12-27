@@ -109,3 +109,10 @@ Use only original or properly licensed models, textures, sounds, maps, names and
 The district now includes multiple original storefront locations: Los Santos Customs garages, clothing boutiques, a barber, a fictional equipment shop, supermarkets, and banks. Walk up to a storefront and press E (or the mobile interact button). Customs applies a paid paint finish to a nearby car; clothing and barber visits track style changes; the equipment shop sells a fictional visual loadout style. Supermarket and bank activities use a deliberately abstract, timer-based arcade interaction that awards in-game cash and raises the wanted meter. These are fictional game systems and do not model real-world procedures. Cash is saved locally in `user://city_economy.json`.
 
 Missions are intended as optional side content; unrestricted free roaming, exploring, driving, flying, boating, and visiting businesses remain the core sandbox activities.
+
+
+## Gyms, muscle progression and vehicle tuning
+
+Two gyms are available in the city. Training at a gym improves separate chest, arm and leg muscle levels (five stages each), which visibly changes the protagonist's procedural model and is saved locally. Cardio sessions improve stamina capacity recovery; sprinting consumes stamina and walking/resting restores it. Gym sessions cost in-game cash.
+
+Los Santos Customs now offers more than paint: sport wheels, rear spoiler, sport bumper, tinted glass, lowered suspension, engine tuning, turbo and racing brakes. Visual parts change the vehicle model, while performance upgrades alter acceleration, top speed or braking response. These are currently runtime upgrades for the nearby compatible land vehicle; persistent per-vehicle garage storage and upgrades for aircraft/boats are future work.
