@@ -21,6 +21,7 @@ func _ready() -> void:
     _make_environment()
     _make_city()
     _make_road_hazards()
+    _make_rough_road_sections()
     _make_street_furniture()
     _make_city_landmarks()
     _make_vehicle_hubs()
@@ -493,6 +494,73 @@ func _make_road_hazards() -> void:
             stripe.material_override = stripe_mat
             bump.add_child(stripe)
         add_child(bump)
+
+
+func _make_rough_road_sections() -> void:
+    # Shallow, irregular asphalt repairs. Their low collision ridges and trigger volume
+    # create a brief wheel/suspension reaction without behaving like solid obstacles.
+    var sections := [
+        {"position": Vector3(-36, 0.0, -36), "rotation": 0.0},
+        {"position": Vector3(36, 0.0, 36), "rotation": 0.0},
+        {"position": Vector3(-90, 0.0, 18), "rotation": 0.0},
+        {"position": Vector3(90, 0.0, -18), "rotation": 0.0},
+        {"position": Vector3(18, 0.0, -90), "rotation": PI * 0.5},
+        {"position": Vector3(-18, 0.0, 90), "rotation": PI * 0.5},
+        {"position": Vector3(72, 0.0, 72), "rotation": PI * 0.5},
+        {"position": Vector3(-72, 0.0, -72), "rotation": 0.0}
+    ]
+    for spec in sections:
+        var patch := StaticBody3D.new()
+        patch.name = "UnevenAsphaltPatch"
+        patch.position = spec["position"]
+        patch.rotation.y = float(spec["rotation"])
+        var asphalt := MeshInstance3D.new()
+        var asphalt_mesh := BoxMesh.new()
+        asphalt_mesh.size = Vector3(3.9, 0.012, 1.65)
+        asphalt.mesh = asphalt_mesh
+        asphalt.position.y = 0.034
+        var asphalt_mat := StandardMaterial3D.new()
+        asphalt_mat.albedo_color = Color(0.105, 0.112, 0.116)
+        asphalt_mat.roughness = 1.0
+        asphalt.material_override = asphalt_mat
+        patch.add_child(asphalt)
+        # Three staggered, low ridges simulate broken/settled pavement.
+        for ridge_index in range(3):
+            var ridge := CollisionShape3D.new()
+            var ridge_shape := BoxShape3D.new()
+            ridge_shape.size = Vector3(3.45, 0.045, 0.16)
+            ridge.shape = ridge_shape
+            ridge.position = Vector3(0.0, 0.052 + float(ridge_index % 2) * 0.012, -0.48 + float(ridge_index) * 0.48)
+            patch.add_child(ridge)
+            var ridge_visual := MeshInstance3D.new()
+            var ridge_mesh := BoxMesh.new()
+            ridge_mesh.size = ridge_shape.size
+            ridge_visual.mesh = ridge_mesh
+            ridge_visual.position = ridge.position
+            var ridge_mat := StandardMaterial3D.new()
+            ridge_mat.albedo_color = Color(0.16, 0.165, 0.16)
+            ridge_mat.roughness = 1.0
+            ridge_visual.material_override = ridge_mat
+            patch.add_child(ridge_visual)
+        add_child(patch)
+
+        var sensor := Area3D.new()
+        sensor.name = "RoughRoadVehicleSensor"
+        sensor.position = spec["position"] + Vector3(0.0, 0.24, 0.0)
+        sensor.rotation.y = float(spec["rotation"])
+        sensor.collision_layer = 0
+        sensor.collision_mask = 1
+        var sensor_shape := CollisionShape3D.new()
+        var sensor_box := BoxShape3D.new()
+        sensor_box.size = Vector3(4.2, 1.4, 2.0)
+        sensor_shape.shape = sensor_box
+        sensor.add_child(sensor_shape)
+        sensor.body_entered.connect(_on_rough_road_body_entered)
+        add_child(sensor)
+
+func _on_rough_road_body_entered(body: Node3D) -> void:
+    if body.is_in_group("drivable_vehicle") and body.has_method("apply_road_roughness"):
+        body.apply_road_roughness(global_position)
 
 
 func _create_interior(building_pos: Vector3, building_size: Vector3, seed: int) -> void:
