@@ -576,32 +576,42 @@ func _physics_process(delta: float) -> void:
     var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
     var forward_speed := planar_velocity.dot(forward)
     var target_limit := max_speed if throttle >= 0.0 else reverse_speed
+    var engine_force := acceleration if throttle > 0.0 else reverse_acceleration
     if absf(throttle) > 0.05:
-        planar_velocity += forward * throttle * (acceleration if throttle > 0.0 else reverse_acceleration) * delta
+        # Reduce drive force as the vehicle approaches its class-specific top speed.
+        var speed_headroom := clampf(1.0 - absf(forward_speed) / target_limit, 0.12, 1.0)
+        planar_velocity += forward * throttle * engine_force * speed_headroom * delta
     else:
-        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, drag * delta)
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, drag * (0.35 + planar_velocity.length()*0.045) * delta)
     if planar_velocity.length() > target_limit:
         planar_velocity = planar_velocity.normalized() * target_limit
 
     var braking := Input.is_action_pressed("vehicle_brake")
+    var handbrake := Input.is_action_pressed("vehicle_handbrake")
     if braking:
-        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, style_brake_force * delta)
+        var brake_direction := forward * signf(forward_speed)
+        var brake_speed := absf(forward_speed)
+        var braking_force := style_brake_force * (1.0 if brake_speed > 1.0 else 0.65)
+        planar_velocity -= brake_direction * minf(brake_speed,braking_force*delta)
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
         var low_speed_authority := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
-        var high_speed_stability := lerpf(1.0, 0.48, clampf(absf(forward_speed) / max_speed, 0.0, 1.0))
+        var high_speed_stability := lerpf(1.0, 0.56, clampf(absf(forward_speed) / max_speed, 0.0, 1.0))
         var steering_factor := low_speed_authority * high_speed_stability
         rotate_y(-steer_input * steering_rate * delta * direction_sign * steering_factor)
-    # Tire grip removes sideways scrub while preserving a little drift at speed.
+    # Differentiate normal tire grip from a handbrake drift.
     forward = -global_transform.basis.z
     var right := global_transform.basis.x
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
     var speed_ratio_for_grip := clampf(absf(longitudinal) / max_speed, 0.0, 1.0)
-    var grip := style_grip + speed_ratio_for_grip * 2.5
-    if braking:
-        grip = style_grip * (0.48 if absf(longitudinal) > 8.0 else 1.35)
-    lateral = move_toward(lateral, 0.0, grip * delta)
+    var grip := style_grip + speed_ratio_for_grip * 3.2
+    if handbrake:
+        grip *= 0.16
+        longitudinal = move_toward(longitudinal,0.0,style_brake_force*0.52*delta)
+    elif braking:
+        grip *= 0.72
+    lateral = move_toward(lateral,0.0,grip*delta)
     planar_velocity = forward * longitudinal + right * lateral
     var steering_angle := -steer_input * 0.48 * clampf(absf(forward_speed) / 7.0, 0.0, 1.0)
     for pivot in front_wheel_pivots:
@@ -611,7 +621,8 @@ func _physics_process(delta: float) -> void:
         if lamp_material != null:
             lamp_material.emission_enabled = braking
             lamp_material.emission = Color(1.0,0.015,0.005)
-            lamp_material.emission_energy_multiplier = 2.4 if braking else 0.0
+            lamp_material.emission_energy_multiplier = 2.4 if braking or handbrake else 0.0
+            lamp_material.albedo_color = Color(0.95,0.015,0.005) if braking or handbrake else Color(0.22,0.025,0.018)
     velocity.x = planar_velocity.x
     velocity.z = planar_velocity.z
     if not is_on_floor():
