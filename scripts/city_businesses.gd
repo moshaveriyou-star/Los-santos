@@ -139,7 +139,109 @@ func _spawn_business(data: Dictionary) -> void:
     collision.shape = shape
     area.add_child(collision)
     root.add_child(area)
+    _build_business_interior(root, String(data.kind))
 
+
+func _business_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.position = pos
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var visual := MeshInstance3D.new()
+    visual.mesh = mesh
+    var material := _mat(color)
+    visual.material_override = material
+    body.add_child(visual)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+    parent.add_child(body)
+
+func _build_business_interior(shop: Node3D, kind: String) -> void:
+    var index := get_tree().get_nodes_in_group("city_business").size() - 1
+    var room_origin := Vector3(520.0 + float(index) * 16.0, -35.0, 0.0)
+    var room := Node3D.new()
+    room.name = "Interior_" + String(shop.get_meta("business_name")).replace(" ","_")
+    room.position = room_origin
+    add_child(room)
+    var floor_color := Color(0.20,0.23,0.25)
+    var wall_color := Color(0.38,0.41,0.43)
+    match kind:
+        "clothes":
+            floor_color = Color(0.26,0.20,0.27)
+            wall_color = Color(0.43,0.30,0.40)
+        "barber":
+            floor_color = Color(0.20,0.25,0.29)
+            wall_color = Color(0.30,0.39,0.45)
+        "market", "diner":
+            floor_color = Color(0.30,0.27,0.20)
+            wall_color = Color(0.48,0.42,0.31)
+        "bank":
+            floor_color = Color(0.22,0.25,0.30)
+            wall_color = Color(0.32,0.39,0.48)
+        "gym":
+            floor_color = Color(0.12,0.15,0.18)
+            wall_color = Color(0.27,0.30,0.33)
+        "dealer", "customs":
+            floor_color = Color(0.18,0.21,0.24)
+            wall_color = Color(0.30,0.34,0.38)
+    _business_box(room,Vector3(0,-0.18,0),Vector3(10,0.36,10),floor_color)
+    _business_box(room,Vector3(0,2.0,-5),Vector3(10,4,0.25),wall_color)
+    _business_box(room,Vector3(-5,2.0,0),Vector3(0.25,4,10),wall_color)
+    _business_box(room,Vector3(5,2.0,0),Vector3(0.25,4,10),wall_color)
+    _business_box(room,Vector3(0,2.0,5),Vector3(10,4,0.25),wall_color)
+    _business_box(room,Vector3(0,4.05,0),Vector3(10,0.2,10),wall_color.darkened(0.25))
+    var counter_color := Color(0.18,0.20,0.22)
+    if kind == "diner":
+        counter_color = Color(0.68,0.24,0.13)
+    elif kind == "bank":
+        counter_color = Color(0.60,0.62,0.65)
+    elif kind == "clothes":
+        counter_color = Color(0.55,0.24,0.46)
+    _business_box(room,Vector3(0,0.65,-2.8),Vector3(5.2,1.3,0.9),counter_color)
+    _business_box(room,Vector3(-2.8,1.25,1.2),Vector3(1.0,2.5,0.16),Color(0.12,0.30,0.38))
+    _business_box(room,Vector3(2.8,1.25,1.2),Vector3(1.0,2.5,0.16),Color(0.12,0.30,0.38))
+    for table_x in [-2.4,2.4]:
+        _business_box(room,Vector3(table_x,0.62,2.7),Vector3(1.7,0.16,1.3),Color(0.34,0.22,0.14))
+        for chair_x in [-0.65,0.65]:
+            _business_box(room,Vector3(table_x+chair_x,0.35,3.55),Vector3(0.45,0.7,0.45),Color(0.22,0.24,0.26))
+    var room_label := Label3D.new()
+    room_label.text = String(shop.get_meta("business_name"))
+    room_label.position = Vector3(0,3.3,-4.75)
+    room_label.font_size = 34
+    room_label.pixel_size = 0.012
+    room_label.modulate = Color(0.95,0.91,0.72)
+    room.add_child(room_label)
+    var entrance := Area3D.new()
+    entrance.position = Vector3(0,0.9,5.2)
+    entrance.collision_layer = 0
+    entrance.collision_mask = 1
+    var entrance_shape := CollisionShape3D.new()
+    var entrance_box := BoxShape3D.new()
+    entrance_box.size = Vector3(1.8,2.0,1.4)
+    entrance_shape.shape = entrance_box
+    entrance.add_child(entrance_shape)
+    entrance.body_entered.connect(_teleport_business_player.bind(room_origin + Vector3(0,0.15,2.8)))
+    shop.add_child(entrance)
+    var exit_area := Area3D.new()
+    exit_area.position = Vector3(0,0.9,4.3)
+    exit_area.collision_layer = 0
+    exit_area.collision_mask = 1
+    var exit_shape := CollisionShape3D.new()
+    var exit_box := BoxShape3D.new()
+    exit_box.size = Vector3(2.0,2.0,1.2)
+    exit_shape.shape = exit_box
+    exit_area.add_child(exit_shape)
+    exit_area.body_entered.connect(_teleport_business_player.bind(shop.global_position + Vector3(0,0.15,6.8)))
+    room.add_child(exit_area)
+
+func _teleport_business_player(body: Node3D, destination: Vector3) -> void:
+    if body.is_in_group("player"):
+        body.global_position = destination
+        if body is CharacterBody3D:
+            body.velocity = Vector3.ZERO
 
 func _gym_piece(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
     var node := MeshInstance3D.new()
