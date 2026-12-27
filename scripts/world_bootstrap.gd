@@ -468,7 +468,7 @@ func _make_city_landmarks() -> void:
     # Industrial docks and container yard on the eastern outskirts.
     _box(Vector3(145,-0.04,-85), Vector3(52,0.22,52), Color(0.27,0.29,0.30))
     for i in range(6):
-        var container_color := [Color(0.62,0.20,0.14),Color(0.12,0.34,0.48),Color(0.68,0.52,0.18)][i%3]
+        var container_color: Color = [Color(0.62,0.20,0.14),Color(0.12,0.34,0.48),Color(0.68,0.52,0.18)][i%3]
         _box(Vector3(128+float(i%3)*12.0,1.5,-100+float(i/3)*14.0), Vector3(10,3.0,11), container_color)
         for rib in range(5):
             _box(Vector3(123.5+float(i%3)*12.0+float(rib)*2.0,1.5,-94.5+float(i/3)*14.0), Vector3(0.08,2.7,0.08), container_color.lightened(0.22))
@@ -657,10 +657,10 @@ func _make_city() -> void:
         for z in range(-7, 7):
             if abs(x) < 2 and abs(z) < 2:
                 continue
-            var seed := abs(x * 37 + z * 19)
-            var height := 9.0 + float(seed % 7) * 2.8
-            var width := 7.0 + float(seed % 3) * 0.65
-            var depth := 7.0 + float((seed / 3) % 3) * 0.65
+            var seed: int = absi(x * 37 + z * 19)
+            var height: float = 9.0 + float(seed % 7) * 2.8
+            var width: float = 7.0 + float(seed % 3) * 0.65
+            var depth: float = 7.0 + float(int(seed / 3) % 3) * 0.65
             var center := Vector3(x * BLOCK_SPACING + 8.0, height * 0.5 + 0.2, z * BLOCK_SPACING + 8.0)
             var palette := [Color(0.38, 0.40, 0.43), Color(0.48, 0.43, 0.37), Color(0.34, 0.39, 0.42), Color(0.52, 0.50, 0.44)]
             _building(center, Vector3(width, height, depth), palette[seed % palette.size()], seed)
