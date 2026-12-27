@@ -8,6 +8,8 @@ var left_leg: Node3D
 var right_leg: Node3D
 var torso: Node3D
 var head: MeshInstance3D
+var hair: MeshInstance3D
+var shirt_mesh: MeshInstance3D
 
 func _ready() -> void:
     _build_rig()
@@ -20,7 +22,7 @@ func _mat(color: Color) -> StandardMaterial3D:
     m.roughness = 0.78
     return m
 
-func _capsule(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color) -> void:
+func _capsule(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color) -> MeshInstance3D:
     var mesh := CapsuleMesh.new()
     mesh.radius = radius
     mesh.height = height
@@ -29,6 +31,7 @@ func _capsule(parent: Node3D, radius: float, height: float, pos: Vector3, color:
     node.position = pos
     node.material_override = _mat(color)
     parent.add_child(node)
+    return node
 
 func _build_rig() -> void:
     rig = Node3D.new()
@@ -38,7 +41,7 @@ func _build_rig() -> void:
     torso.name = "Torso"
     torso.position.y = 1.15
     rig.add_child(torso)
-    _capsule(torso, 0.29, 0.78, Vector3.ZERO, Color(0.10, 0.25, 0.32))
+    shirt_mesh = _capsule(torso, 0.29, 0.78, Vector3.ZERO, Color(0.10, 0.25, 0.32))
     head = MeshInstance3D.new()
     var hm := SphereMesh.new()
     hm.radius = 0.19
@@ -47,7 +50,7 @@ func _build_rig() -> void:
     head.position = Vector3(0, 0.64, 0)
     head.material_override = _mat(Color(0.48, 0.31, 0.22))
     torso.add_child(head)
-    var hair := MeshInstance3D.new()
+    hair = MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
     hair_mesh.radius = 0.195
     hair_mesh.height = 0.20
@@ -70,6 +73,29 @@ func _limb(label: String, pos: Vector3, radius: float, height: float, color: Col
     rig.add_child(pivot)
     _capsule(pivot, radius, height, Vector3(0, -height * 0.34, 0), color)
     return pivot
+
+
+func apply_outfit_variant(index: int) -> void:
+    if not is_instance_valid(shirt_mesh):
+        return
+    var palette := [Color(0.10,0.25,0.32), Color(0.12,0.36,0.22), Color(0.42,0.12,0.16), Color(0.18,0.20,0.48), Color(0.48,0.39,0.16), Color(0.12,0.12,0.14)]
+    var material := _mat(palette[posmod(index, palette.size())])
+    shirt_mesh.material_override = material
+    left_arm.get_child(0).material_override = material
+    right_arm.get_child(0).material_override = material
+    var pants_palette := [Color(0.12,0.14,0.18), Color(0.28,0.22,0.16), Color(0.16,0.22,0.28), Color(0.08,0.08,0.09)]
+    left_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
+    right_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
+
+func apply_hair_variant(index: int) -> void:
+    if not is_instance_valid(hair):
+        return
+    var palette := [Color(0.06,0.05,0.045), Color(0.20,0.10,0.04), Color(0.32,0.25,0.16), Color(0.04,0.04,0.05)]
+    hair.material_override = _mat(palette[posmod(index, palette.size())])
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.17 if index % 3 == 1 else 0.195
+    mesh.height = 0.13 if index % 3 == 1 else 0.20
+    hair.mesh = mesh
 
 func _build_animations() -> void:
     player = AnimationPlayer.new()
