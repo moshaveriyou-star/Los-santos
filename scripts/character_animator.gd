@@ -333,6 +333,20 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.10, recoil)
             a.track_insert_key(idx, 0.48, Vector3.ZERO)
+        elif clip == "drive":
+            var pose := Vector3.ZERO
+            if key in ["LeftArm", "RightArm"]:
+                pose = Vector3(-1.05, 0.0, 0.0)
+            elif key in ["LeftForearm", "RightForearm"]:
+                pose = Vector3(-0.72, 0.0, 0.0)
+            elif key in ["LeftLeg", "RightLeg"]:
+                pose = Vector3(-1.08, 0.0, 0.0)
+            elif key in ["LeftShin", "RightShin"]:
+                pose = Vector3(1.02, 0.0, 0.0)
+            elif key == "Torso":
+                pose = Vector3(-0.055, 0.0, 0.0)
+            a.track_insert_key(idx, 0.0, pose)
+            a.track_insert_key(idx, 1.0, pose)
         elif clip.begins_with("workout_"):
             var pose := Vector3(-1.15, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.25, 0, 0)
             if clip == "workout_chest" and key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"]:
