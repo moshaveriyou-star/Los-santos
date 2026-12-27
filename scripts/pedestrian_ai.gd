@@ -9,6 +9,12 @@ extends CharacterBody3D
 var target := Vector3.ZERO
 var wait_time := 0.0
 var mesh_root: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var body_mesh: MeshInstance3D
+var anim_time := 0.0
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -30,14 +36,14 @@ func _build_visual() -> void:
     var mat := StandardMaterial3D.new()
     mat.albedo_color = clothing[_rng.randi_range(0, clothing.size() - 1)]
 
-    var body := MeshInstance3D.new()
+    body_mesh = MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.radius = 0.25
     capsule.height = 1.35
-    body.mesh = capsule
-    body.position.y = 0.9
-    body.material_override = mat
-    mesh_root.add_child(body)
+    body_mesh.mesh = capsule
+    body_mesh.position.y = 0.9
+    body_mesh.material_override = mat
+    mesh_root.add_child(body_mesh)
 
     var head := MeshInstance3D.new()
     var sphere := SphereMesh.new()
@@ -49,6 +55,38 @@ func _build_visual() -> void:
     skin.albedo_color = Color(0.72, 0.53, 0.39)
     head.material_override = skin
     mesh_root.add_child(head)
+
+    var limb_material := StandardMaterial3D.new()
+    limb_material.albedo_color = skin.albedo_color
+    for side in [-1.0, 1.0]:
+        var arm_pivot := Node3D.new()
+        arm_pivot.position = Vector3(side * 0.31,1.35,0)
+        mesh_root.add_child(arm_pivot)
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.075
+        arm_mesh.height = 0.62
+        var arm := MeshInstance3D.new()
+        arm.mesh = arm_mesh
+        arm.position.y = -0.30
+        arm.material_override = limb_material
+        arm_pivot.add_child(arm)
+        var leg_pivot := Node3D.new()
+        leg_pivot.position = Vector3(side * 0.12,0.55,0)
+        mesh_root.add_child(leg_pivot)
+        var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radius = 0.10
+        leg_mesh.height = 0.72
+        var leg := MeshInstance3D.new()
+        leg.mesh = leg_mesh
+        leg.position.y = -0.30
+        leg.material_override = mat
+        leg_pivot.add_child(leg)
+        if side < 0.0:
+            left_arm = arm_pivot
+            left_leg = leg_pivot
+        else:
+            right_arm = arm_pivot
+            right_leg = leg_pivot
 
     var shape := CapsuleShape3D.new()
     shape.radius = 0.28
@@ -91,6 +129,15 @@ func _physics_process(delta: float) -> void:
     if not is_on_floor():
         velocity.y -= 18.0 * delta
     move_and_slide()
+    var horizontal_speed := Vector2(velocity.x,velocity.z).length()
+    anim_time += delta * (5.0 if horizontal_speed > 0.25 else 1.6)
+    var stride := sin(anim_time) * clampf(horizontal_speed / maxf(walk_speed,0.1),0.0,1.0) * 0.48
+    left_arm.rotation.x = stride
+    right_arm.rotation.x = -stride
+    left_leg.rotation.x = -stride * 0.82
+    right_leg.rotation.x = stride * 0.82
+    body_mesh.position.y = 0.9 + absf(sin(anim_time * 2.0)) * 0.035 * clampf(horizontal_speed,0.0,1.0)
+    head.rotation.y = sin(anim_time * 0.35) * 0.08
 
 func _get_avoidance_direction(direction: Vector3) -> Vector3:
     var origin := global_position + Vector3.UP * 0.9
