@@ -8,6 +8,9 @@ var propeller: Node3D
 var steering_console: Node3D
 var driver_seat_offset := Vector3(-0.38,0.15,0.10)
 var hull_roll := 0.0
+var throttle_lever: Node3D
+var wake_left: MeshInstance3D
+var wake_right: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -150,11 +153,36 @@ func _build_boat_cockpit() -> void:
         gauge.rotation.x = PI*0.5
         gauge.material_override = _boat_mat(Color(0.68,0.75,0.70))
         add_child(gauge)
+    throttle_lever = Node3D.new()
+    throttle_lever.position = Vector3(0.55,1.35,-0.40)
+    add_child(throttle_lever)
     var throttle := MeshInstance3D.new()
     throttle.mesh = _box_mesh(0.10,0.32,0.12)
-    throttle.position = Vector3(0.55,1.35,-0.40)
     throttle.material_override = _boat_mat(Color(0.16,0.17,0.18))
-    add_child(throttle)
+    throttle_lever.add_child(throttle)
+    for side in [-1.0,1.0]:
+        var cleat := MeshInstance3D.new()
+        cleat.mesh = _box_mesh(0.22,0.07,0.12)
+        cleat.position = Vector3(side*1.12,1.08,1.85)
+        cleat.material_override = _boat_mat(Color(0.58,0.60,0.62),0.75)
+        add_child(cleat)
+        var nav_light := MeshInstance3D.new()
+        nav_light.mesh = _box_mesh(0.12,0.10,0.18)
+        nav_light.position = Vector3(side*1.20,1.10,-2.55)
+        nav_light.material_override = _boat_mat(Color(0.9,0.12,0.08) if side < 0.0 else Color(0.10,0.75,0.30))
+        add_child(nav_light)
+    var wake_material := StandardMaterial3D.new()
+    wake_material.albedo_color = Color(0.72,0.84,0.88,0.34)
+    wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    for side in [-1.0,1.0]:
+        var wake := MeshInstance3D.new()
+        wake.mesh = _box_mesh(0.45,0.025,2.4)
+        wake.position = Vector3(side*0.82,0.12,3.55)
+        wake.material_override = wake_material
+        add_child(wake)
+        if side < 0.0: wake_left = wake
+        else: wake_right = wake
 
 func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
     var mesh := BoxMesh.new()
@@ -214,6 +242,15 @@ func _physics_process(delta: float) -> void:
     rotation.z = hull_roll
     if is_instance_valid(steering_console):
         steering_console.rotation.z = lerpf(steering_console.rotation.z,-steer*0.42,5.0*delta)
+    if is_instance_valid(throttle_lever):
+        throttle_lever.rotation.z = lerpf(throttle_lever.rotation.z,-throttle*0.34,4.0*delta)
+    var wake_scale := clampf(absf(longitudinal)/max_speed,0.0,1.0)
+    if is_instance_valid(wake_left):
+        wake_left.scale = Vector3(0.35 + wake_scale*0.8,1.0,0.35 + wake_scale*0.75)
+        wake_left.visible = wake_scale > 0.08
+    if is_instance_valid(wake_right):
+        wake_right.scale = Vector3(0.35 + wake_scale*0.8,1.0,0.35 + wake_scale*0.75)
+        wake_right.visible = wake_scale > 0.08
     rotation.x = lerpf(rotation.x,sin(Time.get_ticks_msec()*0.0013)*0.018 - longitudinal/max_speed*0.035,1.8*delta)
     _apply_buoyancy(delta)
     move_and_slide()
