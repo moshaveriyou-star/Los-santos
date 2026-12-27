@@ -451,6 +451,29 @@ func _build_vehicle_smoke(width: float, length: float) -> void:
     engine_smoke_emitter.position = Vector3(0.0, 1.38, -length * 0.34)
     add_child(engine_smoke_emitter)
 
+func apply_road_roughness(world_position: Vector3) -> void:
+    if wheel_nodes.is_empty() or suspension_impact.is_empty():
+        return
+    var local_hit := to_local(world_position)
+    var nearest_index := 0
+    var nearest_distance := INF
+    for index in range(wheel_nodes.size()):
+        var pivot := wheel_nodes[index].get_parent() as Node3D
+        if is_instance_valid(pivot):
+            var distance := pivot.position.distance_squared_to(local_hit)
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_index = index
+    # A short suspension kick, damped according to this vehicle's class.
+    var jolt := 0.075 if vehicle_style in ["sports", "compact", "hatchback"] else 0.105
+    suspension_impact[nearest_index] = minf(suspension_travel * 1.8, suspension_impact[nearest_index] + jolt)
+    suspension_velocities[nearest_index] += jolt * (7.5 + suspension_damping * 0.22)
+    var front_axle := -1.0 if (wheel_nodes[nearest_index].get_parent() as Node3D).position.z < 0.0 else 1.0
+    body_motion_tilt.x = clampf(body_motion_tilt.x + front_axle * 0.018, -0.12, 0.12)
+    body_motion_tilt.z = clampf(body_motion_tilt.z + (0.012 if nearest_index % 2 == 0 else -0.012), -0.12, 0.12)
+    if speed_value > 8.0:
+        velocity.y = maxf(velocity.y, 0.16)
+
 func _update_damage_effects(is_drifting: bool) -> void:
     for emitter in drift_smoke_emitters:
         if is_instance_valid(emitter):
