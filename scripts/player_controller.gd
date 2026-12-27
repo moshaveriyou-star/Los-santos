@@ -35,6 +35,7 @@ var stamina_regen := 18.0
 var training_timer := 0.0
 var was_on_floor := false
 var impact_reaction_cooldown := 0.0
+var camera_default_fov := 75.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -454,10 +455,18 @@ func _physics_process(delta: float) -> void:
     if current_vehicle != null and is_instance_valid(current_vehicle):
         current_vehicle.set_mobile_input(mobile_move)
         mobile_hud.speed_label.visible = true
-        mobile_hud.set_vehicle_speed(current_vehicle.velocity.length())
+        var vehicle_speed: float = current_vehicle.velocity.length()
+        mobile_hud.set_vehicle_speed(vehicle_speed)
+        var camera_target := Vector3(0.0, 0.04, -0.14) if first_person else Vector3(0.0, 0.72, 6.8)
+        camera.position = camera.position.lerp(camera_target, minf(delta * 4.8, 1.0))
+        var speed_fov := camera_default_fov + clampf(vehicle_speed / 34.0, 0.0, 1.0) * 7.0
+        camera.fov = lerpf(camera.fov, speed_fov, minf(delta * 2.4, 1.0))
         animator.play("drive")
         return
     mobile_hud.speed_label.visible = false
+    var foot_camera_target := Vector3(0.0, 0.05, 0.0) if first_person else Vector3(0.0, 0.25, 4.3)
+    camera.position = camera.position.lerp(foot_camera_target, minf(delta * 5.0, 1.0))
+    camera.fov = lerpf(camera.fov, camera_default_fov, minf(delta * 3.0, 1.0))
     mobile_hud.set_stamina(stamina)
     was_on_floor = is_on_floor()
     if not was_on_floor:
