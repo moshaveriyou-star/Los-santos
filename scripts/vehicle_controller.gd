@@ -92,6 +92,11 @@ var engine_pulley_nodes: Array[Node3D] = []
 var engine_belt_node: MeshInstance3D
 var exhaust_tip_nodes: Array[MeshInstance3D] = []
 var engine_animation_clock := 0.0
+var wiper_pivots: Array[Node3D] = []
+var wipers_enabled := false
+var wiper_clock := 0.0
+var mirror_pivots: Array[Node3D] = []
+var mirrors_folded := false
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -429,15 +434,26 @@ func _build_vehicle() -> void:
         headlight.visible = false
         add_child(headlight)
         headlight_lights.append(headlight)
+        var wiper_pivot := Node3D.new()
+        wiper_pivot.name = "WiperPivot"
+        wiper_pivot.position = Vector3(side * 0.34, 1.22, -1.03)
+        add_child(wiper_pivot)
         var front_wiper := BoxMesh.new()
-        front_wiper.size = Vector3(0.72,0.025,0.045)
-        var wiper_angle := -0.10 if side < 0.0 else 0.10
+        front_wiper.size = Vector3(0.72, 0.025, 0.045)
         var wiper_node := MeshInstance3D.new()
         wiper_node.mesh = front_wiper
-        wiper_node.position = Vector3(side*0.34,1.22,-1.03)
-        wiper_node.rotation.z = wiper_angle
-        wiper_node.material_override = _mat_vehicle(Color(0.045,0.05,0.055))
-        add_child(wiper_node)
+        wiper_node.position = Vector3(0.30 if side < 0.0 else -0.30, 0.0, 0.0)
+        wiper_node.rotation.z = -0.10 if side < 0.0 else 0.10
+        wiper_node.material_override = _mat_vehicle(Color(0.035, 0.04, 0.045))
+        wiper_pivot.add_child(wiper_node)
+        var wiper_arm := MeshInstance3D.new()
+        var arm_mesh := BoxMesh.new()
+        arm_mesh.size = Vector3(0.42, 0.035, 0.055)
+        wiper_arm.mesh = arm_mesh
+        wiper_arm.position = Vector3(0.02 if side < 0.0 else -0.02, 0.025, 0.0)
+        wiper_arm.material_override = _mat_vehicle(Color(0.12, 0.13, 0.14))
+        wiper_pivot.add_child(wiper_arm)
+        wiper_pivots.append(wiper_pivot)
         var side_marker := BoxMesh.new()
         side_marker.size = Vector3(0.045,0.075,0.16)
         _add_mesh(side_marker,Vector3(side*width*0.505,0.88,-0.72),Color(0.95,0.42,0.08))
@@ -475,9 +491,28 @@ func _build_vehicle() -> void:
         reverse_lamp.material_override = _mat_vehicle(Color(0.20,0.21,0.19))
         add_child(reverse_lamp)
         reverse_lamps.append(reverse_lamp)
+        var mirror_pivot := Node3D.new()
+        mirror_pivot.name = "SideMirrorPivot"
+        mirror_pivot.position = Vector3(side * width * 0.57, 1.35, -0.65)
+        add_child(mirror_pivot)
         var mirror := BoxMesh.new()
-        mirror.size = Vector3(0.18,0.14,0.30)
-        _add_mesh(mirror, Vector3(side * width * 0.57,1.35,-0.65), Color(0.07,0.08,0.09))
+        mirror.size = Vector3(0.18, 0.14, 0.30)
+        var mirror_shell := MeshInstance3D.new()
+        mirror_shell.mesh = mirror
+        mirror_shell.material_override = _mat_vehicle(Color(0.055, 0.065, 0.075))
+        mirror_pivot.add_child(mirror_shell)
+        var mirror_glass := MeshInstance3D.new()
+        var mirror_glass_mesh := BoxMesh.new()
+        mirror_glass_mesh.size = Vector3(0.145, 0.095, 0.012)
+        mirror_glass.mesh = mirror_glass_mesh
+        mirror_glass.position = Vector3(0.0, 0.0, -0.157)
+        var mirror_material := StandardMaterial3D.new()
+        mirror_material.albedo_color = Color(0.30, 0.39, 0.43)
+        mirror_material.metallic = 0.72
+        mirror_material.roughness = 0.16
+        mirror_glass.material_override = mirror_material
+        mirror_pivot.add_child(mirror_glass)
+        mirror_pivots.append(mirror_pivot)
     for wheel in wheel_nodes:
         # Alloy rim, six spokes and brake hardware are attached to the rotating wheel.
         var hub := MeshInstance3D.new()
@@ -1377,6 +1412,23 @@ func set_mobile_handbrake(active: bool) -> void:
     mobile_handbrake = active
 
 func _physics_process(delta: float) -> void:
+    if driver != null and Input.is_key_just_pressed(KEY_V):
+        wipers_enabled = not wipers_enabled
+    if driver != null and Input.is_key_just_pressed(KEY_M):
+        mirrors_folded = not mirrors_folded
+        for mirror_pivot in mirror_pivots:
+            if is_instance_valid(mirror_pivot):
+                var side_sign := signf(mirror_pivot.position.x)
+                var fold_angle := deg_to_rad(48.0) if mirrors_folded else 0.0
+                var mirror_tween := create_tween()
+                mirror_tween.tween_property(mirror_pivot, "rotation:y", -side_sign * fold_angle, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    wiper_clock += delta * (9.0 if wipers_enabled and driver != null else 3.0)
+    for index in range(wiper_pivots.size()):
+        var pivot := wiper_pivots[index]
+        if is_instance_valid(pivot):
+            var phase := wiper_clock + float(index) * 0.24
+            var sweep := sin(phase) * deg_to_rad(30.0) if wipers_enabled and driver != null else 0.0
+            pivot.rotation.z = lerpf(pivot.rotation.z, sweep, minf(delta * 12.0, 1.0))
     if driver != null and Input.is_key_just_pressed(KEY_H):
         _toggle_hood()
     if driver != null and Input.is_key_just_pressed(KEY_J):
