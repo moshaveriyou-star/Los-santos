@@ -16,6 +16,7 @@ var graphics := {
 }
 
 func _ready() -> void:
+    add_to_group("graphics_settings")
     layer = 12
     _load_settings()
     _build()
