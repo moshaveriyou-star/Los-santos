@@ -124,10 +124,10 @@ func _build_vehicle() -> void:
         hub_mesh.bottom_radius = 0.16
         hub_mesh.height = 0.235
         hub.mesh = hub_mesh
-        hub.position = wheel.position
+        hub.position = Vector3.ZERO
         hub.rotation.z = PI * 0.5
         hub.material_override = _mat_vehicle(Color(0.62,0.65,0.68))
-        add_child(hub)
+        wheel.get_parent().add_child(hub)
     driver_door = Node3D.new()
     driver_door.name = "DriverDoorHinge"
     driver_door.position = Vector3(-width * 0.52, 1.05, -0.15)
