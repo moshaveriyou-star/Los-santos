@@ -16,6 +16,7 @@ func _ready() -> void:
     Engine.max_fps = int(device_profile.target_fps)
     _make_environment()
     _make_city()
+    _make_street_furniture()
     _make_vehicle_hubs()
     var player := preload("res://scenes/player.tscn").instantiate()
     player.position = Vector3(0, 0.1, 8)
@@ -128,6 +129,60 @@ func _make_vehicle_hubs() -> void:
     for pier_x in [-6.5, 6.5]:
         for pier_z in [-130, -124, -118]:
             _box(Vector3(pier_x, -0.35, pier_z), Vector3(0.35, 1.2, 0.35), Color(0.24, 0.17, 0.11))
+
+
+func _make_street_furniture() -> void:
+    # Street lamps, palms and benches make the free-roam district feel less like a test grid.
+    for road_index in range(-4, 5, 2):
+        for side in [-1, 1]:
+            var lamp_x := float(road_index) * BLOCK_SPACING + float(side) * 4.4
+            var lamp_z := float(road_index) * BLOCK_SPACING + float(side) * 4.4
+            var pole := CylinderMesh.new()
+            pole.top_radius = 0.075
+            pole.bottom_radius = 0.12
+            pole.height = 5.2
+            _visual(pole, Vector3(lamp_x, 2.7, lamp_z), Color(0.16, 0.18, 0.20))
+            var arm := BoxMesh.new()
+            arm.size = Vector3(1.0, 0.09, 0.09)
+            _visual(arm, Vector3(lamp_x + 0.42, 5.15, lamp_z), Color(0.16, 0.18, 0.20))
+            var head := BoxMesh.new()
+            head.size = Vector3(0.48, 0.16, 0.28)
+            var light := MeshInstance3D.new()
+            light.mesh = head
+            light.position = Vector3(lamp_x + 0.82, 5.08, lamp_z)
+            var light_mat := StandardMaterial3D.new()
+            light_mat.albedo_color = Color(1.0, 0.82, 0.48)
+            light_mat.emission_enabled = true
+            light_mat.emission = Color(1.0, 0.62, 0.22)
+            light.material_override = light_mat
+            add_child(light)
+
+    for palm_pos in [Vector3(-86, 0, -86), Vector3(86, 0, -86), Vector3(-86, 0, 86), Vector3(86, 0, 86), Vector3(-68, 0, 68), Vector3(68, 0, -68)]:
+        var trunk := CylinderMesh.new()
+        trunk.top_radius = 0.22
+        trunk.bottom_radius = 0.34
+        trunk.height = 4.2
+        _visual(trunk, palm_pos + Vector3(0, 2.1, 0), Color(0.38, 0.25, 0.15))
+        for leaf_index in range(6):
+            var leaf := BoxMesh.new()
+            leaf.size = Vector3(0.22, 0.12, 3.2)
+            var leaf_node := MeshInstance3D.new()
+            leaf_node.mesh = leaf
+            leaf_node.position = palm_pos + Vector3(0, 4.2, 0)
+            leaf_node.rotation.y = TAU * float(leaf_index) / 6.0
+            leaf_node.rotation.x = -0.22
+            var leaf_mat := StandardMaterial3D.new()
+            leaf_mat.albedo_color = Color(0.12, 0.34, 0.18)
+            leaf_node.material_override = leaf_mat
+            add_child(leaf_node)
+
+    for bench_pos in [Vector3(-8, 0.55, 8), Vector3(8, 0.55, -8), Vector3(-8, 0.55, -8), Vector3(8, 0.55, 8)]:
+        var seat := BoxMesh.new()
+        seat.size = Vector3(2.2, 0.16, 0.62)
+        _visual(seat, bench_pos, Color(0.34, 0.22, 0.13))
+        var back := BoxMesh.new()
+        back.size = Vector3(2.2, 0.72, 0.14)
+        _visual(back, bench_pos + Vector3(0, 0.42, 0.24), Color(0.34, 0.22, 0.13))
 
 func _spawn_pedestrians() -> void:
     for i in range(int(device_profile.pedestrian_count)):
