@@ -16,6 +16,7 @@ func _ready() -> void:
     Engine.max_fps = int(device_profile.target_fps)
     _make_environment()
     _make_city()
+    _make_vehicle_hubs()
     var player := preload("res://scenes/player.tscn").instantiate()
     player.position = Vector3(0, 0.1, 8)
     add_child(player)
@@ -31,6 +32,29 @@ func _ready() -> void:
     vehicle.set_script(vehicle_script)
     vehicle.position = Vector3(-2.2, 0.05, 4.0)
     add_child(vehicle)
+
+    var helicopter := CharacterBody3D.new()
+    helicopter.set_script(preload("res://scripts/air_vehicle_controller.gd"))
+    helicopter.vehicle_kind = "helicopter"
+    helicopter.position = Vector3(58.0, 0.1, 108.0)
+    add_child(helicopter)
+
+    var jet := CharacterBody3D.new()
+    jet.set_script(preload("res://scripts/air_vehicle_controller.gd"))
+    jet.vehicle_kind = "jet"
+    jet.position = Vector3(-42.0, 0.1, 124.0)
+    add_child(jet)
+
+    var plane := CharacterBody3D.new()
+    plane.set_script(preload("res://scripts/air_vehicle_controller.gd"))
+    plane.vehicle_kind = "plane"
+    plane.position = Vector3(8.0, 0.1, 124.0)
+    add_child(plane)
+
+    var boat := CharacterBody3D.new()
+    boat.set_script(preload("res://scripts/boat_controller.gd"))
+    boat.position = Vector3(0.0, 0.0, -130.0)
+    add_child(boat)
 
     var missions := Node3D.new()
     missions.name = "MissionManager"
@@ -54,6 +78,32 @@ func _ready() -> void:
     var settings := CanvasLayer.new()
     settings.set_script(preload("res://scripts/settings_menu.gd"))
     add_child(settings)
+
+func _make_vehicle_hubs() -> void:
+    # A small original airfield beyond the city edge.
+    _box(Vector3(0, -0.02, 123), Vector3(112, 0.18, 30), Color(0.19, 0.20, 0.21))
+    for stripe_x in range(-5, 6):
+        _box(Vector3(float(stripe_x) * 9.0, 0.09, 123), Vector3(0.22, 0.025, 2.2), Color(0.92, 0.91, 0.82))
+    _box(Vector3(58, 0.06, 108), Vector3(19, 0.12, 19), Color(0.24, 0.25, 0.26))
+    _box(Vector3(58, 0.14, 108), Vector3(12, 0.04, 12), Color(0.9, 0.85, 0.2))
+    # Original marina water and wooden access pier, outside the street grid.
+    var water := MeshInstance3D.new()
+    var water_mesh := PlaneMesh.new()
+    water_mesh.size = Vector2(110, 72)
+    water.mesh = water_mesh
+    water.position = Vector3(0, -0.08, -130)
+    var water_mat := StandardMaterial3D.new()
+    water_mat.albedo_color = Color(0.035, 0.24, 0.34)
+    water_mat.metallic = 0.22
+    water_mat.roughness = 0.2
+    water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    water_mat.albedo_color.a = 0.92
+    water.material_override = water_mat
+    add_child(water)
+    _box(Vector3(0, 0.12, -123), Vector3(15, 0.35, 18), Color(0.35, 0.25, 0.15))
+    for pier_x in [-6.5, 6.5]:
+        for pier_z in [-130, -124, -118]:
+            _box(Vector3(pier_x, -0.35, pier_z), Vector3(0.35, 1.2, 0.35), Color(0.24, 0.17, 0.11))
 
 func _spawn_pedestrians() -> void:
     for i in range(int(device_profile.pedestrian_count)):
