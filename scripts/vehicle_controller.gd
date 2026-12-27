@@ -7,7 +7,7 @@ extends CharacterBody3D
 @export var reverse_speed := 9.0
 @export var steering_rate := 1.65
 @export var drag := 5.5
-@export_enum("sedan", "sports", "suv", "van", "muscle") var vehicle_style := "sedan"
+@export_enum("sedan", "sports", "suv", "van", "muscle", "compact", "hatchback", "pickup", "wagon", "taxi", "offroad", "delivery") var vehicle_style := "sedan"
 var body_color := Color(0.10, 0.31, 0.39)
 
 var driver: CharacterBody3D
@@ -60,20 +60,56 @@ func _configure_style() -> void:
             acceleration = 24.0
             max_speed = 30.0
             steering_rate = 1.45
+        "compact":
+            body_color = Color(0.82, 0.55, 0.12)
+            acceleration = 17.0
+            max_speed = 21.0
+            steering_rate = 2.0
+        "hatchback":
+            body_color = Color(0.16, 0.42, 0.58)
+            acceleration = 18.0
+            max_speed = 23.0
+            steering_rate = 1.85
+        "pickup":
+            body_color = Color(0.42, 0.24, 0.12)
+            acceleration = 17.0
+            max_speed = 24.0
+            steering_rate = 1.35
+        "wagon":
+            body_color = Color(0.28, 0.34, 0.38)
+            acceleration = 18.0
+            max_speed = 25.0
+        "taxi":
+            body_color = Color(0.88, 0.70, 0.12)
+            acceleration = 17.0
+            max_speed = 23.0
+        "offroad":
+            body_color = Color(0.30, 0.34, 0.22)
+            acceleration = 16.0
+            max_speed = 25.0
+            steering_rate = 1.3
+        "delivery":
+            body_color = Color(0.78, 0.79, 0.75)
+            acceleration = 12.0
+            max_speed = 19.0
+            steering_rate = 1.2
         _:
             body_color = Color(0.10, 0.31, 0.39)
 
 func _build_vehicle() -> void:
     var body_mesh := BoxMesh.new()
-    var width := 2.0 if vehicle_style == "suv" or vehicle_style == "van" else 1.9
-    var length := 4.25 if vehicle_style == "van" else (4.0 if vehicle_style == "suv" or vehicle_style == "muscle" else 3.8)
-    var height := 0.88 if vehicle_style == "suv" or vehicle_style == "van" else 0.72
+    var width := 2.08 if vehicle_style in ["suv", "van", "offroad", "pickup", "delivery"] else (1.78 if vehicle_style == "compact" else 1.9)
+    var length := 4.75 if vehicle_style in ["van", "delivery"] else (4.45 if vehicle_style in ["pickup", "wagon"] else (3.45 if vehicle_style == "compact" else (3.62 if vehicle_style == "hatchback" else (4.0 if vehicle_style in ["suv", "muscle", "offroad"] else 3.8))))
+    var height := 1.02 if vehicle_style in ["van", "delivery"] else (0.98 if vehicle_style in ["suv", "offroad", "pickup"] else (0.68 if vehicle_style in ["sports", "muscle"] else 0.76))
     body_mesh.size = Vector3(width, height, length)
     _add_mesh(body_mesh, Vector3(0, 0.78, 0), body_color)
     paintable_body = get_child(get_child_count() - 1) as MeshInstance3D
     var cabin := BoxMesh.new()
-    cabin.size = Vector3(width * 0.78, 0.92 if vehicle_style == "van" or vehicle_style == "suv" else 0.82, 2.0 if vehicle_style == "van" else 1.75)
-    _add_mesh(cabin, Vector3(0, 1.48, -0.15), Color(0.12, 0.19, 0.23))
+    var cabin_height := 1.02 if vehicle_style in ["van", "delivery"] else (0.94 if vehicle_style in ["suv", "offroad", "pickup"] else 0.76)
+    var cabin_length := 2.45 if vehicle_style in ["van", "delivery"] else (2.18 if vehicle_style in ["wagon", "pickup"] else (1.55 if vehicle_style in ["compact", "hatchback"] else 1.75))
+    cabin.size = Vector3(width * 0.78, cabin_height, cabin_length)
+    var cabin_z := -0.08 if vehicle_style in ["van", "delivery"] else -0.15
+    _add_mesh(cabin, Vector3(0, 1.42 + cabin_height * 0.10, cabin_z), Color(0.12, 0.19, 0.23))
     var windshield := BoxMesh.new()
     windshield.size = Vector3(1.34, 0.56, 0.06)
     _add_mesh(windshield, Vector3(0, 1.5, -1.04), Color(0.23, 0.37, 0.43))
@@ -103,6 +139,47 @@ func _build_vehicle() -> void:
         exhaust_node.rotation.x = PI * 0.5
         exhaust_node.material_override = _mat_vehicle(Color(0.28,0.30,0.32))
         add_child(exhaust_node)
+    # Model-specific silhouettes make the street fleet visibly different at a glance.
+    if vehicle_style == "pickup":
+        var bed := BoxMesh.new()
+        bed.size = Vector3(width * 0.82, 0.34, 1.12)
+        _add_mesh(bed, Vector3(0, 1.02, 1.40), body_color.darkened(0.18))
+        for side in [-1.0, 1.0]:
+            var rail := BoxMesh.new()
+            rail.size = Vector3(0.09, 0.38, 1.22)
+            _add_mesh(rail, Vector3(side * width * 0.40, 1.19, 1.40), body_color.lightened(0.08))
+    elif vehicle_style in ["offroad", "suv"]:
+        var roof_rack := BoxMesh.new()
+        roof_rack.size = Vector3(width * 0.62, 0.08, 1.22)
+        _add_mesh(roof_rack, Vector3(0, 2.02, -0.05), Color(0.07,0.08,0.08))
+        for side in [-1.0, 1.0]:
+            var flare := BoxMesh.new()
+            flare.size = Vector3(0.12,0.20,1.42)
+            _add_mesh(flare, Vector3(side * width * 0.53,0.64,0), body_color.darkened(0.25))
+    elif vehicle_style == "taxi":
+        var sign_mesh := BoxMesh.new()
+        sign_mesh.size = Vector3(0.62,0.18,0.28)
+        _add_mesh(sign_mesh, Vector3(0,1.98,-0.05), Color(0.96,0.86,0.22))
+        var checker := BoxMesh.new()
+        checker.size = Vector3(width * 0.82,0.08,0.12)
+        _add_mesh(checker, Vector3(0,1.12,0.02), Color(0.08,0.08,0.08))
+    elif vehicle_style in ["van", "delivery"]:
+        var cargo_roof := BoxMesh.new()
+        cargo_roof.size = Vector3(width * 0.76,0.14,1.65)
+        _add_mesh(cargo_roof, Vector3(0,2.00,0.05), Color(0.84,0.84,0.80))
+        if vehicle_style == "delivery":
+            var side_panel := BoxMesh.new()
+            side_panel.size = Vector3(0.045,0.42,1.12)
+            _add_mesh(side_panel, Vector3(-width * 0.505,1.10,0.35), Color(0.18,0.38,0.52))
+    elif vehicle_style == "wagon":
+        var rear_extension := BoxMesh.new()
+        rear_extension.size = Vector3(width * 0.74,0.34,0.72)
+        _add_mesh(rear_extension, Vector3(0,1.72,0.85), Color(0.12,0.19,0.23))
+    elif vehicle_style == "compact":
+        var rear_spoiler := BoxMesh.new()
+        rear_spoiler.size = Vector3(width * 0.72,0.07,0.20)
+        _add_mesh(rear_spoiler, Vector3(0,1.32,1.52), Color(0.08,0.09,0.10))
+
     var wheel_mesh := CylinderMesh.new()
     wheel_mesh.top_radius = 0.38
     wheel_mesh.bottom_radius = 0.38
