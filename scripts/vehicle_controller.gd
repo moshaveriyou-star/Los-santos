@@ -86,6 +86,31 @@ func _build_vehicle() -> void:
     front_bumper.position = Vector3(0, 0.48, -length * 0.52)
     front_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
     add_child(front_bumper)
+    # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
+    var grille := BoxMesh.new()
+    grille.size = Vector3(width * 0.42, 0.22, 0.055)
+    _add_mesh(grille, Vector3(0, 0.78, -length * 0.505), Color(0.035,0.045,0.052))
+    for side in [-1.0, 1.0]:
+        var headlamp := BoxMesh.new()
+        headlamp.size = Vector3(0.42, 0.16, 0.07)
+        _add_mesh(headlamp, Vector3(side * width * 0.34, 0.91, -length * 0.505), Color(0.86,0.91,0.82))
+        var rear_lamp := BoxMesh.new()
+        rear_lamp.size = Vector3(0.38, 0.18, 0.07)
+        _add_mesh(rear_lamp, Vector3(side * width * 0.34, 0.88, length * 0.505), Color(0.72,0.055,0.035))
+        var mirror := BoxMesh.new()
+        mirror.size = Vector3(0.18,0.14,0.30)
+        _add_mesh(mirror, Vector3(side * width * 0.57,1.35,-0.65), Color(0.07,0.08,0.09))
+    for wheel in wheel_nodes:
+        var hub := MeshInstance3D.new()
+        var hub_mesh := CylinderMesh.new()
+        hub_mesh.top_radius = 0.16
+        hub_mesh.bottom_radius = 0.16
+        hub_mesh.height = 0.235
+        hub.mesh = hub_mesh
+        hub.position = wheel.position
+        hub.rotation.z = PI * 0.5
+        hub.material_override = _mat_vehicle(Color(0.62,0.65,0.68))
+        add_child(hub)
     driver_door = Node3D.new()
     driver_door.name = "DriverDoorHinge"
     driver_door.position = Vector3(-width * 0.52, 1.05, -0.15)
@@ -215,10 +240,25 @@ func _physics_process(delta: float) -> void:
 
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
-        rotate_y(-steer_input * steering_rate * delta * direction_sign * clampf(absf(forward_speed) / 5.0, 0.2, 1.0))
+        var steering_factor := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
+        rotate_y(-steer_input * steering_rate * delta * direction_sign * steering_factor)
+    # Tire grip removes sideways scrub while preserving a little drift at speed.
+    forward = -global_transform.basis.z
+    var right := global_transform.basis.x
+    var longitudinal := planar_velocity.dot(forward)
+    var lateral := planar_velocity.dot(right)
+    var grip := 8.5 if not Input.is_action_pressed("vehicle_brake") else 13.0
+    lateral = move_toward(lateral, 0.0, grip * delta)
+    planar_velocity = forward * longitudinal + right * lateral
     velocity.x = planar_velocity.x
     velocity.z = planar_velocity.z
+    if not is_on_floor():
+        velocity.y -= 24.0 * delta
+    else:
+        velocity.y = minf(velocity.y, 0.0)
     speed_value = planar_velocity.length()
+    for wheel in wheel_nodes:
+        wheel.rotate_x(-longitudinal * delta / 0.38)
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_position
