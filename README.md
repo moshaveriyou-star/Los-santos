@@ -2,6 +2,15 @@
 
 An original, offline-first open-world sandbox prototype built with Godot 4. It is an independent project, not a GTA V port or a recreation using Rockstar assets.
 
+## Mobile simulation streaming
+
+Ambient pedestrians, traffic, and police units use distance-based activation.
+Nearby actors run their AI and collisions; distant actors are hidden and have
+their physics processing and collision disabled. The manager refreshes actor
+activation periodically instead of checking every actor every frame. This is
+a first performance layer: actors are still instantiated, so it is not yet
+full world/chunk streaming or memory-level despawning.
+
 ## Current prototype
 
 - Runtime-generated city district with a road grid, sidewalks, lane markings, block buildings, simple facade windows and collision.
