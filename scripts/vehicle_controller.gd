@@ -926,6 +926,58 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     screen_mat.roughness = 0.25
     infotainment_screen.material_override = screen_mat
     add_child(infotainment_screen)
+    # Layered infotainment graphics: status bar, navigation map and media controls.
+    var screen_status := BoxMesh.new()
+    screen_status.size = Vector3(0.19, 0.012, 0.006)
+    _add_mesh(screen_status, Vector3(0.0, 1.347, -0.756), Color(0.22, 0.72, 0.82))
+    var map_road := BoxMesh.new()
+    map_road.size = Vector3(0.018, 0.006, 0.006)
+    for road_index in range(4):
+        var road_node := MeshInstance3D.new()
+        road_node.mesh = map_road
+        road_node.position = Vector3(-0.055 + float(road_index) * 0.034, 1.306 + sin(float(road_index) * 1.2) * 0.018, -0.756)
+        road_node.rotation.z = 0.35 if road_index % 2 == 0 else -0.42
+        road_node.material_override = _mat_vehicle(Color(0.28, 0.68, 0.72))
+        add_child(road_node)
+    var route_line := BoxMesh.new()
+    route_line.size = Vector3(0.095, 0.008, 0.007)
+    var route_node := MeshInstance3D.new()
+    route_node.mesh = route_line
+    route_node.position = Vector3(0.012, 1.296, -0.757)
+    route_node.rotation.z = -0.30
+    route_node.material_override = _mat_vehicle(Color(0.96, 0.68, 0.20))
+    add_child(route_node)
+    for media_index in range(3):
+        var media_button := BoxMesh.new()
+        media_button.size = Vector3(0.045, 0.025, 0.025)
+        _add_mesh(media_button, Vector3(-0.10 + float(media_index) * 0.10, 1.185, -0.744), Color(0.20, 0.23, 0.25))
+    var radio_volume := CylinderMesh.new()
+    radio_volume.top_radius = 0.025
+    radio_volume.bottom_radius = 0.025
+    radio_volume.height = 0.025
+    for radio_side in [-1.0, 1.0]:
+        var radio_knob := MeshInstance3D.new()
+        radio_knob.mesh = radio_volume
+        radio_knob.position = Vector3(radio_side * 0.105, 1.20, -0.755)
+        radio_knob.rotation.x = PI * 0.5
+        radio_knob.material_override = _mat_vehicle(Color(0.42, 0.44, 0.46))
+        add_child(radio_knob)
+    # Fine instrument-cluster tick marks around both illuminated dials.
+    for gauge_index in range(2):
+        var gauge_x := -width * 0.23 + float(gauge_index) * 0.19
+        for tick_index in range(11):
+            var tick_angle := -2.35 + float(tick_index) * 0.47
+            var tick := BoxMesh.new()
+            tick.size = Vector3(0.009, 0.025 if tick_index % 5 == 0 else 0.014, 0.008)
+            var tick_node := MeshInstance3D.new()
+            tick_node.mesh = tick
+            tick_node.position = Vector3(gauge_x + sin(tick_angle) * 0.083, 1.44 + cos(tick_angle) * 0.083, -0.817)
+            tick_node.rotation.z = -tick_angle
+            tick_node.material_override = _mat_vehicle(Color(0.60, 0.72, 0.76))
+            add_child(tick_node)
+    var ambient_strip := BoxMesh.new()
+    ambient_strip.size = Vector3(width * 0.64, 0.012, 0.012)
+    _add_mesh(ambient_strip, Vector3(0.0, 1.245, -1.045), Color(0.08, 0.42, 0.58))
     var vent_mat := Color(0.025,0.03,0.035)
     for side in [-1.0,1.0]:
         var vent := BoxMesh.new()
