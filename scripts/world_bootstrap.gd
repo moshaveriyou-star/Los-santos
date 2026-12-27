@@ -27,6 +27,12 @@ func _ready() -> void:
     add_child(wanted)
     player.wanted_system = wanted
 
+    var businesses := Node3D.new()
+    businesses.name = "CityBusinesses"
+    businesses.set_script(preload("res://scripts/city_businesses.gd"))
+    businesses.wanted = wanted
+    add_child(businesses)
+
     var vehicle_script := preload("res://scripts/vehicle_controller.gd")
     var vehicle := CharacterBody3D.new()
     vehicle.set_script(vehicle_script)
