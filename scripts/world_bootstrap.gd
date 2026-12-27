@@ -22,6 +22,7 @@ func _ready() -> void:
     _make_city()
     _make_street_furniture()
     _make_vehicle_hubs()
+    _make_hospital()
     var player := preload("res://scenes/player.tscn").instantiate()
     player.position = Vector3(0, 0.1, 8)
     add_child(player)
@@ -120,6 +121,27 @@ func _process(delta: float) -> void:
         world_environment.ambient_light_color = Color(0.20, 0.24, 0.38).lerp(Color(0.72, 0.78, 0.88), daylight)
     for street_light in street_lights:
         street_light.light_energy = 0.0 if daylight > 0.34 else 0.85
+
+func _make_hospital() -> void:
+    var center := Vector3(140.0, 0.0, 0.0)
+    _box(center + Vector3(0, 5.5, 0), Vector3(30, 11, 24), Color(0.76, 0.79, 0.81))
+    _box(center + Vector3(0, 11.1, 0), Vector3(31, 0.35, 25), Color(0.22, 0.28, 0.34))
+    _box(center + Vector3(0, 2.1, 12.2), Vector3(7.5, 4.2, 0.35), Color(0.20, 0.57, 0.68))
+    _box(center + Vector3(0, 8.3, 12.25), Vector3(5.2, 1.1, 0.18), Color(0.88, 0.93, 0.95))
+    var sign := Label3D.new()
+    sign.text = "CITY MEDICAL CENTER"
+    sign.position = center + Vector3(0, 8.35, 12.45)
+    sign.font_size = 44
+    sign.modulate = Color(0.08, 0.32, 0.42)
+    add_child(sign)
+    _box(center + Vector3(0, 0.08, 17.0), Vector3(18, 0.12, 9.0), Color(0.28, 0.30, 0.32))
+    _box(center + Vector3(0, 6.1, 12.45), Vector3(2.2, 0.55, 0.18), Color(0.78, 0.12, 0.15))
+    _box(center + Vector3(0, 6.1, 12.45), Vector3(0.55, 2.2, 0.18), Color(0.78, 0.12, 0.15))
+    var marker := Marker3D.new()
+    marker.name = "HospitalRespawn"
+    marker.position = center + Vector3(0, 0.15, 20.0)
+    marker.add_to_group("hospital_spawn")
+    add_child(marker)
 
 func _make_vehicle_hubs() -> void:
     # A small original airfield beyond the city edge.
