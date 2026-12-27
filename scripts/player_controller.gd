@@ -290,7 +290,7 @@ func _toggle_vehicle() -> void:
         animator.play("exit_" + kind if kind in ["helicopter", "jet", "plane", "boat"] else "exit_vehicle")
         if vehicle.has_method("animate_door"):
             vehicle.animate_door(true)
-        await get_tree().create_timer(0.95 if kind in ["helicopter", "jet", "plane"] else 0.72).timeout
+        await get_tree().create_timer(0.95).timeout
         var exit_position: Vector3
         if vehicle.has_method("exit_offset"):
             exit_position = vehicle.global_position + vehicle.call("exit_offset")
@@ -302,6 +302,7 @@ func _toggle_vehicle() -> void:
         collision_mask = saved_collision_mask
         visible = true
         global_position = exit_position
+        rotation.y = vehicle.global_rotation.y
         velocity = Vector3.ZERO
         in_vehicle_transition = false
         if vehicle.has_method("animate_door"):
@@ -335,9 +336,11 @@ func _toggle_vehicle() -> void:
         offset = nearest.call("boarding_offset")
     var target := nearest.global_position + nearest.global_transform.basis * offset
     var tween := create_tween()
-    tween.tween_property(self, "global_position", target, 0.62 if kind in ["helicopter", "jet", "plane"] else 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    tween.tween_property(self, "global_position", target, 0.62)
+    tween.parallel().tween_property(self, "global_rotation:y", nearest.global_rotation.y, 0.38)
     await tween.finished
-    await get_tree().create_timer(0.42).timeout
+    await get_tree().create_timer(0.38).timeout
     collision_layer = 0
     collision_mask = 0
     nearest.enter(self)
