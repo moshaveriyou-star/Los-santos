@@ -741,6 +741,35 @@ func _toggle_hood() -> void:
     var tween := create_tween()
     tween.tween_property(hood_hinge, "rotation:x", target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
+func mobile_toggle_headlights() -> void:
+    if driver != null:
+        set_mobile_headlights(not headlights_enabled)
+
+func mobile_toggle_windows() -> void:
+    if driver == null:
+        return
+    side_windows_open = not side_windows_open
+    for side_window in side_window_nodes:
+        if is_instance_valid(side_window):
+            var target_y := 1.18 if side_windows_open else 1.52
+            var tween := create_tween()
+            tween.tween_property(side_window, "position:y", target_y, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func mobile_toggle_hood() -> void:
+    if driver != null:
+        _toggle_hood()
+
+func mobile_toggle_mirrors() -> void:
+    if driver == null:
+        return
+    mirrors_folded = not mirrors_folded
+    for mirror_pivot in mirror_pivots:
+        if is_instance_valid(mirror_pivot):
+            var side_sign := signf(mirror_pivot.position.x)
+            var target := deg_to_rad(48.0) * side_sign if mirrors_folded else 0.0
+            var tween := create_tween()
+            tween.tween_property(mirror_pivot, "rotation:y", target, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func mobile_toggle_rear_seats() -> void:
     if driver != null and vehicle_style not in ["delivery"]:
         _toggle_rear_seats()
