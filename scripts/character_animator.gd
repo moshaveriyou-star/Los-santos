@@ -123,9 +123,9 @@ func _build_rig() -> void:
         hand_mesh.radius = 0.105
         hand_mesh.height = 0.18
         hand.mesh = hand_mesh
-        hand.position = Vector3(0,-0.31,0)
+        hand.position = Vector3(0,-0.28,0)
         hand.material_override = _mat(Color(0.48,0.31,0.22))
-        arm.add_child(hand)
+        (left_forearm if arm == left_arm else right_forearm).add_child(hand)
     for leg in [left_leg,right_leg]:
         var shoe := MeshInstance3D.new()
         var shoe_mesh := BoxMesh.new()
@@ -133,7 +133,7 @@ func _build_rig() -> void:
         shoe.mesh = shoe_mesh
         shoe.position = Vector3(0,-0.76,-0.10)
         shoe.material_override = _mat(Color(0.045,0.045,0.05))
-        leg.add_child(shoe)
+        (left_shin if leg == left_leg else right_shin).add_child(shoe)
     left_arm.position.y += 1.15
     right_arm.position.y += 1.15
     base_torso_scale = torso.scale
@@ -152,7 +152,7 @@ func _limb(label: String, pos: Vector3, radius: float, height: float, color: Col
     pivot.name = label
     pivot.position = pos
     rig.add_child(pivot)
-    _capsule(pivot, radius, height, Vector3(0, -height * 0.34, 0), color)
+    _capsule(pivot, radius, height * 0.58, Vector3(0, -height * 0.19, 0), color)
     return pivot
 
 
@@ -164,6 +164,8 @@ func apply_outfit_variant(index: int) -> void:
     shirt_mesh.material_override = material
     left_arm.get_child(0).material_override = material
     right_arm.get_child(0).material_override = material
+    left_forearm.get_child(0).material_override = material
+    right_forearm.get_child(0).material_override = material
     var pants_palette := [Color(0.12,0.14,0.18), Color(0.28,0.22,0.16), Color(0.16,0.22,0.28), Color(0.08,0.08,0.09)]
     left_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
     right_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
@@ -176,12 +178,16 @@ func apply_muscle_levels(chest_level: int, arm_level: int, leg_level: int) -> vo
         shirt_mesh.scale = Vector3(chest_factor, 1.0, chest_factor)
     if is_instance_valid(left_arm) and left_arm.get_child_count() > 0:
         left_arm.get_child(0).scale = Vector3(arm_factor, 1.0, arm_factor)
+        left_forearm.get_child(0).scale = Vector3(arm_factor,1.0,arm_factor)
     if is_instance_valid(right_arm) and right_arm.get_child_count() > 0:
         right_arm.get_child(0).scale = Vector3(arm_factor, 1.0, arm_factor)
+        right_forearm.get_child(0).scale = Vector3(arm_factor,1.0,arm_factor)
     if is_instance_valid(left_leg) and left_leg.get_child_count() > 0:
         left_leg.get_child(0).scale = Vector3(leg_factor, 1.0, leg_factor)
+        left_shin.get_child(0).scale = Vector3(leg_factor,1.0,leg_factor)
     if is_instance_valid(right_leg) and right_leg.get_child_count() > 0:
         right_leg.get_child(0).scale = Vector3(leg_factor, 1.0, leg_factor)
+        right_shin.get_child(0).scale = Vector3(leg_factor,1.0,leg_factor)
 
 func apply_hair_variant(index: int) -> void:
     if not is_instance_valid(hair):
