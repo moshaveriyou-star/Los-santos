@@ -30,6 +30,7 @@ var base_paint_color := Color(0.10, 0.31, 0.39)
 var original_bumper_position := Vector3.ZERO
 var crash_visual_tilt := Vector3.ZERO
 var damage_scars: Array[MeshInstance3D] = []
+var steering_wheel_node: Node3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -109,7 +110,15 @@ func _build_vehicle() -> void:
     var cabin_length := 2.45 if vehicle_style in ["van", "delivery"] else (2.18 if vehicle_style in ["wagon", "pickup"] else (1.55 if vehicle_style in ["compact", "hatchback"] else 1.75))
     cabin.size = Vector3(width * 0.78, cabin_height, cabin_length)
     var cabin_z := -0.08 if vehicle_style in ["van", "delivery"] else -0.15
-    _add_mesh(cabin, Vector3(0, 1.42 + cabin_height * 0.10, cabin_z), Color(0.12, 0.19, 0.23))
+    var cabin_instance := MeshInstance3D.new()
+    cabin_instance.mesh = cabin
+    cabin_instance.position = Vector3(0, 1.42 + cabin_height * 0.10, cabin_z)
+    var cabin_glass := _mat_vehicle(Color(0.12, 0.19, 0.23, 0.42))
+    cabin_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    cabin_glass.roughness = 0.18
+    cabin_instance.material_override = cabin_glass
+    add_child(cabin_instance)
+    _build_vehicle_interior(width, length)
     var windshield := BoxMesh.new()
     windshield.size = Vector3(1.34, 0.56, 0.06)
     _add_mesh(windshield, Vector3(0, 1.5, -1.04), Color(0.23, 0.37, 0.43))
@@ -269,6 +278,89 @@ func _build_vehicle() -> void:
     collision.shape = shape
     collision.position.y = 0.78
     add_child(collision)
+
+
+func _build_vehicle_interior(width: float, length: float) -> void:
+    _add_mesh(_box_mesh(width * 0.78, 0.12, length * 0.66), Vector3(0, 0.98, 0.0), Color(0.055,0.062,0.07))
+    var dash := BoxMesh.new()
+    dash.size = Vector3(width * 0.82, 0.24, 0.48)
+    _add_mesh(dash, Vector3(0,1.30,-0.79), Color(0.075,0.085,0.095))
+    var dash_trim := BoxMesh.new()
+    dash_trim.size = Vector3(width * 0.70,0.035,0.035)
+    _add_mesh(dash_trim, Vector3(0,1.34,-1.035), Color(0.42,0.45,0.46))
+    var center_stack := BoxMesh.new()
+    center_stack.size = Vector3(0.30,0.32,0.22)
+    _add_mesh(center_stack, Vector3(0,1.20,-0.62), Color(0.10,0.12,0.14))
+    var screen := BoxMesh.new()
+    screen.size = Vector3(0.22,0.12,0.025)
+    _add_mesh(screen, Vector3(0,1.30,-0.74), Color(0.12,0.42,0.56))
+    var console := BoxMesh.new()
+    console.size = Vector3(0.34,0.16,0.78)
+    _add_mesh(console, Vector3(0,1.06,0.02), Color(0.075,0.082,0.09))
+    var seat_mat := Color(0.095,0.105,0.115) if vehicle_style not in ["van","delivery"] else Color(0.20,0.19,0.16)
+    for row_z in [-0.48,0.82]:
+        for side in [-1.0,1.0]:
+            var seat_x := side * width * 0.23
+            var seat_base := BoxMesh.new()
+            seat_base.size = Vector3(width * 0.31,0.18,0.48)
+            _add_mesh(seat_base, Vector3(seat_x,1.10,row_z), seat_mat)
+            var seat_back := BoxMesh.new()
+            seat_back.size = Vector3(width * 0.30,0.52,0.16)
+            _add_mesh(seat_back, Vector3(seat_x,1.40,row_z + 0.18), seat_mat)
+            var headrest := BoxMesh.new()
+            headrest.size = Vector3(width * 0.19,0.18,0.14)
+            _add_mesh(headrest, Vector3(seat_x,1.73,row_z + 0.20), seat_mat.lightened(0.08))
+    var column := CylinderMesh.new()
+    column.top_radius = 0.045
+    column.bottom_radius = 0.055
+    column.height = 0.34
+    var column_node := MeshInstance3D.new()
+    column_node.mesh = column
+    column_node.position = Vector3(-width * 0.23,1.28,-0.70)
+    column_node.rotation.x = PI * 0.5
+    column_node.material_override = _mat_vehicle(Color(0.12,0.13,0.14))
+    add_child(column_node)
+    steering_wheel_node = Node3D.new()
+    steering_wheel_node.position = Vector3(-width * 0.23,1.43,-0.91)
+    add_child(steering_wheel_node)
+    var wheel_ring := TorusMesh.new()
+    wheel_ring.inner_radius = 0.16
+    wheel_ring.outer_radius = 0.205
+    var wheel_ring_node := MeshInstance3D.new()
+    wheel_ring_node.mesh = wheel_ring
+    wheel_ring_node.rotation.x = PI * 0.5
+    wheel_ring_node.material_override = _mat_vehicle(Color(0.035,0.04,0.045))
+    steering_wheel_node.add_child(wheel_ring_node)
+    var wheel_hub := CylinderMesh.new()
+    wheel_hub.top_radius = 0.055
+    wheel_hub.bottom_radius = 0.055
+    wheel_hub.height = 0.08
+    var wheel_hub_node := MeshInstance3D.new()
+    wheel_hub_node.mesh = wheel_hub
+    wheel_hub_node.rotation.x = PI * 0.5
+    wheel_hub_node.material_override = _mat_vehicle(Color(0.42,0.44,0.46))
+    steering_wheel_node.add_child(wheel_hub_node)
+    var gear := CylinderMesh.new()
+    gear.top_radius = 0.055
+    gear.bottom_radius = 0.035
+    gear.height = 0.22
+    var gear_node := MeshInstance3D.new()
+    gear_node.mesh = gear
+    gear_node.position = Vector3(0.16,1.24,-0.05)
+    gear_node.material_override = _mat_vehicle(Color(0.16,0.17,0.18))
+    add_child(gear_node)
+    for side in [-1.0,1.0]:
+        var door_card := BoxMesh.new()
+        door_card.size = Vector3(0.08,0.34,1.18)
+        _add_mesh(door_card, Vector3(side * width * 0.37,1.14,0.10), Color(0.075,0.085,0.095))
+        var door_handle_mesh := BoxMesh.new()
+        door_handle_mesh.size = Vector3(0.035,0.035,0.16)
+        _add_mesh(door_handle_mesh, Vector3(side * width * 0.405,1.20,-0.05), Color(0.55,0.57,0.58))
+
+func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(x,y,z)
+    return mesh
 
 func _add_mesh(mesh: Mesh, pos: Vector3, color: Color) -> void:
     var instance := MeshInstance3D.new()
@@ -471,6 +563,8 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = minf(velocity.y, 0.0)
     speed_value = planar_velocity.length()
+    if is_instance_valid(steering_wheel_node):
+        steering_wheel_node.rotation.z = lerpf(steering_wheel_node.rotation.z, -steer_input * 0.52, minf(delta * 7.0, 1.0))
     for wheel_index in range(wheel_nodes.size()):
         var wheel := wheel_nodes[wheel_index]
         wheel.rotate_x(-longitudinal * delta / 0.38)
