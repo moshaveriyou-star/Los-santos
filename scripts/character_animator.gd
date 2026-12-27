@@ -207,15 +207,18 @@ func _build_animations() -> void:
     player.name = "AnimationPlayer"
     add_child(player)
     var library := AnimationLibrary.new()
-    for clip in ["idle", "walk", "run", "jump", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"]:
+    for clip in ["idle", "walk", "run", "jump", "fall", "land", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"]:
         library.add_animation(clip, _make_clip(clip))
     player.add_animation_library("", library)
 
 func _make_clip(clip: String) -> Animation:
     var a := Animation.new()
     var duration := 1.0
+    if clip == "jump": duration = 0.72
+    elif clip == "fall": duration = 0.8
+    elif clip == "land": duration = 0.42
     a.length = duration
-    a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"] else Animation.LOOP_NONE
+    a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "fall", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"] else Animation.LOOP_NONE
     var paths := {
         "LeftArm": NodePath("Rig/LeftArm:rotation"),
         "RightArm": NodePath("Rig/RightArm:rotation"),
@@ -242,6 +245,8 @@ func _make_clip(clip: String) -> Animation:
         elif key in ["LeftShin","RightShin"]:
             swing = amplitude * 0.58
         if clip in ["walk", "run"]:
+            if key == "Torso":
+                swing = 0.07 if clip == "run" else 0.035
             var sign := -1.0 if key in ["LeftArm", "RightLeg","LeftForearm","RightShin"] else 1.0
             a.track_insert_key(idx, 0.0, base + Vector3(swing * sign, 0, 0))
             a.track_insert_key(idx, 0.5, base - Vector3(swing * sign, 0, 0))
@@ -255,6 +260,26 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.35, pose)
             a.track_insert_key(idx, 1.0, pose * 0.35)
+        elif clip == "fall":
+            var pose := Vector3(-1.18, 0, 0.22 if key == "LeftArm" else -0.22) if "Arm" in String(key) else Vector3(0.18, 0, 0)
+            if key == "Torso":
+                pose = Vector3(-0.16, 0, 0)
+            elif "Shin" in String(key):
+                pose = Vector3(0.28, 0, 0)
+            a.track_insert_key(idx, 0.0, pose * 0.82)
+            a.track_insert_key(idx, 0.4, pose)
+            a.track_insert_key(idx, 0.8, pose * 0.82)
+        elif clip == "land":
+            var crouch := Vector3(-0.62, 0, 0) if "Leg" in String(key) else Vector3(0.82, 0, 0)
+            if "Arm" in String(key):
+                crouch = Vector3(-0.78, 0, 0)
+            elif "Forearm" in String(key):
+                crouch = Vector3(-0.22, 0, 0)
+            elif key == "Torso":
+                crouch = Vector3(0.20, 0, 0)
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.12, crouch)
+            a.track_insert_key(idx, 0.42, Vector3.ZERO)
         elif clip.begins_with("workout_"):
             var pose := Vector3(-1.15, 0, 0) if "Arm" in String(key) else Vector3(0.25, 0, 0)
             if clip == "workout_chest" and "Arm" in String(key):
