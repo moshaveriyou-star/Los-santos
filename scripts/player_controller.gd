@@ -23,6 +23,7 @@ func _ready() -> void:
     add_to_group("player")
     _build_character()
     _setup_mobile_hud()
+    _setup_death_screen()
     _load_game()
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -74,7 +75,10 @@ func _setup_mobile_hud() -> void:
     mobile_hud.setup_minimap(get_world_3d(), self)
     mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
     mobile_hud.jump_pressed.connect(_jump)
-    mobile_hud.run_changed.connect(func(active: bool):\n        mobile_running = active\n        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):\n            current_vehicle.set_vertical_input(1.0 if active else 0.0))
+    mobile_hud.run_changed.connect(func(active: bool):
+        mobile_running = active
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):
+            current_vehicle.set_vertical_input(1.0 if active else 0.0))
     mobile_hud.camera_pressed.connect(toggle_camera)
     mobile_hud.interact_pressed.connect(_toggle_vehicle)
     mobile_hud.activity_pressed.connect(_toggle_optional_activity)
@@ -182,7 +186,12 @@ func _unhandled_input(event: InputEvent) -> void:
         _apply_look(event.relative)
     elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
         _apply_look(event.relative * 1.6)
-    if is_dead and event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_E]:\n        respawn_at_hospital()\n        return\n    if is_dead:\n        return\n    if event.is_action_pressed("toggle_camera"):
+    if is_dead and event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_E]:
+        respawn_at_hospital()
+        return
+    if is_dead:
+        return
+    if event.is_action_pressed("toggle_camera"):
         toggle_camera()
     if event.is_action_pressed("interact"):
         _toggle_vehicle()
@@ -245,6 +254,12 @@ func toggle_camera() -> void:
     camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
 func _physics_process(delta: float) -> void:
+    if is_dead:
+        velocity = Vector3.ZERO
+        return
+    if global_position.y < -18.0:
+        die()
+        return
     var animator: Node = get_meta("animator")
     if in_vehicle_transition:
         return
