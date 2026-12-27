@@ -22,6 +22,9 @@ var front_bumper: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
+    floor_snap_length = 0.28
+    floor_max_angle = deg_to_rad(48.0)
+    floor_stop_on_slope = true
     _configure_style()
     _build_vehicle()
 
@@ -216,6 +219,10 @@ func _physics_process(delta: float) -> void:
     if driver == null:
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
         velocity.z = move_toward(velocity.z, 0.0, drag * delta)
+        if not is_on_floor():
+            velocity.y -= 24.0 * delta
+        else:
+            velocity.y = minf(velocity.y, 0.0)
         move_and_slide()
         return
 
