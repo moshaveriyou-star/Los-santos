@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Original small motorboat with arcade water-surface movement and boarding points.
 @export var max_speed := 22.0
 var driver: CharacterBody3D
+var cabin_door: Node3D
 var mobile_input := Vector2.ZERO
 var waterline_y := 0.0
 var propeller: Node3D
