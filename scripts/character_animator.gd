@@ -10,6 +10,8 @@ var torso: Node3D
 var head: MeshInstance3D
 var hair: MeshInstance3D
 var shirt_mesh: MeshInstance3D
+var base_torso_scale := Vector3.ONE
+var base_arm_scales := [Vector3.ONE, Vector3.ONE]
 
 func _ready() -> void:
     _build_rig()
@@ -65,6 +67,8 @@ func _build_rig() -> void:
     right_leg = _limb("RightLeg", Vector3(0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
     left_arm.position.y += 1.15
     right_arm.position.y += 1.15
+    base_torso_scale = torso.scale
+    base_arm_scales = [left_arm.scale, right_arm.scale]
 
 func _limb(label: String, pos: Vector3, radius: float, height: float, color: Color) -> Node3D:
     var pivot := Node3D.new()
@@ -86,6 +90,21 @@ func apply_outfit_variant(index: int) -> void:
     var pants_palette := [Color(0.12,0.14,0.18), Color(0.28,0.22,0.16), Color(0.16,0.22,0.28), Color(0.08,0.08,0.09)]
     left_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
     right_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
+
+func apply_muscle_levels(chest_level: int, arm_level: int, leg_level: int) -> void:
+    var chest_factor := 1.0 + clampf(float(chest_level), 0.0, 5.0) * 0.055
+    var arm_factor := 1.0 + clampf(float(arm_level), 0.0, 5.0) * 0.075
+    var leg_factor := 1.0 + clampf(float(leg_level), 0.0, 5.0) * 0.06
+    if is_instance_valid(shirt_mesh):
+        shirt_mesh.scale = Vector3(chest_factor, 1.0, chest_factor)
+    if is_instance_valid(left_arm) and left_arm.get_child_count() > 0:
+        left_arm.get_child(0).scale = Vector3(arm_factor, 1.0, arm_factor)
+    if is_instance_valid(right_arm) and right_arm.get_child_count() > 0:
+        right_arm.get_child(0).scale = Vector3(arm_factor, 1.0, arm_factor)
+    if is_instance_valid(left_leg) and left_leg.get_child_count() > 0:
+        left_leg.get_child(0).scale = Vector3(leg_factor, 1.0, leg_factor)
+    if is_instance_valid(right_leg) and right_leg.get_child_count() > 0:
+        right_leg.get_child(0).scale = Vector3(leg_factor, 1.0, leg_factor)
 
 func apply_hair_variant(index: int) -> void:
     if not is_instance_valid(hair):
