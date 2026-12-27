@@ -8,6 +8,9 @@ var vertical_input := 0.0
 var rotor: Node3D
 var tail_rotor: Node3D
 var propeller: Node3D
+var pilot_seat_offset := Vector3(-0.32, 0.15, -0.35)
+var cabin_door: Node3D
+var cockpit_controls: Node3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -110,12 +113,86 @@ func _build_aircraft() -> void:
                 blade.rotation.z = angle
                 blade.material_override = _mat(Color(0.08, 0.08, 0.09))
                 propeller.add_child(blade)
+    _build_aircraft_interior()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(12.0, 2.2, 8.0) if vehicle_kind != "helicopter" else Vector3(2.4, 2.4, 7.5)
     collision.shape = shape
     collision.position.y = 1.0
     add_child(collision)
+
+func _build_aircraft_interior() -> void:
+    var seat_mat := _mat(Color(0.075,0.085,0.095))
+    var seat_count := 2 if vehicle_kind == "helicopter" else (6 if vehicle_kind == "jet" else 2)
+    var seat_z := [-0.55,0.45] if vehicle_kind == "helicopter" else ([-2.2,-1.2,-0.2,0.8,1.8,2.7] if vehicle_kind == "jet" else [-0.55,0.65])
+    for index in range(seat_count):
+        var side := -0.36 if index % 2 == 0 else 0.36
+        var z := seat_z[index]
+        var base := MeshInstance3D.new()
+        base.mesh = _box_mesh(0.58,0.16,0.62)
+        base.position = Vector3(side,0.82,z)
+        base.material_override = seat_mat
+        add_child(base)
+        var back := MeshInstance3D.new()
+        back.mesh = _box_mesh(0.58,0.72,0.16)
+        back.position = Vector3(side,1.22,z+0.20)
+        back.material_override = seat_mat
+        add_child(back)
+        var head := MeshInstance3D.new()
+        head.mesh = _box_mesh(0.30,0.22,0.14)
+        head.position = Vector3(side,1.68,z+0.22)
+        head.material_override = seat_mat
+        add_child(head)
+    var dash := MeshInstance3D.new()
+    dash.mesh = _box_mesh(1.35,0.24,0.42) if vehicle_kind == "helicopter" else _box_mesh(1.1,0.30,0.72)
+    dash.position = Vector3(0,1.28,-1.05)
+    dash.material_override = _mat(Color(0.07,0.085,0.10))
+    add_child(dash)
+    var panel := MeshInstance3D.new()
+    panel.mesh = _box_mesh(0.92,0.18,0.035)
+    panel.position = Vector3(0,1.43,-1.27)
+    panel.material_override = _mat(Color(0.10,0.28,0.34))
+    add_child(panel)
+    for side in [-1.0,1.0]:
+        var gauge := MeshInstance3D.new()
+        var gauge_mesh := CylinderMesh.new()
+        gauge_mesh.top_radius = 0.075
+        gauge_mesh.bottom_radius = 0.075
+        gauge_mesh.height = 0.035
+        gauge.mesh = gauge_mesh
+        gauge.position = Vector3(side*0.28,1.48,-1.30)
+        gauge.rotation.x = PI*0.5
+        gauge.material_override = _mat(Color(0.62,0.76,0.72))
+        add_child(gauge)
+    var column := MeshInstance3D.new()
+    column.mesh = _box_mesh(0.08,0.42,0.08)
+    column.position = Vector3(-0.32,1.35,-0.72)
+    column.rotation.x = -0.35
+    column.material_override = _mat(Color(0.12,0.13,0.14))
+    add_child(column)
+    var control := MeshInstance3D.new()
+    control.mesh = _box_mesh(0.48,0.06,0.06) if vehicle_kind == "helicopter" else _box_mesh(0.42,0.07,0.07)
+    control.position = Vector3(-0.32,1.55,-0.65)
+    control.material_override = _mat(Color(0.045,0.05,0.055))
+    add_child(control)
+    if vehicle_kind == "helicopter":
+        for side in [-1.0,1.0]:
+            var pedal := MeshInstance3D.new()
+            pedal.mesh = _box_mesh(0.16,0.07,0.32)
+            pedal.position = Vector3(side*0.35,0.72,-0.88)
+            pedal.material_override = _mat(Color(0.18,0.19,0.20))
+            add_child(pedal)
+    else:
+        var throttle := MeshInstance3D.new()
+        throttle.mesh = _box_mesh(0.12,0.36,0.12)
+        throttle.position = Vector3(0.52,1.03,-0.48)
+        throttle.material_override = _mat(Color(0.13,0.14,0.15))
+        add_child(throttle)
+
+func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(x,y,z)
+    return mesh
 
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
@@ -175,5 +252,5 @@ func _physics_process(delta: float) -> void:
         velocity.y = move_toward(velocity.y,0.0,2.2*delta)
     move_and_slide()
     if is_instance_valid(driver):
-        driver.global_position = global_position + Vector3.UP * 1.0
-        driver.global_rotation.y = global_rotation.y
+        driver.global_position = global_transform * pilot_seat_offset
+        driver.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
