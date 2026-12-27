@@ -101,8 +101,10 @@ func _is_stopped_by_red_signal(direction: Vector3) -> bool:
     # entering the junction, and resume only when this travel direction is green.
     if absf(direction.x) < 0.65:
         return false
-    var approaching_east := direction.x > 0.0 and global_position.x < -5.0 and global_position.x > -10.0
-    var approaching_west := direction.x < 0.0 and global_position.x > 5.0 and global_position.x < 10.0
+    # Keep a generous braking zone so cars can stop smoothly before the
+    # crossing instead of entering it while their speed is falling.
+    var approaching_east := direction.x > 0.0 and global_position.x >= -14.0 and global_position.x < -7.0
+    var approaching_west := direction.x < 0.0 and global_position.x <= 14.0 and global_position.x > 7.0
     if not approaching_east and not approaching_west:
         return false
     return not signal_controller.is_green_for(direction.x)
