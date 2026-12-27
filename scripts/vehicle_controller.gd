@@ -57,6 +57,9 @@ var trunk_panel: MeshInstance3D
 var trunk_home := Vector3.ZERO
 var hood_open := false
 var trunk_open := false
+var trunk_cargo_light: OmniLight3D
+var rear_seat_backrest_pivots: Array[Node3D] = []
+var rear_seats_folded := false
 var front_panel_home := Vector3.ZERO
 var rear_panel_home := Vector3.ZERO
 var left_panel_home := Vector3.ZERO
@@ -738,6 +741,16 @@ func _toggle_hood() -> void:
     var tween := create_tween()
     tween.tween_property(hood_hinge, "rotation:x", target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
+func _toggle_rear_seats() -> void:
+    if rear_seat_backrest_pivots.is_empty():
+        return
+    rear_seats_folded = not rear_seats_folded
+    for seat_pivot in rear_seat_backrest_pivots:
+        if is_instance_valid(seat_pivot):
+            var target := deg_to_rad(66.0) if rear_seats_folded else 0.0
+            var tween := create_tween()
+            tween.tween_property(seat_pivot, "rotation:x", target, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
 func _toggle_trunk() -> void:
     if not is_instance_valid(trunk_hinge):
         return
@@ -745,6 +758,8 @@ func _toggle_trunk() -> void:
     var target := deg_to_rad(-52.0) if trunk_open else 0.0
     var tween := create_tween()
     tween.tween_property(trunk_hinge, "rotation:x", target, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+    if is_instance_valid(trunk_cargo_light):
+        trunk_cargo_light.visible = trunk_open
 
 
 func _update_engine_bay(delta: float, throttle: float) -> void:
@@ -1295,14 +1310,24 @@ func _build_rear_cabin(width: float, length: float) -> void:
     var bench := BoxMesh.new()
     bench.size = Vector3(width * 0.68, 0.18, 0.52)
     _add_mesh(bench, Vector3(0.0, 1.10, rear_z), seat_mat)
-    var backrest := BoxMesh.new()
-    backrest.size = Vector3(width * 0.68, 0.48, 0.15)
-    _add_mesh(backrest, Vector3(0.0, 1.40, rear_z + 0.20), seat_mat)
     for seat_index in range(3):
         var seat_x := (float(seat_index) - 1.0) * width * 0.215
         var cushion_seam := BoxMesh.new()
         cushion_seam.size = Vector3(0.012, 0.012, 0.43)
         _add_mesh(cushion_seam, Vector3(seat_x + width * 0.105, 1.196, rear_z), seat_mat.lightened(0.22))
+        # Three independently hinged backrest sections allow a practical 60/40-style fold.
+        var backrest_pivot := Node3D.new()
+        backrest_pivot.name = "RearBackrestSection%d" % seat_index
+        backrest_pivot.position = Vector3(seat_x, 1.16, rear_z + 0.12)
+        add_child(backrest_pivot)
+        rear_seat_backrest_pivots.append(backrest_pivot)
+        var backrest := BoxMesh.new()
+        backrest.size = Vector3(width * 0.218, 0.48, 0.15)
+        var backrest_node := MeshInstance3D.new()
+        backrest_node.mesh = backrest
+        backrest_node.position = Vector3(0.0, 0.24, 0.08)
+        backrest_node.material_override = _mat_vehicle(seat_mat)
+        backrest_pivot.add_child(backrest_node)
         var headrest_post := CylinderMesh.new()
         headrest_post.top_radius = 0.018
         headrest_post.bottom_radius = 0.018
@@ -1310,12 +1335,16 @@ func _build_rear_cabin(width: float, length: float) -> void:
         for post_side in [-1.0, 1.0]:
             var post_node := MeshInstance3D.new()
             post_node.mesh = headrest_post
-            post_node.position = Vector3(seat_x + post_side * 0.075, 1.70, rear_z + 0.20)
+            post_node.position = Vector3(post_side * 0.075, 0.56, 0.08)
             post_node.material_override = _mat_vehicle(Color(0.48, 0.49, 0.50))
-            add_child(post_node)
+            backrest_pivot.add_child(post_node)
         var headrest := BoxMesh.new()
         headrest.size = Vector3(width * 0.16, 0.20, 0.13)
-        _add_mesh(headrest, Vector3(seat_x, 1.78, rear_z + 0.20), seat_mat.lightened(0.07))
+        var headrest_node := MeshInstance3D.new()
+        headrest_node.mesh = headrest
+        headrest_node.position = Vector3(0.0, 0.65, 0.08)
+        headrest_node.material_override = _mat_vehicle(seat_mat.lightened(0.07))
+        backrest_pivot.add_child(headrest_node)
         # Rear three-point belts and visible buckles.
         var belt := BoxMesh.new()
         belt.size = Vector3(0.035, 0.43, 0.018)
@@ -1715,6 +1744,12 @@ func repair_vehicle() -> void:
         right_panel.scale = Vector3.ONE
     hood_open = false
     trunk_open = false
+    rear_seats_folded = false
+    for seat_pivot in rear_seat_backrest_pivots:
+        if is_instance_valid(seat_pivot):
+            seat_pivot.rotation = Vector3.ZERO
+    if is_instance_valid(trunk_cargo_light):
+        trunk_cargo_light.visible = false
     if is_instance_valid(hood_hinge):
         hood_hinge.rotation = Vector3.ZERO
     if is_instance_valid(trunk_hinge):
@@ -1957,6 +1992,13 @@ func _physics_process(delta: float) -> void:
         _toggle_hood()
     if driver != null and Input.is_key_just_pressed(KEY_J):
         _toggle_trunk()
+    if driver != null and vehicle_style not in ["delivery"] and Input.is_key_just_pressed(KEY_K):
+        _toggle_rear_seats()
+    for seat_index in range(rear_seat_backrest_pivots.size()):
+        var seat_pivot := rear_seat_backrest_pivots[seat_index]
+        if is_instance_valid(seat_pivot):
+            var folded_angle := deg_to_rad(66.0) if rear_seats_folded else 0.0
+            seat_pivot.rotation.x = lerp_angle(seat_pivot.rotation.x, folded_angle, minf(delta * 5.5, 1.0))
     if Input.is_action_just_pressed("vehicle_lights") and driver != null:
         headlights_manual_override = true
         headlights_enabled = not headlights_enabled
