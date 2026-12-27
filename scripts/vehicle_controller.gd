@@ -51,6 +51,8 @@ var previous_planar_velocity := Vector3.ZERO
 var drift_smoke_emitters: Array[GPUParticles3D] = []
 var engine_smoke_emitter: GPUParticles3D
 var wheel_condition: Array[float] = []
+var traction_control_strength := 0.62
+var offroad_drive_bias := 1.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -66,6 +68,7 @@ func _ready() -> void:
 func _configure_style() -> void:
     match vehicle_style:
         "sports":
+            traction_control_strength = 0.82
             style_grip = 15.0
             style_brake_force = 38.0
             suspension_travel = 0.065
@@ -75,6 +78,8 @@ func _configure_style() -> void:
             max_speed = 34.0
             steering_rate = 1.9
         "suv":
+            traction_control_strength = 0.70
+            offroad_drive_bias = 1.12
             style_grip = 10.0
             style_brake_force = 34.0
             suspension_travel = 0.16
@@ -83,6 +88,7 @@ func _configure_style() -> void:
             acceleration = 16.0
             max_speed = 23.0
         "van":
+            traction_control_strength = 0.48
             style_grip = 8.5
             style_brake_force = 30.0
             suspension_travel = 0.13
@@ -92,6 +98,7 @@ func _configure_style() -> void:
             max_speed = 20.0
             steering_rate = 1.25
         "muscle":
+            traction_control_strength = 0.38
             style_grip = 9.5
             style_brake_force = 34.0
             suspension_travel = 0.09
@@ -101,6 +108,7 @@ func _configure_style() -> void:
             max_speed = 30.0
             steering_rate = 1.45
         "compact":
+            traction_control_strength = 0.72
             style_grip = 12.5
             style_brake_force = 31.0
             suspension_travel = 0.085
@@ -110,11 +118,18 @@ func _configure_style() -> void:
             max_speed = 21.0
             steering_rate = 2.0
         "hatchback":
+            traction_control_strength = 0.74
+            style_grip = 12.0
+            style_brake_force = 32.0
+            suspension_travel = 0.09
+            suspension_damping = 10.5
             body_color = Color(0.16, 0.42, 0.58)
             acceleration = 18.0
             max_speed = 23.0
             steering_rate = 1.85
         "pickup":
+            traction_control_strength = 0.52
+            offroad_drive_bias = 1.08
             style_grip = 9.0
             style_brake_force = 32.0
             suspension_travel = 0.17
@@ -124,14 +139,26 @@ func _configure_style() -> void:
             max_speed = 24.0
             steering_rate = 1.35
         "wagon":
+            traction_control_strength = 0.68
+            style_grip = 10.8
+            style_brake_force = 33.0
+            suspension_travel = 0.11
+            suspension_damping = 9.0
             body_color = Color(0.28, 0.34, 0.38)
             acceleration = 18.0
             max_speed = 25.0
         "taxi":
+            traction_control_strength = 0.66
+            style_grip = 11.2
+            style_brake_force = 33.0
+            suspension_travel = 0.10
+            suspension_damping = 9.5
             body_color = Color(0.88, 0.70, 0.12)
             acceleration = 17.0
             max_speed = 23.0
         "offroad":
+            traction_control_strength = 0.30
+            offroad_drive_bias = 1.24
             style_grip = 8.0
             style_brake_force = 31.0
             suspension_travel = 0.19
@@ -141,6 +168,7 @@ func _configure_style() -> void:
             max_speed = 25.0
             steering_rate = 1.3
         "delivery":
+            traction_control_strength = 0.46
             style_grip = 8.0
             style_brake_force = 29.0
             suspension_travel = 0.14
@@ -718,7 +746,10 @@ func _physics_process(delta: float) -> void:
     if absf(throttle) > 0.05:
         # Reduce drive force as the vehicle approaches its class-specific top speed.
         var speed_headroom := clampf(1.0 - absf(forward_speed) / target_limit, 0.12, 1.0)
-        planar_velocity += forward * throttle * engine_force * speed_headroom * delta
+        var current_lateral_speed := absf(planar_velocity.dot(global_transform.basis.x))
+        var wheel_slip := clampf(current_lateral_speed / maxf(absf(forward_speed), 3.0), 0.0, 1.0)
+        var traction_factor := lerpf(1.0, 1.0 - traction_control_strength * 0.42, wheel_slip)
+        planar_velocity += forward * throttle * engine_force * speed_headroom * traction_factor * offroad_drive_bias * delta
     else:
         planar_velocity = planar_velocity.move_toward(Vector3.ZERO, drag * (0.35 + planar_velocity.length()*0.045) * delta)
     if planar_velocity.length() > target_limit:
@@ -750,6 +781,10 @@ func _physics_process(delta: float) -> void:
             tire_total += condition
         average_tire_condition = tire_total / float(wheel_condition.size())
     var grip := (style_grip + speed_ratio_for_grip * 3.2) * lerpf(0.62, 1.0, average_tire_condition / 100.0) * lerpf(1.0, 0.68, _damage_ratio())
+    # High-grip road cars calm small slides; off-road vehicles retain more throttle
+    # authority and are deliberately less intrusive when the rear steps out.
+    if not handbrake:
+        grip *= lerpf(1.0, 1.10, traction_control_strength * speed_ratio_for_grip)
     if handbrake:
         grip *= 0.16
         longitudinal = move_toward(longitudinal,0.0,style_brake_force*0.52*delta)
