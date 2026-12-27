@@ -12,6 +12,7 @@ var body_color := Color(0.10, 0.31, 0.39)
 
 var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
+var mobile_handbrake := false
 var speed_value := 0.0
 var driver_door: Node3D
 var passenger_door: Node3D
@@ -669,6 +670,9 @@ func exit() -> void:
     driver = null
     mobile_input = Vector2.ZERO
 
+func set_mobile_handbrake(active: bool) -> void:
+    mobile_handbrake = active
+
 func _physics_process(delta: float) -> void:
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
     crash_visual_tilt = crash_visual_tilt.lerp(Vector3.ZERO, minf(delta * 5.5, 1.0))
@@ -708,7 +712,7 @@ func _physics_process(delta: float) -> void:
         planar_velocity = planar_velocity.normalized() * target_limit
 
     var braking := Input.is_action_pressed("vehicle_brake")
-    var handbrake := Input.is_action_pressed("vehicle_handbrake")
+    var handbrake := Input.is_action_pressed("vehicle_handbrake") or mobile_handbrake
     if braking:
         var brake_direction := forward * signf(forward_speed)
         var brake_speed := absf(forward_speed)
