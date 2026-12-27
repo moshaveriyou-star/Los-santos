@@ -388,7 +388,15 @@ func _spawn_pedestrians() -> void:
     for i in range(int(device_profile.pedestrian_count)):
         var npc := CharacterBody3D.new()
         npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
-        npc.position = Vector3(randf_range(-120, 120), 0.15, randf_range(-84, 84))
+        var lane := float(randi_range(-6, 6)) * BLOCK_SPACING
+        var side := -3.2 if randf() < 0.5 else 3.2
+        var along_vertical_sidewalk := randf() < 0.5
+        if along_vertical_sidewalk:
+            npc.position = Vector3(lane + side, 0.18, randf_range(-112.0, 112.0))
+            npc.walk_axis = Vector3.FORWARD
+        else:
+            npc.position = Vector3(randf_range(-112.0, 112.0), 0.18, lane + side)
+            npc.walk_axis = Vector3.RIGHT
         add_child(npc)
 
 func _spawn_traffic() -> void:
