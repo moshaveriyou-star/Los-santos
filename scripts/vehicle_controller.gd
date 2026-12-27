@@ -21,6 +21,10 @@ var brake_lamps: Array[MeshInstance3D] = []
 var upgrade_parts: Dictionary = {}
 var window_mesh: MeshInstance3D
 var front_bumper: MeshInstance3D
+var vehicle_health := 100.0
+var collision_cooldown := 0.0
+var wheel_home_y: Array[float] = []
+var suspension_phase := 0.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -86,6 +90,7 @@ func _build_vehicle() -> void:
             wheel.material_override = mat
             wheel_pivot.add_child(wheel)
             wheel_nodes.append(wheel)
+            wheel_home_y.append(wheel_pivot.position.y)
             if z < 0.0:
                 front_wheel_pivots.append(wheel_pivot)
     front_bumper = MeshInstance3D.new()
@@ -230,6 +235,8 @@ func exit() -> void:
     mobile_input = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
+    collision_cooldown = maxf(0.0, collision_cooldown - delta)
+    suspension_phase += delta * (5.0 + speed_value * 0.35)
     if driver == null:
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
         velocity.z = move_toward(velocity.z, 0.0, drag * delta)
@@ -259,7 +266,7 @@ func _physics_process(delta: float) -> void:
 
     var braking := Input.is_action_pressed("vehicle_brake")
     if braking:
-        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 22.0 * delta)
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 28.0 * delta)
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
         var steering_factor := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
@@ -290,9 +297,29 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = minf(velocity.y, 0.0)
     speed_value = planar_velocity.length()
-    for wheel in wheel_nodes:
+    for wheel_index in range(wheel_nodes.size()):
+        var wheel := wheel_nodes[wheel_index]
         wheel.rotate_x(-longitudinal * delta / 0.38)
+        var pivot := wheel.get_parent() as Node3D
+        var compression := sin(suspension_phase + float(wheel_index % 2) * PI) * minf(absf(longitudinal) / max_speed, 1.0) * 0.035
+        pivot.position.y = wheel_home_y[wheel_index] - compression
+    var incoming_velocity := velocity
     move_and_slide()
+    if get_slide_collision_count() > 0 and collision_cooldown <= 0.0:
+        var impact := get_slide_collision(0)
+        var impact_speed := maxf(0.0, -incoming_velocity.dot(impact.get_normal()))
+        if impact_speed > 5.5:
+            vehicle_health = maxf(0.0, vehicle_health - impact_speed * 1.8)
+            var normal := impact.get_normal()
+            var planar_normal := Vector3(normal.x, 0.0, normal.z).normalized()
+            if planar_normal.length() > 0.01:
+                velocity = velocity.slide(planar_normal) * 0.72
+            collision_cooldown = 0.65
+            if vehicle_health <= 0.0:
+                velocity.x *= 0.35
+                velocity.z *= 0.35
+                max_speed = minf(max_speed, 8.0)
+                acceleration = minf(acceleration, 6.0)
     if is_instance_valid(driver):
         driver.global_position = global_position
         driver.global_rotation = Vector3(driver.global_rotation.x, global_rotation.y, driver.global_rotation.z)
