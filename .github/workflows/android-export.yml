@@ -38,6 +38,7 @@ jobs:
           unzip -o godot.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
           echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+          sudo ln -sf "$PWD/godot-bin/Godot_v4.3-stable_linux.x86_64" /usr/local/bin/godot
           curl -L --fail -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           mkdir templates
           unzip -o templates.tpz -d templates
