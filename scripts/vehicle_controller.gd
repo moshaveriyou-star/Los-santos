@@ -99,6 +99,8 @@ var mirror_pivots: Array[Node3D] = []
 var mirrors_folded := false
 var side_window_nodes: Array[MeshInstance3D] = []
 var side_windows_open := false
+var broken_mirrors := {"left": false, "right": false}
+var side_glass_cracked := {"left": false, "right": false}
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -1188,6 +1190,13 @@ func _apply_panel_damage(local_normal: Vector3, impact_speed: float) -> void:
     if absf(local_normal.x) > absf(local_normal.z):
         var door_key := "left" if local_normal.x > 0.0 else "right"
         door_damage[door_key] = minf(1.0, float(door_damage[door_key]) + amount * 1.15)
+        if impact_speed > 12.0:
+            _add_side_window_cracks(door_key)
+        if impact_speed > 17.0:
+            var mirror_index := 0 if door_key == "left" else 1
+            if mirror_index < mirror_pivots.size() and is_instance_valid(mirror_pivots[mirror_index]):
+                mirror_pivots[mirror_index].visible = false
+                broken_mirrors[door_key] = true
     else:
         if local_normal.z > 0.0:
             engine_condition = maxf(0.0, engine_condition - impact_speed * 1.05)
@@ -1223,6 +1232,35 @@ func _add_windshield_cracks() -> void:
         crack.material_override = _mat_vehicle(Color(0.78, 0.88, 0.91, 0.88))
         add_child(crack)
         glass_crack_nodes.append(crack)
+
+
+func _add_side_window_cracks(side_key: String) -> void:
+    if bool(side_glass_cracked[side_key]):
+        return
+    side_glass_cracked[side_key] = true
+    var side_sign := -1.0 if side_key == "left" else 1.0
+    var origin := Vector3(side_sign * 0.428, 1.52, -0.10)
+    var segments := [
+        [Vector2(0.0, 0.0), Vector2(0.0, 0.23)],
+        [Vector2(0.0, 0.0), Vector2(-0.18, 0.08)],
+        [Vector2(0.0, 0.0), Vector2(0.17, -0.13)],
+        [Vector2(-0.18, 0.08), Vector2(-0.26, -0.05)],
+        [Vector2(0.17, -0.13), Vector2(0.28, -0.22)]
+    ]
+    for segment in segments:
+        var a: Vector2 = segment[0]
+        var b: Vector2 = segment[1]
+        var delta := b - a
+        var crack := MeshInstance3D.new()
+        var line := BoxMesh.new()
+        line.size = Vector3(0.012, 0.009, delta.length())
+        crack.mesh = line
+        crack.position = origin + Vector3(0.0, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+        crack.rotation.x = -delta.angle()
+        crack.material_override = _mat_vehicle(Color(0.82, 0.91, 0.94, 0.9))
+        add_child(crack)
+        glass_crack_nodes.append(crack)
+
 
 func _spawn_detached_bumper(source: MeshInstance3D, is_front: bool) -> void:
     if not is_instance_valid(source):
@@ -1269,6 +1307,11 @@ func repair_vehicle() -> void:
             crack.queue_free()
     glass_crack_nodes.clear()
     glass_is_cracked = false
+    side_glass_cracked = {"left": false, "right": false}
+    broken_mirrors = {"left": false, "right": false}
+    for mirror_pivot in mirror_pivots:
+        if is_instance_valid(mirror_pivot):
+            mirror_pivot.visible = true
     panel_damage = {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
     door_damage = {"left": 0.0, "right": 0.0}
     front_bumper_detached = false
