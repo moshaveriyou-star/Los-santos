@@ -1037,8 +1037,6 @@ func _visual(mesh: Mesh, pos: Vector3, color: Color) -> void:
     add_child(instance)
 
 func _box(pos: Vector3, size: Vector3, color: Color) -> void:
-    var body := StaticBody3D.new()
-    body.position = pos
     var mesh := BoxMesh.new()
     mesh.size = size
     var visual := MeshInstance3D.new()
@@ -1047,10 +1045,20 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> void:
     mat.albedo_color = color
     mat.roughness = 0.9
     visual.material_override = mat
-    body.add_child(visual)
-    var shape := CollisionShape3D.new()
-    var box_shape := BoxShape3D.new()
-    box_shape.size = size
-    shape.shape = box_shape
-    body.add_child(shape)
-    add_child(body)
+
+    # Tiny decoration boxes do not need physics bodies. Keeping thousands of
+    # decorative collision shapes was a major mobile CPU/physics bottleneck.
+    var needs_collision := size.x >= CITY_EXTENT * 0.5 or size.z >= CITY_EXTENT * 0.5 or (size.x * size.z > 5.0 and size.y > 1.0)
+    if needs_collision:
+        var body := StaticBody3D.new()
+        body.position = pos
+        body.add_child(visual)
+        var shape := CollisionShape3D.new()
+        var box_shape := BoxShape3D.new()
+        box_shape.size = size
+        shape.shape = box_shape
+        body.add_child(shape)
+        add_child(body)
+    else:
+        visual.position = pos
+        add_child(visual)
