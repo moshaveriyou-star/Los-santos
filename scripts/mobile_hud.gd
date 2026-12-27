@@ -63,6 +63,8 @@ var minimap_target: Node3D
 var speed_label: Label
 var health_bar: ProgressBar
 var health_text: Label
+var stamina_bar: ProgressBar
+var stamina_text: Label
 
 func _ready() -> void:
     layer = 10
@@ -123,6 +125,12 @@ func set_health(value: float) -> void:
         health_bar.value = clampf(value, 0.0, 100.0)
     if is_instance_valid(health_text):
         health_text.text = "HP %d" % int(round(value))
+
+func set_stamina(value: float) -> void:
+    if is_instance_valid(stamina_bar):
+        stamina_bar.value = clampf(value, 0.0, 100.0)
+    if is_instance_valid(stamina_text):
+        stamina_text.text = "STAMINA %d" % int(round(value))
 
 func set_vehicle_speed(speed_mps: float) -> void:
     if is_instance_valid(speed_label):
