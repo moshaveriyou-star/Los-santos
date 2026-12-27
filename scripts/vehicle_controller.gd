@@ -41,6 +41,12 @@ var front_panel: MeshInstance3D
 var rear_panel: MeshInstance3D
 var left_panel: MeshInstance3D
 var right_panel: MeshInstance3D
+var hood_panel: MeshInstance3D
+var headlamp_nodes: Array[MeshInstance3D] = []
+var rear_lamp_nodes: Array[MeshInstance3D] = []
+var door_visuals: Array[MeshInstance3D] = []
+var door_damage := {"left": 0.0, "right": 0.0}
+var hood_home := Vector3.ZERO
 var front_panel_home := Vector3.ZERO
 var rear_panel_home := Vector3.ZERO
 var left_panel_home := Vector3.ZERO
@@ -346,6 +352,11 @@ func _build_vehicle() -> void:
     rear_panel_home = rear_panel.position
     left_panel_home = left_panel.position
     right_panel_home = right_panel.position
+    var hood_mesh := BoxMesh.new()
+    hood_mesh.size = Vector3(width * 0.74, 0.075, length * 0.25)
+    _add_mesh(hood_mesh, Vector3(0.0, 1.31, -length * 0.30), body_color.lightened(0.045))
+    hood_panel = get_child(get_child_count() - 1) as MeshInstance3D
+    hood_home = hood_panel.position
     base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
@@ -355,6 +366,7 @@ func _build_vehicle() -> void:
         var headlamp := BoxMesh.new()
         headlamp.size = Vector3(0.42, 0.16, 0.07)
         _add_mesh(headlamp, Vector3(side * width * 0.34, 0.91, -length * 0.505), Color(0.86,0.91,0.82))
+        headlamp_nodes.append(get_child(get_child_count() - 1) as MeshInstance3D)
         var front_wiper := BoxMesh.new()
         front_wiper.size = Vector3(0.72,0.025,0.045)
         var wiper_angle := -0.10 if side < 0.0 else 0.10
@@ -370,6 +382,7 @@ func _build_vehicle() -> void:
         var rear_lamp := BoxMesh.new()
         rear_lamp.size = Vector3(0.38, 0.18, 0.07)
         _add_mesh(rear_lamp, Vector3(side * width * 0.34, 0.88, length * 0.505), Color(0.72,0.055,0.035))
+        rear_lamp_nodes.append(get_child(get_child_count() - 1) as MeshInstance3D)
         var front_indicator := MeshInstance3D.new()
         var indicator_mesh := BoxMesh.new()
         indicator_mesh.size = Vector3(0.16,0.11,0.075)
@@ -634,6 +647,38 @@ func _refresh_damage_visuals() -> void:
         rear_bumper.position.z = (original_bumper_position.z * -1.0) - damage * 0.12
         rear_bumper.scale = Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.38)
     _refresh_panel_damage()
+    _refresh_component_damage()
+
+func _refresh_component_damage() -> void:
+    var front := float(panel_damage["front"])
+    var rear := float(panel_damage["rear"])
+    if is_instance_valid(hood_panel):
+        hood_panel.position = hood_home + Vector3(0.0, -front * 0.13, front * 0.11)
+        hood_panel.rotation.x = front * 0.12
+        hood_panel.scale.y = 1.0 - front * 0.24
+    for index in range(headlamp_nodes.size()):
+        var lamp := headlamp_nodes[index]
+        if is_instance_valid(lamp):
+            var damage := front
+            lamp.scale = Vector3(1.0 - damage * 0.48, 1.0 - damage * 0.38, 1.0)
+            var mat := lamp.material_override as StandardMaterial3D
+            if mat != null:
+                mat.albedo_color = Color(0.86,0.91,0.82).lerp(Color(0.24,0.12,0.08), damage * 0.82)
+    for lamp in rear_lamp_nodes:
+        if is_instance_valid(lamp):
+            lamp.scale = Vector3(1.0 - rear * 0.38, 1.0 - rear * 0.30, 1.0)
+            var mat := lamp.material_override as StandardMaterial3D
+            if mat != null:
+                mat.albedo_color = Color(0.72,0.055,0.035).lerp(Color(0.16,0.035,0.025), rear * 0.78)
+    for index in range(door_visuals.size()):
+        var door := door_visuals[index]
+        if is_instance_valid(door):
+            var key := "left" if index == 0 else "right"
+            var amount := float(door_damage[key])
+            door.position.x = (-1.0 if index == 0 else 1.0) * (0.38 - amount * 0.10)
+            door.position.y = -amount * 0.07
+            door.rotation.z = amount * (0.12 if index == 0 else -0.12)
+            door.scale.y = 1.0 - amount * 0.18
 
 func _refresh_panel_damage() -> void:
     var front: float = panel_damage["front"]
@@ -665,7 +710,11 @@ func _apply_panel_damage(local_normal: Vector3, impact_speed: float) -> void:
     else:
         var end_key := "front" if local_normal.z > 0.0 else "rear"
         panel_damage[end_key] = minf(1.0, float(panel_damage[end_key]) + amount)
+    if absf(local_normal.x) > absf(local_normal.z):
+        var door_key := "left" if local_normal.x > 0.0 else "right"
+        door_damage[door_key] = minf(1.0, float(door_damage[door_key]) + amount * 1.15)
     _refresh_panel_damage()
+    _refresh_component_damage()
     if impact_speed > 10.0 and not glass_is_cracked:
         _add_windshield_cracks()
 
@@ -738,6 +787,7 @@ func repair_vehicle() -> void:
     glass_crack_nodes.clear()
     glass_is_cracked = false
     panel_damage = {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
+    door_damage = {"left": 0.0, "right": 0.0}
     front_bumper_detached = false
     rear_bumper_detached = false
     if is_instance_valid(front_bumper):
@@ -768,6 +818,18 @@ func repair_vehicle() -> void:
         right_panel.position = right_panel_home
         right_panel.rotation = Vector3.ZERO
         right_panel.scale = Vector3.ONE
+    if is_instance_valid(hood_panel):
+        hood_panel.position = hood_home
+        hood_panel.rotation = Vector3.ZERO
+        hood_panel.scale = Vector3.ONE
+    for node in headlamp_nodes + rear_lamp_nodes:
+        if is_instance_valid(node):
+            node.scale = Vector3.ONE
+    for door in door_visuals:
+        if is_instance_valid(door):
+            door.position = Vector3(-0.38 if door == door_visuals[0] else 0.38, 0.0, 0.02)
+            door.rotation = Vector3.ZERO
+            door.scale = Vector3.ONE
     _refresh_damage_visuals()
 
 func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
@@ -849,6 +911,7 @@ func _create_door_hinge(label: String, side: float, width: float) -> Node3D:
     material.albedo_color = body_color.darkened(0.12)
     visual.material_override = material
     hinge.add_child(visual)
+    door_visuals.append(visual)
     return hinge
 
 func animate_door(open: bool) -> void:
