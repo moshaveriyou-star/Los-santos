@@ -250,8 +250,11 @@ func _physics_process(delta: float) -> void:
         return
     if current_vehicle != null and is_instance_valid(current_vehicle):
         current_vehicle.set_mobile_input(mobile_move)
+        mobile_hud.speed_label.visible = true
+        mobile_hud.set_vehicle_speed(current_vehicle.velocity.length())
         animator.play("drive")
         return
+    mobile_hud.speed_label.visible = false
     if not is_on_floor():
         velocity.y -= gravity * delta
     if Input.is_action_just_pressed("jump") and is_on_floor():
