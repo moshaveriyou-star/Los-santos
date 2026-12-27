@@ -101,6 +101,12 @@ var side_window_nodes: Array[MeshInstance3D] = []
 var side_windows_open := false
 var broken_mirrors := {"left": false, "right": false}
 var side_glass_cracked := {"left": false, "right": false}
+var accelerator_pedal: Node3D
+var brake_pedal: Node3D
+var clutch_pedal: Node3D
+var sun_visor_pivots: Array[Node3D] = []
+var cabin_dome_light: OmniLight3D
+var sun_visors_down := false
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -840,6 +846,66 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     var rear_view_glass := BoxMesh.new()
     rear_view_glass.size = Vector3(0.245, 0.085, 0.009)
     _add_mesh(rear_view_glass, Vector3(0.0, 1.72, -0.981), Color(0.31, 0.39, 0.43))
+    # Overhead console, reading lamps and independently hinged sun visors.
+    var roof_console := BoxMesh.new()
+    roof_console.size = Vector3(0.34, 0.075, 0.20)
+    _add_mesh(roof_console, Vector3(0.0, 1.83, -0.46), Color(0.075, 0.082, 0.09))
+    cabin_dome_light = OmniLight3D.new()
+    cabin_dome_light.position = Vector3(0.0, 1.78, -0.34)
+    cabin_dome_light.light_color = Color(0.78, 0.86, 1.0)
+    cabin_dome_light.light_energy = 0.38
+    cabin_dome_light.omni_range = 2.8
+    cabin_dome_light.shadow_enabled = false
+    add_child(cabin_dome_light)
+    for visor_side in [-1.0, 1.0]:
+        var visor_pivot := Node3D.new()
+        visor_pivot.position = Vector3(visor_side * 0.34, 1.79, -0.91)
+        add_child(visor_pivot)
+        var visor_mesh := BoxMesh.new()
+        visor_mesh.size = Vector3(0.43, 0.045, 0.20)
+        var visor_node := MeshInstance3D.new()
+        visor_node.mesh = visor_mesh
+        visor_node.position = Vector3(0.0, -0.055, 0.105)
+        visor_node.material_override = _mat_vehicle(Color(0.16, 0.17, 0.18))
+        visor_pivot.add_child(visor_node)
+        var visor_clip := BoxMesh.new()
+        visor_clip.size = Vector3(0.06, 0.07, 0.045)
+        var clip_node := MeshInstance3D.new()
+        clip_node.mesh = visor_clip
+        clip_node.position = Vector3(0.0, -0.015, 0.0)
+        clip_node.material_override = _mat_vehicle(Color(0.42, 0.43, 0.44))
+        visor_pivot.add_child(clip_node)
+        sun_visor_pivots.append(visor_pivot)
+    # Footwell and articulated accelerator, brake and clutch pedals.
+    var footwell := BoxMesh.new()
+    footwell.size = Vector3(width * 0.66, 0.035, 0.36)
+    _add_mesh(footwell, Vector3(0.0, 1.015, -0.77), Color(0.035, 0.039, 0.043))
+    accelerator_pedal = _create_cabin_pedal(Vector3(-width * 0.23 + 0.13, 1.08, -0.72), Vector3(0.075, 0.16, 0.035))
+    brake_pedal = _create_cabin_pedal(Vector3(-width * 0.23 - 0.01, 1.08, -0.72), Vector3(0.11, 0.15, 0.035))
+    if vehicle_style not in ["sports", "compact", "hatchback"]:
+        clutch_pedal = _create_cabin_pedal(Vector3(-width * 0.23 - 0.15, 1.08, -0.72), Vector3(0.075, 0.14, 0.035))
+    # Small door lock pins and speaker grilles complete the front door cards.
+    for side in [-1.0, 1.0]:
+        var lock_pin := CylinderMesh.new()
+        lock_pin.top_radius = 0.012
+        lock_pin.bottom_radius = 0.012
+        lock_pin.height = 0.10
+        var pin_node := MeshInstance3D.new()
+        pin_node.mesh = lock_pin
+        pin_node.position = Vector3(side * width * 0.36, 1.35, 0.47)
+        pin_node.material_override = _mat_vehicle(Color(0.52, 0.54, 0.56))
+        add_child(pin_node)
+        var speaker := CylinderMesh.new()
+        speaker.top_radius = 0.095
+        speaker.bottom_radius = 0.095
+        speaker.height = 0.018
+        var speaker_node := MeshInstance3D.new()
+        speaker_node.mesh = speaker
+        speaker_node.position = Vector3(side * width * 0.375, 1.045, 0.48)
+        speaker_node.rotation.z = PI * 0.5
+        speaker_node.material_override = _mat_vehicle(Color(0.035, 0.04, 0.045))
+        add_child(speaker_node)
+
     var center_stack := BoxMesh.new()
     center_stack.size = Vector3(0.30,0.32,0.22)
     _add_mesh(center_stack, Vector3(0,1.20,-0.62), Color(0.10,0.12,0.14))
@@ -1385,6 +1451,34 @@ func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
     add_child(scuff)
     damage_scars.append(scuff)
 
+func _create_cabin_pedal(pedal_position: Vector3, pedal_size: Vector3) -> Node3D:
+    var pivot := Node3D.new()
+    pivot.position = pedal_position
+    add_child(pivot)
+    var stem := BoxMesh.new()
+    stem.size = Vector3(0.035, 0.12, 0.035)
+    var stem_node := MeshInstance3D.new()
+    stem_node.mesh = stem
+    stem_node.position = Vector3(0.0, -0.045, 0.0)
+    stem_node.material_override = _mat_vehicle(Color(0.18, 0.19, 0.20))
+    pivot.add_child(stem_node)
+    var pad := BoxMesh.new()
+    pad.size = pedal_size
+    var pad_node := MeshInstance3D.new()
+    pad_node.mesh = pad
+    pad_node.position = Vector3(0.0, -0.105, -0.025)
+    pad_node.material_override = _mat_vehicle(Color(0.08, 0.09, 0.10))
+    pivot.add_child(pad_node)
+    for groove in range(3):
+        var grip := BoxMesh.new()
+        grip.size = Vector3(pedal_size.x * 0.72, 0.012, 0.012)
+        var grip_node := MeshInstance3D.new()
+        grip_node.mesh = grip
+        grip_node.position = Vector3(0.0, -0.105 + (float(groove) - 1.0) * 0.035, -0.046)
+        grip_node.material_override = _mat_vehicle(Color(0.38, 0.40, 0.42))
+        pivot.add_child(grip_node)
+    return pivot
+
 func _build_seat_belt_and_rails(width: float, seat_x: float, row_z: float, side: float, seat_mat: Color) -> void:
     # Adjustable seat runners and a small release lever under each seat.
     var rail_mat := Color(0.24, 0.26, 0.28)
@@ -1550,6 +1644,13 @@ func _physics_process(delta: float) -> void:
             var phase := wiper_clock + float(index) * 0.24
             var sweep := sin(phase) * deg_to_rad(30.0) if wipers_enabled and driver != null else 0.0
             pivot.rotation.z = lerpf(pivot.rotation.z, sweep, minf(delta * 12.0, 1.0))
+    if driver != null and Input.is_key_just_pressed(KEY_U):
+        sun_visors_down = not sun_visors_down
+        for visor_pivot in sun_visor_pivots:
+            if is_instance_valid(visor_pivot):
+                var visor_target := deg_to_rad(-68.0) if sun_visors_down else 0.0
+                var visor_tween := create_tween()
+                visor_tween.tween_property(visor_pivot, "rotation:x", visor_target, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     if driver != null and Input.is_key_just_pressed(KEY_H):
         _toggle_hood()
     if driver != null and Input.is_key_just_pressed(KEY_J):
@@ -1691,6 +1792,14 @@ func _physics_process(delta: float) -> void:
     previous_planar_velocity = planar_velocity
     if is_instance_valid(steering_wheel_node):
         steering_wheel_node.rotation.z = lerpf(steering_wheel_node.rotation.z, -steer_input * 0.52, minf(delta * 7.0, 1.0))
+    if is_instance_valid(accelerator_pedal):
+        accelerator_pedal.rotation.x = lerpf(accelerator_pedal.rotation.x, -0.20 if throttle > 0.08 else 0.0, minf(delta * 10.0, 1.0))
+    if is_instance_valid(brake_pedal):
+        brake_pedal.rotation.x = lerpf(brake_pedal.rotation.x, -0.24 if braking else 0.0, minf(delta * 12.0, 1.0))
+    if is_instance_valid(clutch_pedal):
+        clutch_pedal.rotation.x = lerpf(clutch_pedal.rotation.x, -0.12 if throttle < -0.08 else 0.0, minf(delta * 8.0, 1.0))
+    if is_instance_valid(cabin_dome_light):
+        cabin_dome_light.visible = headlights_enabled and driver != null
     for wheel_index in range(wheel_nodes.size()):
         var wheel := wheel_nodes[wheel_index]
         wheel.rotate_x(-longitudinal * delta / 0.38)
