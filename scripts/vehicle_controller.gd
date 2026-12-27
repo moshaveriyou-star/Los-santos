@@ -1270,6 +1270,7 @@ func _build_vehicle_interior(width: float, length: float) -> void:
         _:
             pass
     _build_rear_cabin(width, length)
+    _build_cargo_compartment(width, length)
 
 func _build_rear_cabin(width: float, length: float) -> void:
     # Rear passenger space: a full bench for passenger models, or a practical
@@ -1385,6 +1386,61 @@ func _build_rear_cabin(width: float, length: float) -> void:
         var cargo_cover := BoxMesh.new()
         cargo_cover.size = Vector3(width * 0.66, 0.045, 0.40)
         _add_mesh(cargo_cover, Vector3(0.0, 1.43, 1.18), Color(0.065, 0.07, 0.075))
+
+func _build_cargo_compartment(width: float, length: float) -> void:
+    if vehicle_style == "delivery":
+        var cargo_floor := BoxMesh.new()
+        cargo_floor.size = Vector3(width * 0.72, 0.055, length * 0.27)
+        _add_mesh(cargo_floor, Vector3(0.0, 0.99, length * 0.31), Color(0.16, 0.17, 0.17))
+        for side in [-1.0, 1.0]:
+            var cargo_rib := BoxMesh.new()
+            cargo_rib.size = Vector3(0.045, 0.06, length * 0.24)
+            _add_mesh(cargo_rib, Vector3(side * width * 0.34, 1.04, length * 0.31), Color(0.42, 0.43, 0.43))
+        return
+
+    if vehicle_style not in ["sedan", "sports", "suv", "van", "muscle", "pickup", "wagon", "taxi", "offroad", "hatchback", "compact"]:
+        return
+    var cargo_z := length * 0.39
+    var cargo_floor := BoxMesh.new()
+    cargo_floor.size = Vector3(width * 0.68, 0.045, 0.70 if vehicle_style not in ["van", "wagon"] else 0.88)
+    _add_mesh(cargo_floor, Vector3(0.0, 1.015, cargo_z), Color(0.075, 0.08, 0.085))
+    var cargo_well := BoxMesh.new()
+    cargo_well.size = Vector3(width * 0.38, 0.055, 0.32)
+    _add_mesh(cargo_well, Vector3(0.0, 0.975, cargo_z + 0.12), Color(0.045, 0.05, 0.055))
+    for side in [-1.0, 1.0]:
+        var side_liner := BoxMesh.new()
+        side_liner.size = Vector3(0.055, 0.25, 0.72)
+        _add_mesh(side_liner, Vector3(side * width * 0.34, 1.15, cargo_z), Color(0.105, 0.11, 0.12))
+        var tie_down := TorusMesh.new()
+        tie_down.inner_radius = 0.025
+        tie_down.outer_radius = 0.042
+        var tie_node := MeshInstance3D.new()
+        tie_node.mesh = tie_down
+        tie_node.position = Vector3(side * width * 0.27, 1.055, cargo_z + 0.22)
+        tie_node.material_override = _mat_vehicle(Color(0.52, 0.54, 0.56))
+        add_child(tie_node)
+    # A compact spare wheel and tool tray are visible in the boot well.
+    if vehicle_style in ["sedan", "sports", "muscle", "taxi"]:
+        var spare := CylinderMesh.new()
+        spare.top_radius = 0.22
+        spare.bottom_radius = 0.22
+        spare.height = 0.11
+        var spare_node := MeshInstance3D.new()
+        spare_node.mesh = spare
+        spare_node.position = Vector3(0.0, 1.10, cargo_z + 0.12)
+        spare_node.rotation.x = PI * 0.5
+        spare_node.material_override = _mat_vehicle(Color(0.045, 0.048, 0.052))
+        add_child(spare_node)
+        var tool_tray := BoxMesh.new()
+        tool_tray.size = Vector3(0.24, 0.035, 0.13)
+        _add_mesh(tool_tray, Vector3(0.0, 1.055, cargo_z - 0.22), Color(0.18, 0.19, 0.20))
+    # Small boot lamp and latch trim make the compartment read as a finished space.
+    var boot_lamp := BoxMesh.new()
+    boot_lamp.size = Vector3(0.13, 0.055, 0.025)
+    _add_mesh(boot_lamp, Vector3(0.0, 1.28, cargo_z - 0.28), Color(0.82, 0.72, 0.48))
+    var latch := BoxMesh.new()
+    latch.size = Vector3(0.18, 0.035, 0.025)
+    _add_mesh(latch, Vector3(0.0, 1.045, cargo_z - 0.20), Color(0.48, 0.49, 0.50))
 
 func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
     var mesh := BoxMesh.new()
