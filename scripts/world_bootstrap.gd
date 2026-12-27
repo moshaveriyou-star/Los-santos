@@ -131,15 +131,20 @@ func _ready() -> void:
 func _process(delta: float) -> void:
     day_cycle = fposmod(day_cycle + delta / 900.0, 1.0)
     var daylight := maxf(0.06, sin(day_cycle * TAU))
+    var rain_strength := 0.0
+    var weather_nodes := get_tree().get_nodes_in_group("weather_controller")
+    if not weather_nodes.is_empty() and is_instance_valid(weather_nodes[0]):
+        rain_strength = clampf(float(weather_nodes[0].get("rain_strength")), 0.0, 1.0)
+    var overcast_factor := 1.0 - rain_strength * 0.28
     if is_instance_valid(sun_light):
         sun_light.rotation_degrees = Vector3(-90.0 + daylight * 58.0, -30.0, 0.0)
-        sun_light.light_energy = 0.08 + daylight * 1.25
-        sun_light.light_color = Color(1.0, 0.72, 0.48).lerp(Color.WHITE, clampf(daylight * 1.8, 0.0, 1.0))
+        sun_light.light_energy = (0.08 + daylight * 1.25) * overcast_factor
+        sun_light.light_color = Color(1.0, 0.72, 0.48).lerp(Color.WHITE, clampf(daylight * 1.8, 0.0, 1.0)).lerp(Color(0.62, 0.69, 0.78), rain_strength * 0.65)
     if world_environment != null:
-        world_environment.ambient_light_energy = 0.22 + daylight * 0.62
-        world_environment.ambient_light_color = Color(0.20, 0.24, 0.38).lerp(Color(0.72, 0.78, 0.88), daylight)
+        world_environment.ambient_light_energy = (0.22 + daylight * 0.62) * (1.0 - rain_strength * 0.18)
+        world_environment.ambient_light_color = Color(0.20, 0.24, 0.38).lerp(Color(0.72, 0.78, 0.88), daylight).lerp(Color(0.43, 0.49, 0.57), rain_strength * 0.55)
     for street_light in street_lights:
-        street_light.light_energy = 0.0 if daylight > 0.34 else 0.85
+        street_light.light_energy = 0.85 if daylight <= 0.34 or rain_strength > 0.28 else 0.0
 
 func _make_hospital() -> void:
     var center := Vector3(140.0, 0.0, 0.0)
