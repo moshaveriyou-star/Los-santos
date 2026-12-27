@@ -515,6 +515,17 @@ func _spawn_traffic() -> void:
         signal_controller.position = Vector3(0.0, 0.0, road_z)
         add_child(signal_controller)
 
+        # Signalized crossing pedestrians wait for the all-red walk phase.
+        for crossing_side in [-1.0, 1.0]:
+            var crossing_npc := CharacterBody3D.new()
+            crossing_npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
+            crossing_npc.position = Vector3(0.0, 0.18, road_z + crossing_side * 3.2)
+            crossing_npc.walk_axis = Vector3(0.0, 0.0, -1.0)
+            add_child(crossing_npc)
+            crossing_npc.crossing_signal = signal_controller
+            crossing_npc.crossing_target = Vector3(0.0, 0.18, road_z - crossing_side * 3.2)
+            crossing_npc.crossing_mode = true
+
         for car_index in range(int(device_profile.traffic_per_route)):
             var car := CharacterBody3D.new()
             car.set_script(preload("res://scripts/traffic_ai.gd"))
