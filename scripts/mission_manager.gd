@@ -47,6 +47,9 @@ func _process(delta: float) -> void:
         if distance < 8.0 and player.current_vehicle != null and is_instance_valid(player.current_vehicle):
             var reward := int(DESTINATIONS[mission_index]["reward"])
             cash += reward
+            for economy in get_tree().get_nodes_in_group("business_manager"):
+                if economy.has_method("add_cash"):
+                    economy.add_cash(reward)
             stage = 2
             _show_toast("ماموریت انجام شد! +$%d" % reward)
             _save_progress()
