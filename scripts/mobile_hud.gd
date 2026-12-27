@@ -58,10 +58,62 @@ class VirtualJoystick extends Control:
 
 var joystick: VirtualJoystick
 var status_label: Label
+var minimap_camera: Camera3D
+var minimap_target: Node3D
 
 func _ready() -> void:
     layer = 10
     _build_hud()
+
+func setup_minimap(world: World3D, target: Node3D) -> void:
+    minimap_target = target
+    var frame := PanelContainer.new()
+    frame.anchor_left = 1.0
+    frame.anchor_right = 1.0
+    frame.anchor_top = 0.02
+    frame.offset_left = -174
+    frame.offset_right = -14
+    frame.offset_top = 68
+    frame.offset_bottom = 228
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025, 0.045, 0.06, 0.82)
+    style.border_color = Color(0.72, 0.84, 0.91, 0.9)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(12)
+    frame.add_theme_stylebox_override("panel", style)
+    add_child(frame)
+    var viewport_container := SubViewportContainer.new()
+    viewport_container.stretch = true
+    viewport_container.custom_minimum_size = Vector2(156, 156)
+    frame.add_child(viewport_container)
+    var map_view := SubViewport.new()
+    map_view.size = Vector2i(156, 156)
+    map_view.world_3d = world
+    map_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    viewport_container.add_child(map_view)
+    minimap_camera = Camera3D.new()
+    minimap_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    minimap_camera.size = 82.0
+    minimap_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+    minimap_camera.current = true
+    map_view.add_child(minimap_camera)
+    var player_marker := Label.new()
+    player_marker.text = "▲"
+    player_marker.anchor_left = 0.5
+    player_marker.anchor_right = 0.5
+    player_marker.anchor_top = 0.5
+    player_marker.anchor_bottom = 0.5
+    player_marker.offset_left = -9
+    player_marker.offset_right = 9
+    player_marker.offset_top = -12
+    player_marker.offset_bottom = 12
+    player_marker.add_theme_font_size_override("font_size", 20)
+    player_marker.add_theme_color_override("font_color", Color(1.0, 0.83, 0.22))
+    frame.add_child(player_marker)
+
+func _process(_delta: float) -> void:
+    if is_instance_valid(minimap_camera) and is_instance_valid(minimap_target):
+        minimap_camera.global_position = minimap_target.global_position + Vector3(0, 70, 0)
 
 func _build_hud() -> void:
     joystick = VirtualJoystick.new()
