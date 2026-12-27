@@ -523,6 +523,23 @@ func _spawn_traffic() -> void:
             car.signal_controller = signal_controller
             car.set_route(route)
 
+    # Dedicated city-line buses follow a shared loop and serve two marked shelters.
+    var bus_route := PackedVector3Array([
+        Vector3(-120.0, 0.1, 4.5),
+        Vector3(120.0, 0.1, 4.5),
+        Vector3(120.0, 0.1, -4.5),
+        Vector3(-120.0, 0.1, -4.5)
+    ])
+    var bus_stops: Array[Vector3] = [Vector3(-54.0, 0.1, 4.5), Vector3(54.0, 0.1, -4.5)]
+    for bus_index in range(2):
+        var city_bus := CharacterBody3D.new()
+        city_bus.set_script(preload("res://scripts/traffic_ai.gd"))
+        city_bus.vehicle_style_override = "bus"
+        city_bus.position = Vector3(-120.0 + float(bus_index) * 112.0, 0.1, 4.5)
+        add_child(city_bus)
+        city_bus.set_route(bus_route)
+        city_bus.set_bus_stops(bus_stops)
+
 func _spawn_police(player: Node3D, wanted: Node) -> void:
     for i in range(int(device_profile.police_count)):
         var unit := CharacterBody3D.new()
