@@ -56,12 +56,19 @@ func _process(delta: float) -> void:
             _save_progress()
             _refresh_hud()
     elif stage == 2:
-        # Close the optional contract after its completion toast disappears.
+        # Continue the delivery campaign after each completed contract.
         if toast_label.text == "":
-            mission_index = (mission_index + 1) % DESTINATIONS.size()
-            stage = 0
-            active = false
             marker.visible = false
+            stage = 0
+            if mission_index < DESTINATIONS.size() - 1:
+                mission_index += 1
+                active = true
+                _show_toast("قرارداد بعدی آماده است؛ وسیله نقلیه را انتخاب کن.")
+            else:
+                mission_index = 0
+                active = false
+                _show_toast("فصل اول قراردادها کامل شد! پاداش‌ها ذخیره شدند.")
+            _save_progress()
             _refresh_hud()
 
 func _build_marker() -> void:
