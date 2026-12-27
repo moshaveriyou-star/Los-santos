@@ -28,6 +28,13 @@ func _ready() -> void:
     _spawn_pedestrians()
     _spawn_traffic()
     _spawn_police(player, wanted)
+
+    var streaming := Node.new()
+    streaming.name = "WorldStreaming"
+    streaming.set_script(preload("res://scripts/world_streaming.gd"))
+    streaming.player = player
+    add_child(streaming)
+
     var settings := CanvasLayer.new()
     settings.set_script(preload("res://scripts/settings_menu.gd"))
     add_child(settings)
