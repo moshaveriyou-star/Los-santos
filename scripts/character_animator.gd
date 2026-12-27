@@ -129,7 +129,7 @@ func _make_clip(clip: String) -> Animation:
     var a := Animation.new()
     var duration := 1.0
     a.length = duration
-    a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "drive"] else Animation.LOOP_NONE
+    a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"] else Animation.LOOP_NONE
     var paths := {
         "LeftArm": NodePath("Rig/LeftArm:rotation"),
         "RightArm": NodePath("Rig/RightArm:rotation"),
@@ -162,11 +162,19 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.35, pose)
             a.track_insert_key(idx, 1.0, pose * 0.35)
         elif clip.begins_with("workout_"):
-            var pose := Vector3(-1.25, 0, 0) if "Arm" in String(key) else Vector3(0.35, 0, 0)
-            if clip == "workout_legs" and "Leg" in String(key): pose = Vector3(0.65, 0, 0)
-            if clip == "workout_cardio": pose = Vector3(-0.35, 0, 0) if "Arm" in String(key) else Vector3(0.45, 0, 0)
+            var pose := Vector3(-1.15, 0, 0) if "Arm" in String(key) else Vector3(0.25, 0, 0)
+            if clip == "workout_chest" and "Arm" in String(key):
+                pose = Vector3(-1.45, 0, 0)
+            elif clip == "workout_arms" and "Arm" in String(key):
+                pose = Vector3(-1.25, 0, 0)
+            elif clip == "workout_legs" and "Leg" in String(key):
+                pose = Vector3(0.72, 0, 0)
+            elif clip == "workout_cardio":
+                pose = Vector3(-0.48, 0, 0) if "Arm" in String(key) else Vector3(0.52, 0, 0)
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
-            a.track_insert_key(idx, 0.5, pose)
+            a.track_insert_key(idx, 0.25, pose)
+            a.track_insert_key(idx, 0.5, Vector3.ZERO)
+            a.track_insert_key(idx, 0.75, pose)
             a.track_insert_key(idx, 1.0, Vector3.ZERO)
         elif clip == "enter_vehicle" or clip.begins_with("enter_"):
             var pose := Vector3(-0.9, 0, 0) if "Arm" in String(key) else Vector3(0.75, 0, 0)
