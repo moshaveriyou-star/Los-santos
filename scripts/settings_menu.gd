@@ -7,6 +7,7 @@ var config := ConfigFile.new()
 var graphics := {
     "reflections": 1,
     "long_shadows": true,
+    "night_shadows": true,
     "shadow_quality": 1,
     "texture_quality": 1,
     "water_quality": 2,
@@ -58,6 +59,7 @@ func _build() -> void:
 
     _add_option(list, "بازتاب‌ها (Reflection)", ["خاموش", "متوسط", "زیاد"], "reflections", 1)
     _add_check(list, "سایه‌های بلند (Long Shadow)", "long_shadows")
+    _add_check(list, "سایه‌های شب (Night Shadows)", "night_shadows")
     _add_option(list, "کیفیت سایه", ["خاموش", "متوسط", "بالا", "خیلی بالا"], "shadow_quality", 1)
     _add_option(list, "کیفیت فیلتر بافت‌ها", ["پایین", "متوسط", "بالا"], "texture_quality", 1)
     _add_option(list, "کیفیت آب", ["پایین", "متوسط", "بالا"], "water_quality", 2)
@@ -123,6 +125,11 @@ func _apply_all() -> void:
             light.directional_shadow_max_distance = max_distance
             light.shadow_blur = 0.5 if quality == 1 else (1.2 if quality == 2 else 1.8)
             light.shadow_bias = 0.035 if quality <= 2 else 0.025
+
+    var night_shadows := bool(graphics["night_shadows"]) and shadows
+    for light in get_tree().get_nodes_in_group("street_shadow_lights"):
+        if light is OmniLight3D or light is SpotLight3D:
+            light.shadow_enabled = night_shadows
 
     var viewport := get_viewport()
     viewport.scaling_3d_scale = float(graphics["resolution_scale"])
