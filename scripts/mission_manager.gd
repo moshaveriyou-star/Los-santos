@@ -10,6 +10,7 @@ const DESTINATIONS := [
 var player: CharacterBody3D
 var mission_index := 0
 var stage := 0
+var active := false
 var cash := 0
 var marker: Node3D
 var objective_label: Label
@@ -22,6 +23,7 @@ func _ready() -> void:
     _load_progress()
     _build_marker()
     _build_hud()
+    marker.visible = false
     _refresh_hud()
 
 func _process(delta: float) -> void:
@@ -31,6 +33,8 @@ func _process(delta: float) -> void:
         toast_time = maxf(0.0, toast_time - delta)
         if toast_time == 0.0:
             toast_label.text = ""
+    if not active:
+        return
     if stage == 0:
         if player.current_vehicle != null and is_instance_valid(player.current_vehicle):
             stage = 1
@@ -52,6 +56,8 @@ func _process(delta: float) -> void:
         if toast_label.text == "" and toast_time <= 0.01:
             mission_index = (mission_index + 1) % DESTINATIONS.size()
             stage = 0
+            active = false
+            marker.visible = false
             _refresh_hud()
 
 func _build_marker() -> void:
@@ -119,8 +125,10 @@ func _refresh_hud() -> void:
     if not is_instance_valid(objective_label):
         return
     var destination: Dictionary = DESTINATIONS[mission_index]
-    if stage == 0:
-        objective_label.text = "ماموریت: سوار ماشین شو"
+    if not active:
+        objective_label.text = "گشت آزاد • برای قرارداد اختیاری دکمه فعالیت را بزن"
+    elif stage == 0:
+        objective_label.text = "قرارداد: سوار وسیله نقلیه شو"
     elif stage == 1:
         objective_label.text = "مقصد: %s  •  به نشانگر برو" % destination["name"]
     else:
