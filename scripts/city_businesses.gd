@@ -183,8 +183,8 @@ func _begin_robbery(seconds: float, reward: int, attention: int, business: Node3
         return
     robbery_timer = seconds
     robbery_business = business
-    set_meta("robbery_reward", reward)
-    set_meta("robbery_attention", attention)
+    business.set_meta("robbery_reward", reward)
+    business.set_meta("robbery_attention", attention)
 
 func _say(message: String) -> void:
     if is_instance_valid(notice):
