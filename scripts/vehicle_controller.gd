@@ -2126,6 +2126,9 @@ func _physics_process(delta: float) -> void:
             tire_total += condition
         average_tire_condition = tire_total / float(wheel_condition.size())
     var grip := (style_grip + speed_ratio_for_grip * 3.2) * lerpf(0.62, 1.0, average_tire_condition / 100.0) * lerpf(1.0, 0.68, _damage_ratio())
+    for weather in get_tree().get_nodes_in_group("weather_controller"):
+        if is_instance_valid(weather) and bool(weather.get("raining")):
+            grip *= 0.76
     # High-grip road cars calm small slides; off-road vehicles retain more throttle
     # authority and are deliberately less intrusive when the rear steps out.
     if not handbrake:
