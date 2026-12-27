@@ -11,7 +11,13 @@ const BUSINESS_DATA := [
     {"name":"24/7 MARKET","kind":"market","pos":Vector3(16,0,-70),"color":Color(0.28,0.78,0.38)},
     {"name":"AMMUNATION OUTLET","kind":"armory","pos":Vector3(-16,0,70),"color":Color(0.75,0.28,0.22)},
     {"name":"CITY BANK","kind":"bank","pos":Vector3(70,0,16),"color":Color(0.22,0.48,0.82)},
-    {"name":"PACIFIC BANK","kind":"bank","pos":Vector3(-70,0,-16),"color":Color(0.22,0.48,0.82)}
+    {"name":"PACIFIC BANK","kind":"bank","pos":Vector3(-70,0,-16),"color":Color(0.22,0.48,0.82)},
+    {"name":"Los Santos Customs","kind":"customs","pos":Vector3(-110,0,70),"color":Color(0.95,0.42,0.08)},
+    {"name":"Los Santos Customs","kind":"customs","pos":Vector3(110,0,-70),"color":Color(0.95,0.42,0.08)},
+    {"name":"THREADS WEST","kind":"clothes","pos":Vector3(110,0,70),"color":Color(0.85,0.25,0.55)},
+    {"name":"FRESH MARKET NORTH","kind":"market","pos":Vector3(-110,0,-70),"color":Color(0.28,0.78,0.38)},
+    {"name":"CITY BANK EAST","kind":"bank","pos":Vector3(70,0,110),"color":Color(0.22,0.48,0.82)},
+    {"name":"CUT & STYLE WEST","kind":"barber","pos":Vector3(-70,0,-110),"color":Color(0.25,0.72,0.85)}
 ]
 
 var cash := 2500
