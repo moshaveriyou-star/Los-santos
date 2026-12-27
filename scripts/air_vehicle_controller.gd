@@ -328,7 +328,7 @@ func _build_aircraft_interior() -> void:
     var seat_z := [-0.55,0.45] if vehicle_kind == "helicopter" else ([-2.2,-1.2,-0.2,0.8,1.8,2.7] if vehicle_kind == "jet" else [-0.55,0.65])
     for index in range(seat_count):
         var side := -0.36 if index % 2 == 0 else 0.36
-        var z := seat_z[index]
+        var z: float = float(seat_z[index])
         var base := MeshInstance3D.new()
         base.mesh = _box_mesh(0.58,0.16,0.62)
         base.position = Vector3(side,0.82,z)
