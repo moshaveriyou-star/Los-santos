@@ -171,17 +171,18 @@ func _build_hud() -> void:
     var handbrake := _make_button("ترمز دستی", Vector2(1, 1), Vector2(-325, -190), Vector2(-230, -135))
     handbrake.button_down.connect(func(): handbrake_changed.emit(true))
     handbrake.button_up.connect(func(): handbrake_changed.emit(false))
-    var trunk := _make_button("صندوق", Vector2(1, 0), Vector2(-430, 18), Vector2(-335, 72))
+    # Compact 2-column cabin panel: stays inside narrow phone screens.
+    var trunk := _make_vehicle_button("صندوق", Vector2(-174, 236), Vector2(-92, 282))
     trunk.pressed.connect(func(): trunk_pressed.emit())
-    var rear_seats := _make_button("صندلی عقب", Vector2(1, 0), Vector2(-430, 80), Vector2(-335, 134))
+    var rear_seats := _make_vehicle_button("صندلی عقب", Vector2(-88, 236), Vector2(-6, 282))
     rear_seats.pressed.connect(func(): rear_seats_pressed.emit())
-    var lights := _make_button("چراغ", Vector2(1, 0), Vector2(-340, 238), Vector2(-260, 286))
+    var lights := _make_vehicle_button("چراغ", Vector2(-174, 286), Vector2(-92, 332))
     lights.pressed.connect(func(): headlights_pressed.emit())
-    var windows := _make_button("شیشه‌ها", Vector2(1, 0), Vector2(-255, 238), Vector2(-175, 286))
+    var windows := _make_vehicle_button("شیشه‌ها", Vector2(-88, 286), Vector2(-6, 332))
     windows.pressed.connect(func(): windows_pressed.emit())
-    var hood := _make_button("کاپوت", Vector2(1, 0), Vector2(-170, 238), Vector2(-90, 286))
+    var hood := _make_vehicle_button("کاپوت", Vector2(-174, 336), Vector2(-92, 382))
     hood.pressed.connect(func(): hood_pressed.emit())
-    var mirrors := _make_button("آینه‌ها", Vector2(1, 0), Vector2(-85, 238), Vector2(-5, 286))
+    var mirrors := _make_vehicle_button("آینه‌ها", Vector2(-88, 336), Vector2(-6, 382))
     mirrors.pressed.connect(func(): mirrors_pressed.emit())
     vehicle_action_buttons = [trunk, rear_seats, lights, windows, hood, mirrors]
     set_vehicle_mode(false)
@@ -231,6 +232,14 @@ func _build_hud() -> void:
     status_label.offset_left = 8
     status_label.offset_top = 8
     add_child(status_label)
+
+func _make_vehicle_button(caption: String, top_left: Vector2, bottom_right: Vector2) -> Button:
+    var button := _make_button(caption, Vector2(1, 0), top_left, bottom_right)
+    button.add_theme_font_size_override("font_size", 12)
+    button.custom_minimum_size = Vector2(0, 44)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.tooltip_text = caption
+    return button
 
 func set_vehicle_mode(active: bool) -> void:
     for action_button in vehicle_action_buttons:
