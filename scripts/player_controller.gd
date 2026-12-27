@@ -71,6 +71,7 @@ func _build_character() -> void:
 func _setup_mobile_hud() -> void:
     mobile_hud = preload("res://scripts/mobile_hud.gd").new()
     get_tree().root.add_child(mobile_hud)
+    mobile_hud.setup_minimap(get_world_3d(), self)
     mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
     mobile_hud.jump_pressed.connect(_jump)
     mobile_hud.run_changed.connect(func(active: bool):\n        mobile_running = active\n        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):\n            current_vehicle.set_vertical_input(1.0 if active else 0.0))
