@@ -108,6 +108,51 @@ func _build_rig() -> void:
     nose.position = Vector3(0,0.59,-0.18)
     nose.material_override = _mat(Color(0.43,0.27,0.19))
     torso.add_child(nose)
+    for brow_x in [-0.072,0.072]:
+        var brow := MeshInstance3D.new()
+        var brow_mesh := BoxMesh.new()
+        brow_mesh.size = Vector3(0.075,0.018,0.025)
+        brow.mesh = brow_mesh
+        brow.position = Vector3(brow_x,0.715,-0.17)
+        brow.material_override = _mat(Color(0.055,0.045,0.04))
+        torso.add_child(brow)
+    var mouth := MeshInstance3D.new()
+    var mouth_mesh := BoxMesh.new()
+    mouth_mesh.size = Vector3(0.075,0.014,0.018)
+    mouth.mesh = mouth_mesh
+    mouth.position = Vector3(0,0.525,-0.177)
+    mouth.material_override = _mat(Color(0.20,0.075,0.065))
+    torso.add_child(mouth)
+    # Layered clothing details: collar, belt line and front pockets.
+    var collar := MeshInstance3D.new()
+    var collar_mesh := BoxMesh.new()
+    collar_mesh.size = Vector3(0.24,0.07,0.24)
+    collar.mesh = collar_mesh
+    collar.position = Vector3(0,0.365,-0.025)
+    collar.material_override = _mat(Color(0.16,0.20,0.22))
+    torso.add_child(collar)
+    var belt := MeshInstance3D.new()
+    var belt_mesh := BoxMesh.new()
+    belt_mesh.size = Vector3(0.49,0.075,0.32)
+    belt.mesh = belt_mesh
+    belt.position = Vector3(0,-0.365,0)
+    belt.material_override = _mat(Color(0.055,0.045,0.035))
+    torso.add_child(belt)
+    var buckle := MeshInstance3D.new()
+    var buckle_mesh := BoxMesh.new()
+    buckle_mesh.size = Vector3(0.09,0.075,0.035)
+    buckle.mesh = buckle_mesh
+    buckle.position = Vector3(0,-0.365,-0.17)
+    buckle.material_override = _mat(Color(0.68,0.58,0.30))
+    torso.add_child(buckle)
+    for pocket_x in [-0.16,0.16]:
+        var pocket := MeshInstance3D.new()
+        var pocket_mesh := BoxMesh.new()
+        pocket_mesh.size = Vector3(0.14,0.16,0.025)
+        pocket.mesh = pocket_mesh
+        pocket.position = Vector3(pocket_x,-0.02,-0.265)
+        pocket.material_override = _mat(Color(0.08,0.19,0.25))
+        torso.add_child(pocket)
 
     left_arm = _limb("LeftArm", Vector3(-0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
     right_arm = _limb("RightArm", Vector3(0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
