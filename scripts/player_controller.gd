@@ -34,6 +34,7 @@ var stamina := 100.0
 var stamina_regen := 18.0
 var training_timer := 0.0
 var was_on_floor := false
+var impact_reaction_cooldown := 0.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -434,6 +435,7 @@ func toggle_camera() -> void:
 
 func _physics_process(delta: float) -> void:
     damage_cooldown = maxf(0.0, damage_cooldown - delta)
+    impact_reaction_cooldown = maxf(0.0, impact_reaction_cooldown - delta)
     if is_dead:
         velocity = Vector3.ZERO
         return
@@ -490,6 +492,7 @@ func _physics_process(delta: float) -> void:
         velocity.z = move_toward(velocity.z, 0, walk_speed * 5 * delta)
         if is_on_floor() and not animator.is_playing("jump") and not animator.is_playing("land"):
             animator.play("idle")
+    var incoming_velocity := velocity
     move_and_slide()
     if not was_on_floor and is_on_floor():
         animator.play("land", 0.06)
@@ -497,9 +500,14 @@ func _physics_process(delta: float) -> void:
         for collision_index in range(get_slide_collision_count()):
             var hit := get_slide_collision(collision_index)
             var collider := hit.get_collider()
-            if collider is Node and collider.is_in_group("drivable_vehicle"):
-                var impact_speed := velocity.length()
-                if impact_speed > 4.0:
-                    take_damage(clampf(impact_speed * 2.2, 12.0, 45.0))
-                    damage_cooldown = 1.25
-                    break
+            var impact_speed := maxf(0.0, -incoming_velocity.dot(hit.get_normal()))
+            var vehicle_hit := collider is Node and collider.is_in_group("drivable_vehicle")
+            var hard_world_hit := impact_speed > 9.0
+            if (vehicle_hit and impact_speed > 4.0) or hard_world_hit:
+                take_damage(clampf(impact_speed * (2.0 if vehicle_hit else 1.15), 8.0, 42.0))
+                velocity += hit.get_normal() * minf(impact_speed * 0.22, 3.5)
+                if impact_reaction_cooldown <= 0.0:
+                    animator.play("hit", 0.06)
+                    impact_reaction_cooldown = 0.5
+                damage_cooldown = 1.0
+                break
