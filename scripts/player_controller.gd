@@ -86,6 +86,10 @@ func _apply_look(relative: Vector2) -> void:
 func _toggle_vehicle() -> void:
     if in_vehicle_transition:
         return
+    if current_vehicle == null or not is_instance_valid(current_vehicle):
+        for manager in get_tree().get_nodes_in_group("business_manager"):
+            if manager.has_method("interact_nearby") and manager.interact_nearby(self):
+                return
     var animator: Node = get_meta("animator")
     if current_vehicle != null and is_instance_valid(current_vehicle):
         var vehicle: Node3D = current_vehicle
