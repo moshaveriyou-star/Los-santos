@@ -1269,6 +1269,123 @@ func _build_vehicle_interior(width: float, length: float) -> void:
             _add_mesh(parcel_shelf, Vector3(0, 1.38, 1.12), Color(0.075, 0.08, 0.085))
         _:
             pass
+    _build_rear_cabin(width, length)
+
+func _build_rear_cabin(width: float, length: float) -> void:
+    # Rear passenger space: a full bench for passenger models, or a practical
+    # cargo partition for delivery vans.
+    if vehicle_style == "delivery":
+        var partition := BoxMesh.new()
+        partition.size = Vector3(width * 0.66, 0.66, 0.055)
+        _add_mesh(partition, Vector3(0.0, 1.38, 0.18), Color(0.22, 0.23, 0.23))
+        for side in [-1.0, 1.0]:
+            var cargo_tie := TorusMesh.new()
+            cargo_tie.inner_radius = 0.018
+            cargo_tie.outer_radius = 0.032
+            var tie_node := MeshInstance3D.new()
+            tie_node.mesh = cargo_tie
+            tie_node.position = Vector3(side * width * 0.29, 1.08, 0.70)
+            tie_node.material_override = _mat_vehicle(Color(0.55, 0.56, 0.57))
+            add_child(tie_node)
+        return
+
+    var seat_mat := Color(0.095, 0.105, 0.115) if vehicle_style not in ["van"] else Color(0.20, 0.19, 0.16)
+    var rear_z := 0.62 if vehicle_style not in ["van", "wagon"] else 0.72
+    var bench := BoxMesh.new()
+    bench.size = Vector3(width * 0.68, 0.18, 0.52)
+    _add_mesh(bench, Vector3(0.0, 1.10, rear_z), seat_mat)
+    var backrest := BoxMesh.new()
+    backrest.size = Vector3(width * 0.68, 0.48, 0.15)
+    _add_mesh(backrest, Vector3(0.0, 1.40, rear_z + 0.20), seat_mat)
+    for seat_index in range(3):
+        var seat_x := (float(seat_index) - 1.0) * width * 0.215
+        var cushion_seam := BoxMesh.new()
+        cushion_seam.size = Vector3(0.012, 0.012, 0.43)
+        _add_mesh(cushion_seam, Vector3(seat_x + width * 0.105, 1.196, rear_z), seat_mat.lightened(0.22))
+        var headrest_post := CylinderMesh.new()
+        headrest_post.top_radius = 0.018
+        headrest_post.bottom_radius = 0.018
+        headrest_post.height = 0.15
+        for post_side in [-1.0, 1.0]:
+            var post_node := MeshInstance3D.new()
+            post_node.mesh = headrest_post
+            post_node.position = Vector3(seat_x + post_side * 0.075, 1.70, rear_z + 0.20)
+            post_node.material_override = _mat_vehicle(Color(0.48, 0.49, 0.50))
+            add_child(post_node)
+        var headrest := BoxMesh.new()
+        headrest.size = Vector3(width * 0.16, 0.20, 0.13)
+        _add_mesh(headrest, Vector3(seat_x, 1.78, rear_z + 0.20), seat_mat.lightened(0.07))
+        # Rear three-point belts and visible buckles.
+        var belt := BoxMesh.new()
+        belt.size = Vector3(0.035, 0.43, 0.018)
+        var belt_node := MeshInstance3D.new()
+        belt_node.mesh = belt
+        belt_node.position = Vector3(seat_x - 0.11, 1.47, rear_z + 0.115)
+        belt_node.rotation.z = deg_to_rad(-12.0)
+        belt_node.material_override = _mat_vehicle(Color(0.035, 0.038, 0.042))
+        add_child(belt_node)
+        var buckle := BoxMesh.new()
+        buckle.size = Vector3(0.055, 0.075, 0.035)
+        _add_mesh(buckle, Vector3(seat_x + 0.13, 1.20, rear_z - 0.10), Color(0.58, 0.16, 0.09))
+
+    # Fold-down centre armrest with two cup wells.
+    var armrest := BoxMesh.new()
+    armrest.size = Vector3(0.25, 0.075, 0.24)
+    _add_mesh(armrest, Vector3(0.0, 1.27, rear_z + 0.10), Color(0.065, 0.072, 0.078))
+    for cup_x in [-0.065, 0.065]:
+        var cup_well := CylinderMesh.new()
+        cup_well.top_radius = 0.043
+        cup_well.bottom_radius = 0.043
+        cup_well.height = 0.012
+        _add_mesh(cup_well, Vector3(cup_x, 1.313, rear_z + 0.10), Color(0.025, 0.028, 0.03))
+    # Rear HVAC vents and charging ports on the back of the front console.
+    var rear_vent_panel := BoxMesh.new()
+    rear_vent_panel.size = Vector3(0.34, 0.16, 0.045)
+    _add_mesh(rear_vent_panel, Vector3(0.0, 1.27, -0.02), Color(0.075, 0.085, 0.09))
+    for vent_index in range(4):
+        var vent_slit := BoxMesh.new()
+        vent_slit.size = Vector3(0.25, 0.012, 0.012)
+        _add_mesh(vent_slit, Vector3(0.0, 1.22 + float(vent_index) * 0.033, -0.046), Color(0.34, 0.37, 0.39))
+    for port_side in [-1.0, 1.0]:
+        var usb_port := BoxMesh.new()
+        usb_port.size = Vector3(0.045, 0.026, 0.012)
+        _add_mesh(usb_port, Vector3(port_side * 0.105, 1.14, -0.05), Color(0.025, 0.13, 0.18))
+    # Rear floor mats and side armrests/door trim.
+    var rear_mat := BoxMesh.new()
+    rear_mat.size = Vector3(width * 0.62, 0.025, 0.43)
+    _add_mesh(rear_mat, Vector3(0.0, 1.055, 0.91), Color(0.045, 0.048, 0.052))
+    for side in [-1.0, 1.0]:
+        var rear_door_card := BoxMesh.new()
+        rear_door_card.size = Vector3(0.065, 0.25, 0.62)
+        _add_mesh(rear_door_card, Vector3(side * width * 0.365, 1.20, 0.65), Color(0.085, 0.09, 0.095))
+        var armrest_pad := BoxMesh.new()
+        armrest_pad.size = Vector3(0.10, 0.055, 0.26)
+        _add_mesh(armrest_pad, Vector3(side * width * 0.33, 1.31, 0.66), Color(0.14, 0.15, 0.16))
+        var rear_speaker := CylinderMesh.new()
+        rear_speaker.top_radius = 0.075
+        rear_speaker.bottom_radius = 0.075
+        rear_speaker.height = 0.018
+        var speaker_node := MeshInstance3D.new()
+        speaker_node.mesh = rear_speaker
+        speaker_node.position = Vector3(side * width * 0.38, 1.09, 0.83)
+        speaker_node.rotation.z = PI * 0.5
+        speaker_node.material_override = _mat_vehicle(Color(0.035, 0.04, 0.045))
+        add_child(speaker_node)
+    # Style-specific rear passenger/cargo details.
+    if vehicle_style in ["suv", "offroad"]:
+        var roof_grab := BoxMesh.new()
+        roof_grab.size = Vector3(0.22, 0.035, 0.055)
+        for side in [-1.0, 1.0]:
+            _add_mesh(roof_grab, Vector3(side * width * 0.34, 1.82, 0.40), Color(0.48, 0.49, 0.50))
+    elif vehicle_style == "taxi":
+        var fare_panel := BoxMesh.new()
+        fare_panel.size = Vector3(0.22, 0.12, 0.035)
+        _add_mesh(fare_panel, Vector3(0.0, 1.48, 0.06), Color(0.12, 0.13, 0.13))
+    elif vehicle_style == "wagon":
+        var cargo_cover := BoxMesh.new()
+        cargo_cover.size = Vector3(width * 0.66, 0.045, 0.40)
+        _add_mesh(cargo_cover, Vector3(0.0, 1.43, 1.18), Color(0.065, 0.07, 0.075))
+
 func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
     var mesh := BoxMesh.new()
     mesh.size = Vector3(x,y,z)
