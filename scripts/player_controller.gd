@@ -111,6 +111,18 @@ func _setup_mobile_hud() -> void:
     mobile_hud.rear_seats_pressed.connect(func():
         if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_rear_seats"):
             current_vehicle.mobile_toggle_rear_seats())
+    mobile_hud.headlights_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_headlights"):
+            current_vehicle.mobile_toggle_headlights())
+    mobile_hud.windows_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_windows"):
+            current_vehicle.mobile_toggle_windows())
+    mobile_hud.hood_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_hood"):
+            current_vehicle.mobile_toggle_hood())
+    mobile_hud.mirrors_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_mirrors"):
+            current_vehicle.mobile_toggle_mirrors())
     mobile_hud.save_pressed.connect(_save_game)
 
 func _setup_death_screen() -> void:
