@@ -73,7 +73,7 @@ func _setup_mobile_hud() -> void:
     get_tree().root.add_child(mobile_hud)
     mobile_hud.joystick.vector_changed.connect(func(value: Vector2): mobile_move = value)
     mobile_hud.jump_pressed.connect(_jump)
-    mobile_hud.run_changed.connect(func(active: bool): mobile_running = active)
+    mobile_hud.run_changed.connect(func(active: bool):\n        mobile_running = active\n        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):\n            current_vehicle.set_vertical_input(1.0 if active else 0.0))
     mobile_hud.camera_pressed.connect(toggle_camera)
     mobile_hud.interact_pressed.connect(_toggle_vehicle)
     mobile_hud.save_pressed.connect(_save_game)
