@@ -284,6 +284,18 @@ func _build_vehicle() -> void:
         var headlamp := BoxMesh.new()
         headlamp.size = Vector3(0.42, 0.16, 0.07)
         _add_mesh(headlamp, Vector3(side * width * 0.34, 0.91, -length * 0.505), Color(0.86,0.91,0.82))
+        var front_wiper := BoxMesh.new()
+        front_wiper.size = Vector3(0.72,0.025,0.045)
+        var wiper_angle := -0.10 if side < 0.0 else 0.10
+        var wiper_node := MeshInstance3D.new()
+        wiper_node.mesh = front_wiper
+        wiper_node.position = Vector3(side*0.34,1.22,-1.03)
+        wiper_node.rotation.z = wiper_angle
+        wiper_node.material_override = _mat_vehicle(Color(0.045,0.05,0.055))
+        add_child(wiper_node)
+        var side_marker := BoxMesh.new()
+        side_marker.size = Vector3(0.045,0.075,0.16)
+        _add_mesh(side_marker,Vector3(side*width*0.505,0.88,-0.72),Color(0.95,0.42,0.08))
         var rear_lamp := BoxMesh.new()
         rear_lamp.size = Vector3(0.38, 0.18, 0.07)
         _add_mesh(rear_lamp, Vector3(side * width * 0.34, 0.88, length * 0.505), Color(0.72,0.055,0.035))
@@ -313,16 +325,39 @@ func _build_vehicle() -> void:
         mirror.size = Vector3(0.18,0.14,0.30)
         _add_mesh(mirror, Vector3(side * width * 0.57,1.35,-0.65), Color(0.07,0.08,0.09))
     for wheel in wheel_nodes:
+        # Alloy rim, six spokes and brake hardware are attached to the rotating wheel.
         var hub := MeshInstance3D.new()
         var hub_mesh := CylinderMesh.new()
-        hub_mesh.top_radius = 0.16
-        hub_mesh.bottom_radius = 0.16
-        hub_mesh.height = 0.235
+        hub_mesh.top_radius = 0.145
+        hub_mesh.bottom_radius = 0.145
+        hub_mesh.height = 0.238
         hub.mesh = hub_mesh
         hub.position = Vector3.ZERO
         hub.rotation.z = PI * 0.5
-        hub.material_override = _mat_vehicle(Color(0.62,0.65,0.68))
-        wheel.get_parent().add_child(hub)
+        hub.material_override = _mat_vehicle(Color(0.58,0.62,0.66))
+        wheel.add_child(hub)
+        for spoke_index in range(6):
+            var spoke := MeshInstance3D.new()
+            var spoke_mesh := BoxMesh.new()
+            spoke_mesh.size = Vector3(0.045,0.29,0.055)
+            spoke.mesh = spoke_mesh
+            var angle := TAU * float(spoke_index) / 6.0
+            spoke.position = Vector3(0.0,cos(angle)*0.205,sin(angle)*0.205)
+            spoke.rotation.x = -angle
+            spoke.material_override = _mat_vehicle(Color(0.70,0.73,0.76))
+            wheel.add_child(spoke)
+        var brake_disc := MeshInstance3D.new()
+        var disc_mesh := CylinderMesh.new()
+        disc_mesh.top_radius = 0.235
+        disc_mesh.bottom_radius = 0.235
+        disc_mesh.height = 0.045
+        brake_disc.mesh = disc_mesh
+        brake_disc.rotation.z = PI * 0.5
+        brake_disc.material_override = _mat_vehicle(Color(0.24,0.26,0.28))
+        wheel.add_child(brake_disc)
+        var caliper := BoxMesh.new()
+        caliper.size = Vector3(0.09,0.22,0.16)
+        _add_mesh(caliper, Vector3(0.0,0.17,0.12), Color(0.58,0.12,0.07))
     driver_door = _create_door_hinge("DriverDoorHinge", -1.0, width)
     passenger_door = _create_door_hinge("PassengerDoorHinge", 1.0, width)
 
