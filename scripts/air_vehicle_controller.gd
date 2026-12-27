@@ -1,0 +1,140 @@
+extends CharacterBody3D
+## Original procedural helicopter, jet, and propeller-plane controller.
+@export_enum("helicopter", "jet", "plane") var vehicle_kind := "helicopter"
+@export var cruise_speed := 32.0
+var driver: CharacterBody3D
+var mobile_input := Vector2.ZERO
+var vertical_input := 0.0
+var rotor: Node3D
+var propeller: Node3D
+
+func _ready() -> void:
+    add_to_group("drivable_vehicle")
+    _build_aircraft()
+
+func boarding_kind() -> String:
+    return vehicle_kind
+
+func boarding_offset() -> Vector3:
+    return Vector3(-2.0, 0.1, 0.0) if vehicle_kind == "helicopter" else Vector3(-2.5, 0.1, 0.5)
+
+func exit_offset() -> Vector3:
+    return global_transform.basis.x * -3.0 + Vector3.UP * 0.2
+
+func _mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.metallic = metallic
+    m.roughness = 0.42
+    return m
+
+func _mesh(mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
+    var n := MeshInstance3D.new()
+    n.mesh = mesh
+    n.position = pos
+    n.material_override = _mat(color, 0.25)
+    add_child(n)
+    return n
+
+func _box(size: Vector3, pos: Vector3, color: Color) -> void:
+    var m := BoxMesh.new()
+    m.size = size
+    _mesh(m, pos, color)
+
+func _build_aircraft() -> void:
+    var paint := Color(0.13, 0.36, 0.48) if vehicle_kind == "helicopter" else (Color(0.72, 0.74, 0.77) if vehicle_kind == "jet" else Color(0.76, 0.69, 0.42))
+    if vehicle_kind == "helicopter":
+        var body := SphereMesh.new()
+        body.radius = 1.0
+        body.height = 1.45
+        var fuselage := _mesh(body, Vector3(0, 1.15, 0), paint)
+        fuselage.scale = Vector3(0.85, 0.8, 1.65)
+        var glass := SphereMesh.new()
+        glass.radius = 0.72
+        glass.height = 0.9
+        var canopy := _mesh(glass, Vector3(0, 1.38, -0.78), Color(0.12, 0.32, 0.42))
+        canopy.scale = Vector3(0.92, 0.75, 0.65)
+        _box(Vector3(0.12, 0.12, 3.8), Vector3(0, 1.65, 2.15), paint)
+        _box(Vector3(0.1, 0.1, 1.2), Vector3(0, 1.65, 3.95), paint)
+        rotor = Node3D.new()
+        rotor.position = Vector3(0, 2.0, 0)
+        add_child(rotor)
+        var blade := BoxMesh.new()
+        blade.size = Vector3(0.22, 0.055, 9.0)
+        var b = MeshInstance3D.new()
+        b.mesh = blade
+        b.material_override = _mat(Color(0.09, 0.1, 0.12))
+        rotor.add_child(b)
+        var cross = MeshInstance3D.new()
+        cross.mesh = blade
+        cross.rotation.y = PI * 0.5
+        cross.material_override = b.material_override
+        rotor.add_child(cross)
+        _box(Vector3(0.3, 0.12, 1.0), Vector3(0, 0.45, 0.1), Color(0.08, 0.09, 0.1))
+    else:
+        _box(Vector3(1.25, 0.85, 7.5), Vector3(0, 0.95, 0), paint)
+        _box(Vector3(12.0, 0.16, 1.55), Vector3(0, 0.95, 0.15), paint)
+        _box(Vector3(0.55, 0.5, 2.2), Vector3(0, 1.38, -1.65), Color(0.14, 0.27, 0.37))
+        _box(Vector3(0.65, 0.14, 2.2), Vector3(0, 1.12, 3.55), paint)
+        if vehicle_kind == "plane":
+            propeller = Node3D.new()
+            propeller.position = Vector3(0, 1.0, -3.9)
+            add_child(propeller)
+            for angle in [0.0, PI * 0.5]:
+                var blade := MeshInstance3D.new()
+                var bm := BoxMesh.new()
+                bm.size = Vector3(0.16, 1.8, 0.12)
+                blade.mesh = bm
+                blade.rotation.z = angle
+                blade.material_override = _mat(Color(0.08, 0.08, 0.09))
+                propeller.add_child(blade)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(12.0, 2.2, 8.0) if vehicle_kind != "helicopter" else Vector3(2.4, 2.4, 7.5)
+    collision.shape = shape
+    collision.position.y = 1.0
+    add_child(collision)
+
+func set_mobile_input(value: Vector2) -> void:
+    mobile_input = value.limit_length(1.0)
+
+func set_vertical_input(value: float) -> void:
+    vertical_input = clampf(value, -1.0, 1.0)
+
+func animate_door(_open: bool) -> void:
+    pass
+
+func enter(driver_node: CharacterBody3D) -> void:
+    driver = driver_node
+    mobile_input = Vector2.ZERO
+
+func exit() -> void:
+    driver = null
+    mobile_input = Vector2.ZERO
+    vertical_input = 0.0
+
+func _physics_process(delta: float) -> void:
+    if rotor != null:
+        rotor.rotate_y(delta * (18.0 if driver != null else 3.0))
+    if propeller != null:
+        propeller.rotate_z(delta * (28.0 if driver != null else 2.0))
+    if driver == null:
+        velocity = velocity.move_toward(Vector3.ZERO, 2.0 * delta)
+        move_and_slide()
+        return
+    var throttle := mobile_input.y
+    var steer := mobile_input.x
+    if not OS.has_feature("mobile"):
+        throttle = Input.get_axis("vehicle_reverse", "vehicle_accelerate")
+        steer = Input.get_axis("vehicle_right", "vehicle_left")
+        vertical_input = Input.get_axis("move_back", "jump")
+    rotate_y(-steer * 0.85 * delta)
+    var forward := -global_transform.basis.z
+    velocity.x = move_toward(velocity.x, forward.x * throttle * cruise_speed, 12.0 * delta)
+    velocity.z = move_toward(velocity.z, forward.z * throttle * cruise_speed, 12.0 * delta)
+    var lift := 7.0 if vehicle_kind == "helicopter" else 3.2
+    velocity.y = move_toward(velocity.y, vertical_input * lift, 5.0 * delta)
+    move_and_slide()
+    if is_instance_valid(driver):
+        driver.global_position = global_position + Vector3.UP * 1.0
+        driver.global_rotation.y = global_rotation.y
