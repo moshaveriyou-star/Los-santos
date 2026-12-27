@@ -38,7 +38,7 @@ func _ready() -> void:
 
 func _build_car() -> void:
     var styles := ["sedan","compact","suv","van","pickup","sports","wagon","taxi","bus"]
-    var style := vehicle_style_override if vehicle_style_override != "" else styles[_rng.randi_range(0,styles.size()-1)]
+    var style: String = vehicle_style_override if vehicle_style_override != "" else String(styles[_rng.randi_range(0,styles.size()-1)])
     var width := 1.65
     model_length = 3.1
     var body_height := 0.65
