@@ -76,7 +76,13 @@ func _setup_mobile_hud() -> void:
     mobile_hud.run_changed.connect(func(active: bool):\n        mobile_running = active\n        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("set_vertical_input"):\n            current_vehicle.set_vertical_input(1.0 if active else 0.0))
     mobile_hud.camera_pressed.connect(toggle_camera)
     mobile_hud.interact_pressed.connect(_toggle_vehicle)
+    mobile_hud.activity_pressed.connect(_toggle_optional_activity)
     mobile_hud.save_pressed.connect(_save_game)
+
+func _toggle_optional_activity() -> void:
+    for manager in get_tree().get_nodes_in_group("mission_manager"):
+        if manager.has_method("toggle_optional_activity"):
+            manager.toggle_optional_activity()
 
 func _apply_look(relative: Vector2) -> void:
     rotate_y(-relative.x * mouse_sensitivity)
@@ -169,6 +175,8 @@ func _unhandled_input(event: InputEvent) -> void:
         toggle_camera()
     if event.is_action_pressed("interact"):
         _toggle_vehicle()
+    if event.is_action_pressed("mission_toggle"):
+        _toggle_optional_activity()
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F5:
             _save_game()
