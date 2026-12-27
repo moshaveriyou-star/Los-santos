@@ -7,7 +7,7 @@ extends CharacterBody3D
 @export var reverse_speed := 9.0
 @export var steering_rate := 1.65
 @export var drag := 5.5
-@export_enum("sedan", "sports", "suv", "van", "muscle", "compact", "hatchback", "pickup", "wagon", "taxi", "offroad", "delivery") var vehicle_style := "sedan"
+@export_enum("sedan", "sports", "suv", "van", "muscle", "compact", "hatchback", "pickup", "wagon", "taxi", "offroad", "delivery", "bus") var vehicle_style := "sedan"
 var body_color := Color(0.10, 0.31, 0.39)
 
 var driver: CharacterBody3D
@@ -228,6 +228,16 @@ func _configure_style() -> void:
             acceleration = 16.0
             max_speed = 25.0
             steering_rate = 1.3
+        "bus":
+            traction_control_strength = 0.38
+            style_grip = 7.2
+            style_brake_force = 27.0
+            suspension_travel = 0.18
+            suspension_damping = 6.8
+            body_color = Color(0.12, 0.38, 0.55)
+            acceleration = 8.5
+            max_speed = 17.0
+            steering_rate = 0.92
         "delivery":
             traction_control_strength = 0.46
             style_grip = 8.0
@@ -243,18 +253,18 @@ func _configure_style() -> void:
 
 func _build_vehicle() -> void:
     var body_mesh := BoxMesh.new()
-    var width := 2.08 if vehicle_style in ["suv", "van", "offroad", "pickup", "delivery"] else (1.78 if vehicle_style == "compact" else 1.9)
-    var length := 4.75 if vehicle_style in ["van", "delivery"] else (4.45 if vehicle_style in ["pickup", "wagon"] else (3.45 if vehicle_style == "compact" else (3.62 if vehicle_style == "hatchback" else (4.0 if vehicle_style in ["suv", "muscle", "offroad"] else 3.8))))
-    var height := 1.02 if vehicle_style in ["van", "delivery"] else (0.98 if vehicle_style in ["suv", "offroad", "pickup"] else (0.68 if vehicle_style in ["sports", "muscle"] else 0.76))
+    var width := 2.48 if vehicle_style == "bus" else (2.08 if vehicle_style in ["suv", "van", "offroad", "pickup", "delivery"] else (1.78 if vehicle_style == "compact" else 1.9))
+    var length := 8.8 if vehicle_style == "bus" else (4.75 if vehicle_style in ["van", "delivery"] else (4.45 if vehicle_style in ["pickup", "wagon"] else (3.45 if vehicle_style == "compact" else (3.62 if vehicle_style == "hatchback" else (4.0 if vehicle_style in ["suv", "muscle", "offroad"] else 3.8)))))
+    var height := 1.38 if vehicle_style == "bus" else (1.02 if vehicle_style in ["van", "delivery"] else (0.98 if vehicle_style in ["suv", "offroad", "pickup"] else (0.68 if vehicle_style in ["sports", "muscle"] else 0.76)))
     body_mesh.size = Vector3(width, height, length)
     driver_seat_offset = Vector3(-width * 0.23, 0.02, -0.48)
     _add_mesh(body_mesh, Vector3(0, 0.78, 0), body_color)
     paintable_body = get_child(get_child_count() - 1) as MeshInstance3D
     var cabin := BoxMesh.new()
-    var cabin_height := 1.02 if vehicle_style in ["van", "delivery"] else (0.94 if vehicle_style in ["suv", "offroad", "pickup"] else 0.76)
-    var cabin_length := 2.45 if vehicle_style in ["van", "delivery"] else (2.18 if vehicle_style in ["wagon", "pickup"] else (1.55 if vehicle_style in ["compact", "hatchback"] else 1.75))
+    var cabin_height := 1.28 if vehicle_style == "bus" else (1.02 if vehicle_style in ["van", "delivery"] else (0.94 if vehicle_style in ["suv", "offroad", "pickup"] else 0.76))
+    var cabin_length := 6.75 if vehicle_style == "bus" else (2.45 if vehicle_style in ["van", "delivery"] else (2.18 if vehicle_style in ["wagon", "pickup"] else (1.55 if vehicle_style in ["compact", "hatchback"] else 1.75)))
     cabin.size = Vector3(width * 0.78, cabin_height, cabin_length)
-    var cabin_z := -0.08 if vehicle_style in ["van", "delivery"] else -0.15
+    var cabin_z := -0.10 if vehicle_style == "bus" else (-0.08 if vehicle_style in ["van", "delivery"] else -0.15)
     var cabin_instance := MeshInstance3D.new()
     cabin_instance.mesh = cabin
     cabin_instance.position = Vector3(0, 1.42 + cabin_height * 0.10, cabin_z)
@@ -340,12 +350,43 @@ func _build_vehicle() -> void:
         rear_spoiler.size = Vector3(width * 0.72,0.07,0.20)
         _add_mesh(rear_spoiler, Vector3(0,1.32,1.52), Color(0.08,0.09,0.10))
 
+
+    elif vehicle_style == "bus":
+        # Long city-bus silhouette with repeated passenger windows and a front destination board.
+        var roof := BoxMesh.new()
+        roof.size = Vector3(width * 0.94, 0.16, length * 0.88)
+        _add_mesh(roof, Vector3(0, 2.20, 0.05), body_color.darkened(0.12))
+        for side in [-1.0, 1.0]:
+            for window_index in range(5):
+                var passenger_window := BoxMesh.new()
+                passenger_window.size = Vector3(0.045, 0.72, 0.92)
+                _add_mesh(passenger_window, Vector3(side * width * 0.505, 1.82, -2.65 + float(window_index) * 1.25), Color(0.12, 0.25, 0.31))
+            var lower_trim := BoxMesh.new()
+            lower_trim.size = Vector3(0.06, 0.22, length * 0.82)
+            _add_mesh(lower_trim, Vector3(side * width * 0.51, 0.48, 0.0), Color(0.88, 0.82, 0.58))
+        var destination_board := BoxMesh.new()
+        destination_board.size = Vector3(1.35, 0.25, 0.06)
+        _add_mesh(destination_board, Vector3(0, 2.02, -length * 0.505), Color(0.96, 0.72, 0.12))
+        var route_text := Label3D.new()
+        route_text.text = "CITY LINE"
+        route_text.position = Vector3(0, 2.02, -length * 0.54)
+        route_text.font_size = 24
+        route_text.pixel_size = 0.008
+        route_text.modulate = Color(0.10, 0.12, 0.13)
+        add_child(route_text)
+        var front_door := BoxMesh.new()
+        front_door.size = Vector3(0.055, 1.65, 1.05)
+        _add_mesh(front_door, Vector3(width * 0.505, 1.25, -2.35), Color(0.15, 0.28, 0.34))
+        var rear_door := BoxMesh.new()
+        rear_door.size = Vector3(0.055, 1.65, 1.05)
+        _add_mesh(rear_door, Vector3(width * 0.505, 1.25, 1.15), Color(0.15, 0.28, 0.34))
+
     var wheel_mesh := CylinderMesh.new()
     wheel_mesh.top_radius = 0.38
     wheel_mesh.bottom_radius = 0.38
     wheel_mesh.height = 0.22
     for x in [-width * 0.52, width * 0.52]:
-        for z in [-length * 0.32, length * 0.32]:
+        for z in ([-length * 0.36, 0.0, length * 0.36] if vehicle_style == "bus" else [-length * 0.32, length * 0.32]):
             var wheel_pivot := Node3D.new()
             wheel_pivot.position = Vector3(x, 0.42, z)
             add_child(wheel_pivot)
