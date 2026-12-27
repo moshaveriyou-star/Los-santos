@@ -564,10 +564,34 @@ func _make_environment() -> void:
     var env := WorldEnvironment.new()
     var e := Environment.new()
     e.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.27, 0.48)
+    sky_material.sky_horizon_color = Color(0.62, 0.70, 0.78)
+    sky_material.ground_bottom_color = Color(0.075, 0.085, 0.10)
+    sky_material.ground_horizon_color = Color(0.38, 0.42, 0.46)
+    sky_material.sun_angle_max = 18.0
+    sky.sky_material = sky_material
+    e.sky = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color(0.72, 0.78, 0.88)
     e.ambient_light_energy = 0.7
     e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    e.tonemap_exposure = 1.0
+    e.tonemap_white = 6.0
+    e.glow_enabled = true
+    e.glow_intensity = 0.28
+    e.glow_strength = 0.65
+    e.glow_bloom = 0.08
+    e.glow_hdr_threshold = 1.15
+    e.fog_enabled = true
+    e.fog_light_color = Color(0.58, 0.66, 0.75)
+    e.fog_light_energy = 0.42
+    e.fog_density = 0.0018
+    e.fog_sky_affect = 0.18
+    e.adjustment_enabled = true
+    e.adjustment_contrast = 1.08
+    e.adjustment_saturation = 1.06
     env.environment = e
     world_environment = e
     add_child(env)
@@ -576,6 +600,11 @@ func _make_environment() -> void:
     sun_light.rotation_degrees = Vector3(-48, -30, 0)
     sun_light.light_energy = 1.15
     sun_light.shadow_enabled = bool(device_profile.shadows_enabled)
+    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+    sun_light.directional_shadow_max_distance = 92.0 if device_profile.tier == "medium" else 115.0
+    sun_light.shadow_bias = 0.035
+    sun_light.shadow_normal_bias = 1.2
+    sun_light.shadow_blur = 1.4
     sun_light.add_to_group("sun_lights")
     add_child(sun_light)
 
