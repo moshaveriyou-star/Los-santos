@@ -39,6 +39,7 @@ func _process(delta: float) -> void:
     if stage == 0:
         if player.current_vehicle != null and is_instance_valid(player.current_vehicle):
             stage = 1
+            marker.visible = true
             _show_toast("وسیله نقلیه آماده است؛ به مقصد برو!")
             _refresh_hud()
     elif stage == 1:
@@ -147,10 +148,28 @@ func _show_toast(message: String) -> void:
     toast_label.text = message
     toast_time = 3.5
 
+func toggle_optional_activity() -> void:
+    active = not active
+    if active:
+        stage = 0
+        marker.visible = false
+        _show_toast("قرارداد اختیاری فعال شد؛ سوار یک وسیله نقلیه شو.")
+    else:
+        stage = 0
+        marker.visible = false
+        _show_toast("گشت آزاد ادامه دارد.")
+    _save_progress()
+    _refresh_hud()
+
 func _save_progress() -> void:
     var file := FileAccess.open(save_path, FileAccess.WRITE)
     if file != null:
-        file.store_string(JSON.stringify({"cash": cash, "mission_index": mission_index}))
+        file.store_string(JSON.stringify({
+            "cash": cash,
+            "mission_index": mission_index,
+            "active": active,
+            "stage": stage
+        }))
         file.close()
 
 func _load_progress() -> void:
@@ -164,3 +183,6 @@ func _load_progress() -> void:
     if data is Dictionary:
         cash = maxi(0, int(data.get("cash", 0)))
         mission_index = posmod(int(data.get("mission_index", 0)), DESTINATIONS.size())
+        active = bool(data.get("active", false))
+        stage = clampi(int(data.get("stage", 0)), 0, 1)
+        marker.visible = active and stage == 1
