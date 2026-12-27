@@ -128,15 +128,12 @@ func _apply_all() -> void:
     viewport.scaling_3d_scale = float(graphics["resolution_scale"])
 
     for node in get_tree().get_nodes_in_group("water_surface"):
-        if node is MeshInstance3D and node.material_override is StandardMaterial3D:
-            var water_mat := node.material_override as StandardMaterial3D
+        if node is MeshInstance3D and node.material_override is ShaderMaterial:
+            var water_mat := node.material_override as ShaderMaterial
             var water_quality := int(graphics["water_quality"])
-            water_mat.metallic = [0.05, 0.22, 0.48][water_quality]
-            water_mat.roughness = [0.62, 0.32, 0.12][water_quality]
-            water_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if water_quality == 0 else BaseMaterial3D.TRANSPARENCY_ALPHA
-            var water_color := Color(0.035, 0.18, 0.27) if water_quality == 0 else Color(0.035, 0.24, 0.34)
-            water_color.a = 1.0 if water_quality == 0 else 0.92
-            water_mat.albedo_color = water_color
+            var reflection_strength := [0.0, 0.18, 0.38][water_quality]
+            water_mat.set_shader_parameter("reflection_strength", reflection_strength)
+            water_mat.set_shader_parameter("surface_roughness", [0.72, 0.38, 0.16][water_quality])
 
     var environment_nodes := get_tree().get_nodes_in_group("world_controller")
     if not environment_nodes.is_empty():
