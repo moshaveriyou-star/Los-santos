@@ -37,6 +37,15 @@ var base_paint_color := Color(0.10, 0.31, 0.39)
 var original_bumper_position := Vector3.ZERO
 var crash_visual_tilt := Vector3.ZERO
 var damage_scars: Array[MeshInstance3D] = []
+var front_panel: MeshInstance3D
+var rear_panel: MeshInstance3D
+var left_panel: MeshInstance3D
+var right_panel: MeshInstance3D
+var panel_damage := {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
+var glass_crack_nodes: Array[MeshInstance3D] = []
+var glass_is_cracked := false
+var front_bumper_detached := false
+var rear_bumper_detached := false
 var steering_wheel_node: Node3D
 var driver_seat_offset := Vector3(-0.44, 0.02, -0.48)
 var style_grip := 11.0
@@ -312,6 +321,23 @@ func _build_vehicle() -> void:
     rear_bumper.position = Vector3(0, 0.49, length * 0.52)
     rear_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
     add_child(rear_bumper)
+    # Separate lightweight body panels let impacts deform individual sections.
+    var panel_front_mesh := BoxMesh.new()
+    panel_front_mesh.size = Vector3(width * 0.88, 0.30, 0.055)
+    _add_mesh(panel_front_mesh, Vector3(0, 0.79, -length * 0.455), body_color.lightened(0.035))
+    front_panel = get_child(get_child_count() - 1) as MeshInstance3D
+    var panel_rear_mesh := BoxMesh.new()
+    panel_rear_mesh.size = Vector3(width * 0.88, 0.30, 0.055)
+    _add_mesh(panel_rear_mesh, Vector3(0, 0.79, length * 0.455), body_color.darkened(0.035))
+    rear_panel = get_child(get_child_count() - 1) as MeshInstance3D
+    var panel_side_mesh := BoxMesh.new()
+    panel_side_mesh.size = Vector3(0.055, 0.34, length * 0.58)
+    _add_mesh(panel_side_mesh, Vector3(-width * 0.485, 0.79, 0.0), body_color.lightened(0.02))
+    left_panel = get_child(get_child_count() - 1) as MeshInstance3D
+    var right_panel_mesh := BoxMesh.new()
+    right_panel_mesh.size = Vector3(0.055, 0.34, length * 0.58)
+    _add_mesh(right_panel_mesh, Vector3(width * 0.485, 0.79, 0.0), body_color.lightened(0.02))
+    right_panel = get_child(get_child_count() - 1) as MeshInstance3D
     base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
@@ -599,6 +625,86 @@ func _refresh_damage_visuals() -> void:
     if is_instance_valid(rear_bumper):
         rear_bumper.position.z = (original_bumper_position.z * -1.0) - damage * 0.12
         rear_bumper.scale = Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.38)
+    _refresh_panel_damage()
+
+func _refresh_panel_damage() -> void:
+    var front := panel_damage["front"] as float
+    var rear := panel_damage["rear"] as float
+    var left := panel_damage["left"] as float
+    var right := panel_damage["right"] as float
+    if is_instance_valid(front_panel):
+        front_panel.position.z = -absf(front_panel.position.z) + front * 0.10
+        front_panel.position.y = 0.79 - front * 0.10
+        front_panel.rotation.x = front * 0.10
+        front_panel.scale.y = 1.0 - front * 0.22
+    if is_instance_valid(rear_panel):
+        rear_panel.position.z = absf(rear_panel.position.z) - rear * 0.10
+        rear_panel.position.y = 0.79 - rear * 0.09
+        rear_panel.rotation.x = -rear * 0.09
+        rear_panel.scale.y = 1.0 - rear * 0.20
+    if is_instance_valid(left_panel):
+        left_panel.position.x = -absf(left_panel.position.x) + left * 0.075
+        left_panel.position.y = 0.79 - left * 0.08
+        left_panel.rotation.z = left * 0.08
+        left_panel.scale.y = 1.0 - left * 0.18
+    if is_instance_valid(right_panel):
+        right_panel.position.x = absf(right_panel.position.x) - right * 0.075
+        right_panel.position.y = 0.79 - right * 0.08
+        right_panel.rotation.z = -right * 0.08
+        right_panel.scale.y = 1.0 - right * 0.18
+
+func _apply_panel_damage(local_normal: Vector3, impact_speed: float) -> void:
+    var amount := clampf((impact_speed - 5.0) / 26.0, 0.035, 0.42)
+    if absf(local_normal.x) > absf(local_normal.z):
+        var side_key := "left" if local_normal.x > 0.0 else "right"
+        panel_damage[side_key] = minf(1.0, (panel_damage[side_key] as float) + amount)
+    else:
+        var end_key := "front" if local_normal.z > 0.0 else "rear"
+        panel_damage[end_key] = minf(1.0, (panel_damage[end_key] as float) + amount)
+    _refresh_panel_damage()
+    if impact_speed > 10.0 and not glass_is_cracked:
+        _add_windshield_cracks()
+
+func _add_windshield_cracks() -> void:
+    glass_is_cracked = true
+    var origin := Vector3(0.0, 1.50, -1.078)
+    var branches := [
+        [Vector2(-0.02, 0.0), Vector2(-0.34, 0.19)],
+        [Vector2(-0.02, 0.0), Vector2(0.22, 0.25)],
+        [Vector2(0.22, 0.25), Vector2(0.39, 0.08)],
+        [Vector2(-0.34, 0.19), Vector2(-0.43, -0.10)],
+        [Vector2(-0.02, 0.0), Vector2(0.05, -0.25)],
+        [Vector2(0.05, -0.25), Vector2(0.28, -0.34)]
+    ]
+    for branch in branches:
+        var a: Vector2 = branch[0]
+        var b: Vector2 = branch[1]
+        var delta := b - a
+        var crack := MeshInstance3D.new()
+        var line := BoxMesh.new()
+        line.size = Vector3(delta.length(), 0.012, 0.009)
+        crack.mesh = line
+        crack.position = origin + Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.0)
+        crack.rotation.z = delta.angle()
+        crack.material_override = _mat_vehicle(Color(0.78, 0.88, 0.91, 0.88))
+        add_child(crack)
+        glass_crack_nodes.append(crack)
+
+func _spawn_detached_bumper(source: MeshInstance3D, is_front: bool) -> void:
+    if not is_instance_valid(source):
+        return
+    var debris := MeshInstance3D.new()
+    debris.mesh = source.mesh.duplicate()
+    debris.material_override = source.material_override
+    get_tree().current_scene.add_child(debris)
+    debris.global_transform = source.global_transform
+    source.visible = false
+    var direction := global_transform.basis.z * (1.0 if is_front else -1.0)
+    var tween := debris.create_tween()
+    tween.tween_property(debris, "global_position", debris.global_position + direction * 1.1 + Vector3(0, 0.45, 0), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+    tween.parallel().tween_property(debris, "rotation", debris.rotation + Vector3(0.8, 0.5, 0.9), 0.48)
+    tween.tween_interval(3.0)
+    tween.tween_callback(debris.queue_free)
 
 func repair_vehicle() -> void:
     vehicle_health = 100.0
@@ -622,6 +728,18 @@ func repair_vehicle() -> void:
         if is_instance_valid(scar):
             scar.queue_free()
     damage_scars.clear()
+    for crack in glass_crack_nodes:
+        if is_instance_valid(crack):
+            crack.queue_free()
+    glass_crack_nodes.clear()
+    glass_is_cracked = false
+    panel_damage = {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
+    front_bumper_detached = false
+    rear_bumper_detached = false
+    if is_instance_valid(front_bumper):
+        front_bumper.visible = true
+    if is_instance_valid(rear_bumper):
+        rear_bumper.visible = true
     if is_instance_valid(paintable_body):
         paintable_body.rotation = Vector3.ZERO
     if is_instance_valid(front_bumper):
@@ -630,6 +748,22 @@ func repair_vehicle() -> void:
     if is_instance_valid(rear_bumper):
         rear_bumper.position.z = -original_bumper_position.z
         rear_bumper.scale = Vector3.ONE
+    for panel in [front_panel, rear_panel, left_panel, right_panel]:
+        if is_instance_valid(panel):
+            panel.rotation = Vector3.ZERO
+            panel.scale = Vector3.ONE
+    if is_instance_valid(front_panel):
+        front_panel.position.y = 0.79
+        front_panel.position.z = -absf(front_panel.position.z)
+    if is_instance_valid(rear_panel):
+        rear_panel.position.y = 0.79
+        rear_panel.position.z = absf(rear_panel.position.z)
+    if is_instance_valid(left_panel):
+        left_panel.position.y = 0.79
+        left_panel.position.x = -absf(left_panel.position.x)
+    if is_instance_valid(right_panel):
+        right_panel.position.y = 0.79
+        right_panel.position.x = absf(right_panel.position.x)
     _refresh_damage_visuals()
 
 func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
@@ -895,6 +1029,14 @@ func _physics_process(delta: float) -> void:
                 var damaged_wheel := wheel_nodes[impacted_wheel]
                 damaged_wheel.scale.y = lerpf(1.0, 0.82, 1.0 - wheel_condition[impacted_wheel] / 100.0)
             _add_crash_scuff(local_normal, impact_speed)
+            _apply_panel_damage(local_normal, impact_speed)
+            if impact_speed > 17.0:
+                if local_normal.z > 0.62 and not front_bumper_detached:
+                    _spawn_detached_bumper(front_bumper, true)
+                    front_bumper_detached = true
+                elif local_normal.z < -0.62 and not rear_bumper_detached:
+                    _spawn_detached_bumper(rear_bumper, false)
+                    rear_bumper_detached = true
             _refresh_damage_visuals()
             crash_visual_tilt = Vector3(
                 clampf(local_normal.z * impact_speed * 0.006, -0.22, 0.22),
