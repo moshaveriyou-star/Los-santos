@@ -142,8 +142,8 @@ func _apply_all() -> void:
             var water_mat := node.material_override as ShaderMaterial
             var water_quality := int(graphics["water_quality"])
             var reflection_level := int(graphics["reflections"])
-            var reflection_factor := [0.0, 0.55, 1.0][reflection_level]
-            var reflection_strength := [0.0, 0.18, 0.38][water_quality] * reflection_factor
+            var reflection_factor: float = [0.0, 0.55, 1.0][reflection_level]
+            var reflection_strength: float = [0.0, 0.18, 0.38][water_quality] * reflection_factor
             water_mat.set_shader_parameter("reflection_strength", reflection_strength)
             water_mat.set_shader_parameter("surface_roughness", [0.72, 0.38, 0.16][water_quality])
 
@@ -169,5 +169,5 @@ func _apply_texture_quality(level: int) -> void:
                 material.texture_filter = filter
 
 func _set_ui_scale(index: int) -> void:
-    var factor := [0.9, 1.0, 1.12][clampi(index, 0, 2)]
+    var factor: float = [0.9, 1.0, 1.12][clampi(index, 0, 2)]
     get_viewport().content_scale_factor = factor
