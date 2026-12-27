@@ -283,12 +283,14 @@ func _purchase_option(action: String) -> void:
             _say("خوراکی خریدی؛ سلامتی بازی بازیابی شد.")
             player.health = minf(100.0, player.health + 20.0)
         "market_activity":
+            var market_target := selected_business
             _close_shop()
-            _begin_robbery(4.0, 350, 2, selected_business)
+            _begin_robbery(4.0, 350, 2, market_target)
             return
         "bank_activity":
+            var bank_target := selected_business
             _close_shop()
-            _begin_robbery(7.0, 1800, 3, selected_business)
+            _begin_robbery(7.0, 1800, 3, bank_target)
             return
     _save_cash()
     _refresh_cash()
