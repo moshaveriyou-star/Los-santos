@@ -44,6 +44,8 @@ var style_brake_force := 32.0
 var suspension_travel := 0.10
 var suspension_damping := 9.0
 var suspension_offsets: Array[float] = []
+var suspension_velocities: Array[float] = []
+var suspension_impact: Array[float] = []
 var body_motion_tilt := Vector3.ZERO
 var previous_planar_velocity := Vector3.ZERO
 var drift_smoke_emitters: Array[GPUParticles3D] = []
@@ -263,6 +265,8 @@ func _build_vehicle() -> void:
             wheel_condition.append(100.0)
             wheel_home_y.append(wheel_pivot.position.y)
             suspension_offsets.append(0.0)
+            suspension_velocities.append(0.0)
+            suspension_impact.append(0.0)
             if z < 0.0:
                 front_wheel_pivots.append(wheel_pivot)
     front_bumper = MeshInstance3D.new()
@@ -785,12 +789,15 @@ func _physics_process(delta: float) -> void:
         var pivot := wheel.get_parent() as Node3D
         var wheel_side := -1.0 if wheel_index % 2 == 0 else 1.0
         var wheel_front := -1.0 if wheel_index < 2 else 1.0
-        var bump_wave := sin(suspension_phase + float(wheel_index % 2) * PI) * 0.012
+        var bump_wave := sin(suspension_phase + float(wheel_index % 2) * PI) * 0.009
         var braking_dive := (0.045 if braking else 0.0) * (1.0 if wheel_front < 0.0 else -0.55)
         var corner_load := clampf(-steer_input * lateral_accel * wheel_side * 0.0007, -0.045, 0.045)
         var target_compression := clampf(bump_wave + braking_dive + corner_load, -suspension_travel * 0.45, suspension_travel)
-        suspension_offsets[wheel_index] = move_toward(suspension_offsets[wheel_index], target_compression, suspension_damping * delta * 0.035)
-        pivot.position.y = wheel_home_y[wheel_index] - suspension_offsets[wheel_index]
+        var spring_acceleration := (target_compression - suspension_offsets[wheel_index]) * 58.0 - suspension_velocities[wheel_index] * (suspension_damping * 1.65)
+        suspension_velocities[wheel_index] += spring_acceleration * delta
+        suspension_offsets[wheel_index] = clampf(suspension_offsets[wheel_index] + suspension_velocities[wheel_index] * delta, -suspension_travel * 0.48, suspension_travel)
+        suspension_impact[wheel_index] = move_toward(suspension_impact[wheel_index], 0.0, delta * 1.8)
+        pivot.position.y = wheel_home_y[wheel_index] - suspension_offsets[wheel_index] - suspension_impact[wheel_index]
     var incoming_velocity := velocity
     move_and_slide()
     if get_slide_collision_count() > 0 and collision_cooldown <= 0.0:
@@ -805,6 +812,8 @@ func _physics_process(delta: float) -> void:
             var impacted_wheel := impacted_side * 2 + impacted_axle
             if impacted_wheel >= 0 and impacted_wheel < wheel_condition.size():
                 wheel_condition[impacted_wheel] = maxf(0.0, wheel_condition[impacted_wheel] - impact_speed * 2.4)
+                suspension_impact[impacted_wheel] = minf(suspension_travel * 1.8, suspension_impact[impacted_wheel] + impact_speed * 0.009)
+                suspension_velocities[impacted_wheel] += impact_speed * 0.11
                 var damaged_wheel := wheel_nodes[impacted_wheel]
                 damaged_wheel.scale.y = lerpf(1.0, 0.82, 1.0 - wheel_condition[impacted_wheel] / 100.0)
             _add_crash_scuff(local_normal, impact_speed)
