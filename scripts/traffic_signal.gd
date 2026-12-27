@@ -38,6 +38,9 @@ func _phase_duration() -> float:
         _:
             return all_red_seconds
 
+func is_pedestrian_walk_allowed() -> bool:
+    return phase == 2 or phase == 5
+
 func is_green_for(direction_x: float) -> bool:
     if direction_x > 0.1:
         return phase == 0
