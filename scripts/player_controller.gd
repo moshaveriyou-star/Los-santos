@@ -84,6 +84,16 @@ func _toggle_optional_activity() -> void:
         if manager.has_method("toggle_optional_activity"):
             manager.toggle_optional_activity()
 
+func apply_outfit_variant() -> void:
+    var animator: Node = get_meta("animator")
+    if animator.has_method("apply_outfit_variant"):
+        animator.apply_outfit_variant(int(get_meta("outfit_variant", 0)))
+
+func apply_hair_variant() -> void:
+    var animator: Node = get_meta("animator")
+    if animator.has_method("apply_hair_variant"):
+        animator.apply_hair_variant(int(get_meta("hair_variant", 0)))
+
 func _apply_look(relative: Vector2) -> void:
     rotate_y(-relative.x * mouse_sensitivity)
     camera_pivot.rotate_x(-relative.y * mouse_sensitivity)
