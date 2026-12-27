@@ -120,7 +120,7 @@ func _pick_target() -> void:
 
 func _physics_process(delta: float) -> void:
     if crossing_mode:
-        var can_cross := is_instance_valid(crossing_signal) and crossing_signal.has_method("is_pedestrian_walk_allowed") and crossing_signal.is_pedestrian_walk_allowed()
+        var can_cross: bool = is_instance_valid(crossing_signal) and crossing_signal.has_method("is_pedestrian_walk_allowed") and crossing_signal.is_pedestrian_walk_allowed()
         if not crossing_started and can_cross:
             crossing_started = true
         if crossing_started:
