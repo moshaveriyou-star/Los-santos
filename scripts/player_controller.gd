@@ -412,7 +412,7 @@ func _notification(what: int) -> void:
 func _collect_vehicle_state() -> Array:
     var saved: Array = []
     for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
-        if not is_instance_valid(vehicle) or vehicle == current_vehicle:
+        if not is_instance_valid(vehicle):
             continue
         if vehicle.get("vehicle_style") == null:
             continue
