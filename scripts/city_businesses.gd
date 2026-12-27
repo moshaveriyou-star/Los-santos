@@ -24,6 +24,7 @@ var robbery_business: Node3D
 var save_path := "user://city_economy.json"
 
 func _ready() -> void:
+    add_to_group("business_manager")
     _load_cash()
     _build_notice()
     for data in BUSINESS_DATA:
@@ -37,9 +38,9 @@ func _process(delta: float) -> void:
     if robbery_timer > 0.0:
         robbery_timer -= delta
         if robbery_timer <= 0.0:
-            cash += 1800 if robbery_business != null and robbery_business.get_meta("kind") == "bank" else 350
+            cash += int(robbery_business.get_meta("robbery_reward", 350)) if is_instance_valid(robbery_business) else 350
             if is_instance_valid(wanted):
-                wanted.add_attention(3 if robbery_business.get_meta("kind") == "bank" else 2)
+                wanted.add_attention(int(robbery_business.get_meta("robbery_attention", 2))) if is_instance_valid(robbery_business) else wanted.add_attention(2)
             _save_cash()
             _say("برداشت داخل بازی انجام شد • موجودی: $%d" % cash)
             robbery_business = null
@@ -114,10 +115,25 @@ func _mat(color: Color) -> StandardMaterial3D:
     material.roughness = 0.78
     return material
 
-func interact(player_node: CharacterBody3D) -> void:
+func interact_nearby(player_node: CharacterBody3D) -> bool:
+    var nearest: Node3D = null
+    var nearest_distance := 5.5
+    for candidate in get_tree().get_nodes_in_group("city_business"):
+        if not is_instance_valid(candidate):
+            continue
+        var distance := player_node.global_position.distance_to(candidate.global_position + Vector3(0, 0, 3.5))
+        if distance < nearest_distance:
+            nearest = candidate
+            nearest_distance = distance
+    if nearest == null:
+        return false
+    _interact_business(player_node, nearest)
+    return true
+
+func _interact_business(player_node: CharacterBody3D, business: Node3D) -> void:
     player = player_node
-    var kind := String(get_meta("kind"))
-    var shop_name := String(get_meta("business_name"))
+    var kind := String(business.get_meta("kind"))
+    var shop_name := String(business.get_meta("business_name"))
     match kind:
         "customs":
             if cash < 450:
@@ -155,18 +171,18 @@ func interact(player_node: CharacterBody3D) -> void:
             _say("ظاهر تجهیزات بازی تغییر کرد • -$300")
         "market":
             _say("فروشگاه: خرید خوراکی و اقلام بازی با E. برای فعالیت سرقتی، تعامل دوباره را انتخاب کن.")
-            _begin_robbery(4.0, 350, 2)
+            _begin_robbery(4.0, 350, 2, business)
         "bank":
             _say("بانک: فعالیت سرقتی آرکید آغاز شد؛ پس از چند ثانیه پاداش و سطح تعقیب ثبت می‌شود.")
-            _begin_robbery(7.0, 1800, 3)
+            _begin_robbery(7.0, 1800, 3, business)
     _save_cash()
 
-func _begin_robbery(seconds: float, reward: int, attention: int) -> void:
+func _begin_robbery(seconds: float, reward: int, attention: int, business: Node3D) -> void:
     if robbery_timer > 0.0:
         _say("یک فعالیت در حال انجام است.")
         return
     robbery_timer = seconds
-    robbery_business = self
+    robbery_business = business
     set_meta("robbery_reward", reward)
     set_meta("robbery_attention", attention)
 
