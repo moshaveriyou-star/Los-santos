@@ -116,3 +116,8 @@ Missions are intended as optional side content; unrestricted free roaming, explo
 Two gyms are available in the city. Training at a gym improves separate chest, arm and leg muscle levels (five stages each), which visibly changes the protagonist's procedural model and is saved locally. Cardio sessions improve stamina capacity recovery; sprinting consumes stamina and walking/resting restores it. Gym sessions cost in-game cash.
 
 Los Santos Customs now offers more than paint: sport wheels, rear spoiler, sport bumper, tinted glass, lowered suspension, engine tuning, turbo and racing brakes. Visual parts change the vehicle model, while performance upgrades alter acceleration, top speed or braking response. These are currently runtime upgrades for the nearby compatible land vehicle; persistent per-vehicle garage storage and upgrades for aircraft/boats are future work.
+
+
+### Physical gym floor and equipment
+
+Both gyms now have visible, original 3D equipment arranged in a small training floor: a bench-press station with bar and plates, a dumbbell rack, a squat rack, and a treadmill with console. Walk up close to a labeled station and use the game's interact control to train directly there. Each station charges in-game cash, plays its matching looping exercise pose, briefly holds the protagonist at the equipment, and advances the corresponding saved muscle or cardio level. Training attributes cap at level five; maxed stations do not charge.
