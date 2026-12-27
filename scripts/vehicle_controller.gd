@@ -550,6 +550,10 @@ func repair_vehicle() -> void:
     acceleration = base_acceleration
     drag = base_drag
     crash_visual_tilt = Vector3.ZERO
+    for index in range(wheel_condition.size()):
+        wheel_condition[index] = 100.0
+        if index < wheel_nodes.size() and is_instance_valid(wheel_nodes[index]):
+            wheel_nodes[index].scale = Vector3.ONE
     for scar in damage_scars:
         if is_instance_valid(scar):
             scar.queue_free()
