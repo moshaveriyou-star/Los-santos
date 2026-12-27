@@ -11,6 +11,7 @@ var hull_roll := 0.0
 var throttle_lever: Node3D
 var wake_left: MeshInstance3D
 var wake_right: MeshInstance3D
+var wave_phase := 0.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -329,7 +330,12 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(wake_right):
         wake_right.scale = Vector3(0.35 + wake_scale*0.8,1.0,0.35 + wake_scale*0.75)
         wake_right.visible = wake_scale > 0.08
-    rotation.x = lerpf(rotation.x,sin(Time.get_ticks_msec()*0.0013)*0.018 - longitudinal/max_speed*0.035,1.8*delta)
+    wave_phase += delta * (1.5 + wake_scale*1.8)
+    var target_pitch := clampf(-longitudinal/max_speed*0.10,-0.12,0.08) + sin(wave_phase)*0.012
+    var target_roll := clampf(-steer*0.045 - lateral*0.006,-0.12,0.12)
+    rotation.x = lerpf(rotation.x,target_pitch,minf(delta*2.4,1.0))
+    hull_roll = lerpf(hull_roll,target_roll,minf(delta*2.8,1.0))
+    rotation.z = hull_roll
     _apply_buoyancy(delta)
     move_and_slide()
     if is_instance_valid(driver):
@@ -337,6 +343,9 @@ func _physics_process(delta: float) -> void:
         driver.global_rotation = Vector3(0.0,global_rotation.y,0.0)
 
 func _apply_buoyancy(delta: float) -> void:
-    var wave := sin(Time.get_ticks_msec() * 0.0018 + global_position.x * 0.08) * 0.045
+    var time := Time.get_ticks_msec() * 0.001
+    var wave_a := sin(time*1.45 + global_position.x*0.075 + global_position.z*0.035)
+    var wave_b := sin(time*0.92 - global_position.x*0.045 + global_position.z*0.065)
+    var wave := (wave_a*0.032 + wave_b*0.018)
     var target_y := waterline_y + wave
-    global_position.y = move_toward(global_position.y,target_y,0.9*delta)
+    global_position.y = move_toward(global_position.y,target_y,(0.72 + absf(velocity.z)*0.025)*delta)
