@@ -182,7 +182,7 @@ func _unhandled_input(event: InputEvent) -> void:
         _apply_look(event.relative)
     elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
         _apply_look(event.relative * 1.6)
-    if event.is_action_pressed("toggle_camera"):
+    if is_dead and event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_E]:\n        respawn_at_hospital()\n        return\n    if is_dead:\n        return\n    if event.is_action_pressed("toggle_camera"):
         toggle_camera()
     if event.is_action_pressed("interact"):
         _toggle_vehicle()
