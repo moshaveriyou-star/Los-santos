@@ -43,6 +43,9 @@ var left_panel: MeshInstance3D
 var right_panel: MeshInstance3D
 var hood_panel: MeshInstance3D
 var headlamp_nodes: Array[MeshInstance3D] = []
+var headlight_lights: Array[SpotLight3D] = []
+var headlights_enabled := false
+var headlights_manual_override := false
 var rear_lamp_nodes: Array[MeshInstance3D] = []
 var door_visuals: Array[MeshInstance3D] = []
 var door_damage := {"left": 0.0, "right": 0.0}
@@ -369,6 +372,19 @@ func _build_vehicle() -> void:
         headlamp.size = Vector3(0.42, 0.16, 0.07)
         _add_mesh(headlamp, Vector3(side * width * 0.34, 0.91, -length * 0.505), Color(0.86,0.91,0.82))
         headlamp_nodes.append(get_child(get_child_count() - 1) as MeshInstance3D)
+        var headlight := SpotLight3D.new()
+        headlight.name = "FunctionalHeadlight"
+        headlight.position = Vector3(side * width * 0.34, 0.91, -length * 0.535)
+        headlight.rotation = Vector3.ZERO
+        headlight.light_color = Color(1.0, 0.91, 0.76)
+        headlight.light_energy = 2.8
+        headlight.spot_range = 34.0
+        headlight.spot_angle = 34.0
+        headlight.spot_attenuation = 1.35
+        headlight.shadow_enabled = false
+        headlight.visible = false
+        add_child(headlight)
+        headlight_lights.append(headlight)
         var front_wiper := BoxMesh.new()
         front_wiper.size = Vector3(0.72,0.025,0.045)
         var wiper_angle := -0.10 if side < 0.0 else 0.10
@@ -523,6 +539,27 @@ func apply_road_roughness(world_position: Vector3) -> void:
     if speed_value > 8.0:
         velocity.y = maxf(velocity.y, 0.16)
 
+func _update_headlights() -> void:
+    for index in range(headlight_lights.size()):
+        var light := headlight_lights[index]
+        if is_instance_valid(light):
+            var damage := float(panel_damage["front"])
+            light.visible = headlights_enabled and damage < 0.96
+            light.light_energy = 2.8 * (1.0 - damage * 0.88)
+    for index in range(headlamp_nodes.size()):
+        var lamp := headlamp_nodes[index]
+        if is_instance_valid(lamp):
+            var material := lamp.material_override as StandardMaterial3D
+            if material != null:
+                material.emission_enabled = headlights_enabled and float(panel_damage["front"]) < 0.96
+                material.emission = Color(1.0, 0.88, 0.66)
+                material.emission_energy_multiplier = 1.25 if headlights_enabled and float(panel_damage["front"]) < 0.96 else 0.0
+
+func set_mobile_headlights(active: bool) -> void:
+    headlights_manual_override = true
+    headlights_enabled = active
+    _update_headlights()
+
 func _update_damage_effects(is_drifting: bool) -> void:
     for emitter in drift_smoke_emitters:
         if is_instance_valid(emitter):
@@ -666,6 +703,9 @@ func _refresh_component_damage() -> void:
             var mat := lamp.material_override as StandardMaterial3D
             if mat != null:
                 mat.albedo_color = Color(0.86,0.91,0.82).lerp(Color(0.24,0.12,0.08), damage * 0.82)
+            if index < headlight_lights.size() and is_instance_valid(headlight_lights[index]):
+                headlight_lights[index].light_energy = 2.8 * (1.0 - damage * 0.88)
+                headlight_lights[index].visible = headlights_enabled and damage < 0.96
     for lamp in rear_lamp_nodes:
         if is_instance_valid(lamp):
             lamp.scale = Vector3(1.0 - rear * 0.38, 1.0 - rear * 0.30, 1.0)
@@ -949,6 +989,16 @@ func set_mobile_handbrake(active: bool) -> void:
     mobile_handbrake = active
 
 func _physics_process(delta: float) -> void:
+    if Input.is_action_just_pressed("vehicle_lights") and driver != null:
+        headlights_manual_override = true
+        headlights_enabled = not headlights_enabled
+    if not headlights_manual_override:
+        var world_controller := get_tree().get_first_node_in_group("world_controller")
+        if world_controller != null:
+            var cycle := float(world_controller.get("day_cycle"))
+            var daylight := maxf(0.06, sin(cycle * TAU))
+            headlights_enabled = daylight <= 0.34
+    _update_headlights()
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
     crash_visual_tilt = crash_visual_tilt.lerp(Vector3.ZERO, minf(delta * 5.5, 1.0))
     body_motion_tilt = body_motion_tilt.lerp(Vector3.ZERO, minf(delta * 4.2, 1.0))
