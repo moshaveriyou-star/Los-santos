@@ -199,6 +199,11 @@ func _interact_business(player_node: CharacterBody3D, business: Node3D) -> void:
     _save_cash()
     _refresh_cash()
 
+func add_cash(amount: int) -> void:
+    cash = maxi(0, cash + amount)
+    _save_cash()
+    _refresh_cash()
+
 func _refresh_cash() -> void:
     if is_instance_valid(cash_label):
         cash_label.text = "$%d" % cash
