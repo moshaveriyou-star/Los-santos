@@ -18,6 +18,8 @@ var right_aileron: Node3D
 var elevator_surface: Node3D
 var rudder_surface: Node3D
 var landing_wheels: Array[Node3D] = []
+var rotor_blur: MeshInstance3D
+var engine_glows: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -81,6 +83,20 @@ func _build_aircraft() -> void:
         cross.rotation.y = PI * 0.5
         cross.material_override = b.material_override
         rotor.add_child(cross)
+        rotor_blur = MeshInstance3D.new()
+        var blur_mesh := CylinderMesh.new()
+        blur_mesh.top_radius = 4.15
+        blur_mesh.bottom_radius = 4.15
+        blur_mesh.height = 0.018
+        rotor_blur.mesh = blur_mesh
+        rotor_blur.position.y = 0.025
+        var blur_mat := StandardMaterial3D.new()
+        blur_mat.albedo_color = Color(0.28,0.32,0.35,0.12)
+        blur_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        blur_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        rotor_blur.material_override = blur_mat
+        rotor_blur.visible = false
+        rotor.add_child(rotor_blur)
         _box(Vector3(0.3, 0.12, 1.0), Vector3(0, 0.45, 0.1), Color(0.08, 0.09, 0.1))
         # Tail rotor and landing skids give the helicopter a complete silhouette.
         tail_rotor = Node3D.new()
@@ -253,6 +269,22 @@ func _build_aircraft_exterior_details(paint: Color) -> void:
             exhaust.rotation.x = PI*0.5
             exhaust.material_override = _mat(Color(0.035,0.04,0.045),0.7)
             add_child(exhaust)
+            var exhaust_glow := MeshInstance3D.new()
+            var glow_mesh := SphereMesh.new()
+            glow_mesh.radius = 0.22
+            glow_mesh.height = 0.36
+            exhaust_glow.mesh = glow_mesh
+            exhaust_glow.position = Vector3(side*3.1,0.64,1.31)
+            var glow_mat := StandardMaterial3D.new()
+            glow_mat.albedo_color = Color(0.95,0.30,0.06,0.72)
+            glow_mat.emission_enabled = true
+            glow_mat.emission = Color(1.0,0.20,0.025)
+            glow_mat.emission_energy_multiplier = 1.2
+            glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            exhaust_glow.material_override = glow_mat
+            exhaust_glow.scale = Vector3.ONE * 0.18
+            add_child(exhaust_glow)
+            engine_glows.append(exhaust_glow)
             var wing_light := MeshInstance3D.new()
             wing_light.mesh = _box_mesh(0.20,0.12,0.24)
             wing_light.position = Vector3(side*5.72,1.08,0.10)
@@ -399,10 +431,17 @@ func exit() -> void:
 func _physics_process(delta: float) -> void:
     if rotor != null:
         rotor.rotate_y(delta * (18.0 if driver != null else 3.0))
+    if is_instance_valid(rotor_blur):
+        rotor_blur.visible = driver != null
     if tail_rotor != null:
         tail_rotor.rotate_z(delta * (24.0 if driver != null else 2.0))
     if propeller != null:
         propeller.rotate_z(delta * (28.0 if driver != null else 2.0))
+    var glow_strength := clampf(absf(mobile_input.y),0.0,1.0) if driver != null else 0.0
+    for glow in engine_glows:
+        if is_instance_valid(glow):
+            var glow_scale := 0.18 + glow_strength*0.82
+            glow.scale = glow.scale.lerp(Vector3.ONE*glow_scale,minf(delta*5.0,1.0))
     if driver == null:
         velocity = velocity.move_toward(Vector3.ZERO, 2.0 * delta)
         move_and_slide()
