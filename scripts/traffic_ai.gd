@@ -15,6 +15,10 @@ var current_speed := 0.0
 var stop_timer := 0.0
 var signal_controller: Node = null
 var _rng := RandomNumberGenerator.new()
+var body_mesh: MeshInstance3D
+var front_wheels: Array[MeshInstance3D] = []
+var rear_wheels: Array[MeshInstance3D] = []
+var model_length := 3.1
 
 func _ready() -> void:
     add_to_group("traffic")
@@ -22,22 +26,85 @@ func _ready() -> void:
     _build_car()
 
 func _build_car() -> void:
-    var body := MeshInstance3D.new()
+    var styles := ["sedan","compact","suv","van","pickup","sports","wagon","taxi"]
+    var style := styles[_rng.randi_range(0,styles.size()-1)]
+    var width := 1.65
+    model_length = 3.1
+    var body_height := 0.65
+    match style:
+        "compact":
+            width = 1.48
+            model_length = 2.65
+            body_height = 0.58
+        "suv":
+            width = 1.82
+            model_length = 3.45
+            body_height = 0.82
+        "van":
+            width = 1.86
+            model_length = 3.8
+            body_height = 0.86
+        "pickup":
+            width = 1.78
+            model_length = 3.55
+        "sports":
+            model_length = 3.45
+            body_height = 0.55
+        "wagon":
+            model_length = 3.55
+        "taxi":
+            body_height = 0.68
+    body_mesh = MeshInstance3D.new()
     var box := BoxMesh.new()
-    box.size = Vector3(1.65, 0.65, 3.1)
-    body.mesh = box
-    body.position.y = 0.65
+    box.size = Vector3(width, body_height, model_length)
+    body_mesh.mesh = box
+    body_mesh.position.y = 0.65
     var mat := StandardMaterial3D.new()
     mat.albedo_color = Color(
         _rng.randf_range(0.16, 0.48),
         _rng.randf_range(0.22, 0.48),
         _rng.randf_range(0.30, 0.68)
     )
-    body.material_override = mat
-    add_child(body)
+    body_mesh.material_override = mat
+    add_child(body_mesh)
+    var cabin := MeshInstance3D.new()
+    var cabin_mesh := BoxMesh.new()
+    cabin_mesh.size = Vector3(width * 0.76, 0.56 if style in ["compact","sports"] else 0.76, model_length * 0.48)
+    cabin.mesh = cabin_mesh
+    cabin.position = Vector3(0,1.22,-0.12)
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.12,0.22,0.28)
+    cabin.material_override = glass
+    add_child(cabin)
+    if style == "pickup":
+        var bed := MeshInstance3D.new()
+        var bed_mesh := BoxMesh.new()
+        bed_mesh.size = Vector3(width * 0.78,0.28,0.82)
+        bed.mesh = bed_mesh
+        bed.position = Vector3(0,0.98,model_length * 0.32)
+        bed.material_override = mat
+        add_child(bed)
+    for side in [-1.0,1.0]:
+        for z in [-model_length * 0.32,model_length * 0.32]:
+            var wheel := MeshInstance3D.new()
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.30 if style in ["suv","pickup"] else 0.25
+            wheel_mesh.bottom_radius = wheel_mesh.top_radius
+            wheel_mesh.height = 0.16
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(side * width * 0.51,0.34,z)
+            wheel.rotation.z = PI * 0.5
+            var wheel_mat := StandardMaterial3D.new()
+            wheel_mat.albedo_color = Color(0.035,0.035,0.04)
+            wheel.material_override = wheel_mat
+            add_child(wheel)
+            if z < 0.0:
+                front_wheels.append(wheel)
+            else:
+                rear_wheels.append(wheel)
 
     var shape := BoxShape3D.new()
-    shape.size = Vector3(1.7, 1.0, 3.2)
+    shape.size = Vector3(width, 1.0, model_length + 0.1)
     var collision := CollisionShape3D.new()
     collision.shape = shape
     collision.position.y = 0.6
@@ -125,3 +192,5 @@ func _apply_motion(delta: float) -> void:
     if not is_on_floor():
         velocity.y -= 18.0 * delta
     move_and_slide()
+    for wheel in front_wheels + rear_wheels:
+        wheel.rotate_x(-current_speed * delta / 0.30)
