@@ -825,9 +825,10 @@ func repair_vehicle() -> void:
     for node in headlamp_nodes + rear_lamp_nodes:
         if is_instance_valid(node):
             node.scale = Vector3.ONE
-    for door in door_visuals:
+    for door_index in range(door_visuals.size()):
+        var door := door_visuals[door_index]
         if is_instance_valid(door):
-            door.position = Vector3(-0.38 if door == door_visuals[0] else 0.38, 0.0, 0.02)
+            door.position = Vector3(0.38 if door_index == 0 else -0.38, 0.0, 0.02)
             door.rotation = Vector3.ZERO
             door.scale = Vector3.ONE
     _refresh_damage_visuals()
