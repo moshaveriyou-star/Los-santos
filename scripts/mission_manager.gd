@@ -20,6 +20,7 @@ var toast_time := 0.0
 var save_path := "user://sandbox_progress.json"
 
 func _ready() -> void:
+    add_to_group("mission_manager")
     _load_progress()
     _build_marker()
     _build_hud()
@@ -51,9 +52,8 @@ func _process(delta: float) -> void:
             _save_progress()
             _refresh_hud()
     elif stage == 2:
-        # Keep the completed result visible briefly, then offer the next contract.
-        toast_time = maxf(toast_time, 0.01)
-        if toast_label.text == "" and toast_time <= 0.01:
+        # Close the optional contract after its completion toast disappears.
+        if toast_label.text == "":
             mission_index = (mission_index + 1) % DESTINATIONS.size()
             stage = 0
             active = false
