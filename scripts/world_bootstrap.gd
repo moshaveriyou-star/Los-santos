@@ -830,6 +830,41 @@ func _building(pos: Vector3, size: Vector3, color: Color, seed: int) -> void:
                 var wy := pos.y - size.y * 0.5 + float(floor_index) * 2.6
                 _visual(window, Vector3(wx, wy, wz), Color(0.16, 0.29, 0.36) if (seed + floor_index + column) % 4 == 0 else Color(0.22, 0.31, 0.35))
 
+    # Add windows on the two side elevations so buildings read as complete
+    # structures from intersections, not just from the main street.
+    for floor_index in range(1, floors + 1):
+        for side in [-1, 1]:
+            for column in range(2):
+                var side_window := BoxMesh.new()
+                side_window.size = Vector3(0.08, 1.05, 0.72)
+                var wz_side := pos.z + (float(column) - 0.5) * (size.z * 0.48)
+                var wx_side := pos.x + float(side) * (size.x * 0.5 + 0.045)
+                var wy_side := pos.y - size.y * 0.5 + float(floor_index) * 2.6
+                var glass_tint := Color(0.13, 0.23, 0.30) if (seed + floor_index + column + side) % 4 == 0 else Color(0.25, 0.34, 0.38)
+                _visual(side_window, Vector3(wx_side, wy_side, wz_side), glass_tint)
+
+    # Recessed-looking vertical facade piers and floor ledges add scale and depth.
+    var pier_mat := color.darkened(0.18)
+    for side in [-1, 1]:
+        for column in range(3):
+            var pier := BoxMesh.new()
+            pier.size = Vector3(0.12, size.y * 0.92, 0.16)
+            var pier_x := pos.x + (float(column) - 1.0) * (size.x * 0.43)
+            _visual(pier, Vector3(pier_x, pos.y, pos.z + float(side) * (size.z * 0.5 + 0.10)), pier_mat)
+    for floor_index in range(1, floors + 1):
+        var ledge := BoxMesh.new()
+        ledge.size = Vector3(size.x + 0.18, 0.075, 0.18)
+        _visual(ledge, Vector3(pos.x, pos.y - size.y * 0.5 + float(floor_index) * 2.6 - 0.68, pos.z + size.z * 0.5 + 0.09), color.darkened(0.12))
+
+    # A small rooftop service unit gives taller blocks a recognizable skyline silhouette.
+    if seed % 3 == 0 and size.y > 14.0:
+        var rooftop_unit := BoxMesh.new()
+        rooftop_unit.size = Vector3(1.45, 0.72, 1.1)
+        _visual(rooftop_unit, pos + Vector3(size.x * 0.22, size.y * 0.5 + 0.58, -size.z * 0.16), Color(0.27, 0.29, 0.30))
+        var vent := BoxMesh.new()
+        vent.size = Vector3(1.12, 0.16, 0.82)
+        _visual(vent, pos + Vector3(size.x * 0.22, size.y * 0.5 + 1.02, -size.z * 0.16), Color(0.13, 0.15, 0.16))
+
 func _visual(mesh: Mesh, pos: Vector3, color: Color) -> void:
     var instance := MeshInstance3D.new()
     instance.mesh = mesh
