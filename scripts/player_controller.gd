@@ -32,6 +32,7 @@ var muscle_legs := 0
 var cardio_level := 0
 var stamina := 100.0
 var stamina_regen := 18.0
+var training_timer := 0.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -238,6 +239,8 @@ func train_muscle(group_name: String, amount: int = 1) -> void:
         "arms": muscle_arms = mini(5, muscle_arms + amount)
         "legs": muscle_legs = mini(5, muscle_legs + amount)
     _apply_muscle_visuals()
+    training_timer = 2.4
+    velocity = Vector3.ZERO
     var animator: Node = get_meta("animator")
     if animator.has_method("play"):
         animator.play("workout_" + group_name)
@@ -247,6 +250,8 @@ func train_cardio(amount: int = 1) -> void:
     cardio_level = mini(5, cardio_level + amount)
     stamina = 100.0
     stamina_regen = 18.0 + float(cardio_level) * 3.0
+    training_timer = 2.4
+    velocity = Vector3.ZERO
     var animator: Node = get_meta("animator")
     if animator.has_method("play"):
         animator.play("workout_cardio")
@@ -430,6 +435,12 @@ func _physics_process(delta: float) -> void:
     damage_cooldown = maxf(0.0, damage_cooldown - delta)
     if is_dead:
         velocity = Vector3.ZERO
+        return
+    if training_timer > 0.0:
+        training_timer = maxf(0.0, training_timer - delta)
+        velocity = Vector3.ZERO
+        move_and_slide()
+        mobile_hud.set_stamina(stamina)
         return
     if global_position.y < -18.0:
         die()
