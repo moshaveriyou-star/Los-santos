@@ -523,6 +523,24 @@ func _purchase_option(action: String) -> void:
         "engine": cost = 900
         "turbo": cost = 1200
         "brakes": cost = 600
+    if action in ["gym_chest","gym_arms","gym_legs","gym_cardio"] and is_instance_valid(player):
+        var training_key := action.trim_prefix("gym_")
+        var training_level := player.cardio_level if training_key == "cardio" else int(player.get("muscle_" + training_key))
+        if training_level >= 5:
+            _say("این بخش به حداکثر سطح رسیده است.")
+            return
+    if action in ["wheels","spoiler","bumper","tint","suspension","engine","turbo","brakes"]:
+        var nearby_upgrade_vehicle: Node = null
+        for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+            if is_instance_valid(candidate) and player.global_position.distance_to(candidate.global_position) < 14.0 and candidate.has_method("apply_vehicle_upgrade"):
+                nearby_upgrade_vehicle = candidate
+                break
+        if nearby_upgrade_vehicle == null:
+            _say("برای ارتقای خودرو باید کنار آن باشی.")
+            return
+        if nearby_upgrade_vehicle.get("upgrade_parts") is Dictionary and nearby_upgrade_vehicle.upgrade_parts.has(action):
+            _say("این قطعه از قبل نصب شده است.")
+            return
     if cost > 0 and cash < cost:
         _say("موجودی کافی نیست.")
         return
@@ -554,6 +572,8 @@ func _purchase_option(action: String) -> void:
         "snack":
             _say("خوراکی خریدی؛ سلامتی بازی بازیابی شد.")
             player.health = minf(100.0, player.health + 20.0)
+            if is_instance_valid(player.mobile_hud):
+                player.mobile_hud.set_health(player.health)
         "gym_chest", "gym_arms", "gym_legs":
             var muscle_key := action.trim_prefix("gym_")
             player.train_muscle(muscle_key, 1)
