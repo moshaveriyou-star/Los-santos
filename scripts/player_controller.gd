@@ -164,6 +164,7 @@ func take_damage(amount: float) -> void:
     if is_dead or amount <= 0.0:
         return
     health = maxf(0.0, health - amount)
+    mobile_hud.set_health(health)
     if health <= 0.0:
         die()
 
@@ -206,6 +207,7 @@ func respawn_at_hospital() -> void:
     rotation.y = PI
     velocity = Vector3.ZERO
     health = 100.0
+    mobile_hud.set_health(health)
     is_dead = false
     if is_instance_valid(wanted_system):
         wanted_system.clear_wanted_level()
