@@ -272,8 +272,13 @@ func _boat_mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
 
-func animate_door(_open: bool) -> void:
-    pass
+func animate_door(open: bool) -> void:
+    if not is_instance_valid(cabin_door):
+        return
+    var target_angle := deg_to_rad(72.0 if open else 0.0)
+    var tween := create_tween()
+    tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    tween.tween_property(cabin_door,"rotation:y",target_angle,0.34)
 
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
