@@ -105,6 +105,12 @@ func _setup_mobile_hud() -> void:
     mobile_hud.camera_pressed.connect(toggle_camera)
     mobile_hud.interact_pressed.connect(_toggle_vehicle)
     mobile_hud.activity_pressed.connect(_toggle_optional_activity)
+    mobile_hud.trunk_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_trunk"):
+            current_vehicle.mobile_toggle_trunk())
+    mobile_hud.rear_seats_pressed.connect(func():
+        if current_vehicle != null and is_instance_valid(current_vehicle) and current_vehicle.has_method("mobile_toggle_rear_seats"):
+            current_vehicle.mobile_toggle_rear_seats())
     mobile_hud.save_pressed.connect(_save_game)
 
 func _setup_death_screen() -> void:
@@ -462,6 +468,7 @@ func _physics_process(delta: float) -> void:
     if in_vehicle_transition:
         return
     if current_vehicle != null and is_instance_valid(current_vehicle):
+        mobile_hud.set_vehicle_mode(true)
         current_vehicle.set_mobile_input(mobile_move)
         if current_vehicle.has_method("set_mobile_handbrake"):
             current_vehicle.set_mobile_handbrake(mobile_handbrake)
@@ -475,6 +482,7 @@ func _physics_process(delta: float) -> void:
         animator.play("drive")
         return
     mobile_hud.speed_label.visible = false
+    mobile_hud.set_vehicle_mode(false)
     var foot_camera_target := Vector3(0.0, 0.05, 0.0) if first_person else Vector3(0.0, 0.25, 4.3)
     camera.position = camera.position.lerp(foot_camera_target, minf(delta * 5.0, 1.0))
     camera.fov = lerpf(camera.fov, camera_default_fov, minf(delta * 3.0, 1.0))
