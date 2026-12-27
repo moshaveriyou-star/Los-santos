@@ -743,6 +743,98 @@ func _build_vehicle_interior(width: float, length: float) -> void:
         door_handle_mesh.size = Vector3(0.035,0.035,0.16)
         _add_mesh(door_handle_mesh, Vector3(side * width * 0.405,1.20,-0.05), Color(0.55,0.57,0.58))
 
+    # Tailor the cabin layout and trim to each vehicle class instead of reusing
+    # one generic interior for the entire traffic fleet.
+    match vehicle_style:
+        "sports", "muscle":
+            for side in [-1.0, 1.0]:
+                var bolster := BoxMesh.new()
+                bolster.size = Vector3(0.10, 0.42, 0.42)
+                _add_mesh(bolster, Vector3(side * width * 0.23 + side * 0.13, 1.34, -0.43), Color(0.055, 0.06, 0.068))
+            var sport_trim := BoxMesh.new()
+            sport_trim.size = Vector3(width * 0.72, 0.025, 0.045)
+            _add_mesh(sport_trim, Vector3(0, 1.385, -1.02), Color(0.72, 0.12, 0.055) if vehicle_style == "sports" else Color(0.16, 0.28, 0.68))
+            for side in [-1.0, 1.0]:
+                var paddle := BoxMesh.new()
+                paddle.size = Vector3(0.025, 0.14, 0.055)
+                _add_mesh(paddle, Vector3(-width * 0.23 + side * 0.22, 1.43, -0.88), Color(0.42, 0.44, 0.46))
+        "suv", "offroad":
+            var overhead := BoxMesh.new()
+            overhead.size = Vector3(0.42, 0.10, 0.22)
+            _add_mesh(overhead, Vector3(0, 1.91, -0.30), Color(0.045, 0.052, 0.058))
+            for side in [-1.0, 1.0]:
+                var grab := BoxMesh.new()
+                grab.size = Vector3(0.30, 0.045, 0.055)
+                _add_mesh(grab, Vector3(side * width * 0.36, 1.83, -0.15), Color(0.18, 0.19, 0.20))
+            var rugged_console := BoxMesh.new()
+            rugged_console.size = Vector3(0.22, 0.18, 0.40)
+            _add_mesh(rugged_console, Vector3(0.0, 1.12, 0.30), Color(0.09, 0.10, 0.095))
+            var terrain_selector := CylinderMesh.new()
+            terrain_selector.top_radius = 0.045
+            terrain_selector.bottom_radius = 0.035
+            terrain_selector.height = 0.18
+            var terrain_node := MeshInstance3D.new()
+            terrain_node.mesh = terrain_selector
+            terrain_node.position = Vector3(0.0, 1.27, 0.27)
+            terrain_node.material_override = _mat_vehicle(Color(0.22, 0.24, 0.20))
+            add_child(terrain_node)
+        "van", "delivery":
+            var partition := BoxMesh.new()
+            partition.size = Vector3(width * 0.72, 0.72, 0.055)
+            _add_mesh(partition, Vector3(0, 1.43, 0.58), Color(0.22, 0.23, 0.22))
+            for side in [-1.0, 1.0]:
+                var cargo_rail := BoxMesh.new()
+                cargo_rail.size = Vector3(0.055, 0.055, 1.10)
+                _add_mesh(cargo_rail, Vector3(side * width * 0.34, 1.12, 1.35), Color(0.48, 0.49, 0.47))
+            var utility_console := BoxMesh.new()
+            utility_console.size = Vector3(0.42, 0.12, 0.24)
+            _add_mesh(utility_console, Vector3(0, 1.12, 0.18), Color(0.16, 0.17, 0.16))
+            if vehicle_style == "delivery":
+                var dispatch_screen := BoxMesh.new()
+                dispatch_screen.size = Vector3(0.20, 0.13, 0.025)
+                _add_mesh(dispatch_screen, Vector3(0.0, 1.40, -0.67), Color(0.06, 0.24, 0.18))
+        "pickup":
+            var transfer_case := BoxMesh.new()
+            transfer_case.size = Vector3(0.18, 0.20, 0.32)
+            _add_mesh(transfer_case, Vector3(0.30, 1.13, 0.22), Color(0.11, 0.12, 0.12))
+            var grab_bar := BoxMesh.new()
+            grab_bar.size = Vector3(0.045, 0.045, 0.46)
+            _add_mesh(grab_bar, Vector3(-width * 0.40, 1.78, -0.12), Color(0.28, 0.29, 0.29))
+            var floor_mat := BoxMesh.new()
+            floor_mat.size = Vector3(width * 0.72, 0.025, length * 0.42)
+            _add_mesh(floor_mat, Vector3(0, 1.055, 0.48), Color(0.12, 0.12, 0.11))
+        "taxi":
+            var meter := BoxMesh.new()
+            meter.size = Vector3(0.24, 0.11, 0.16)
+            _add_mesh(meter, Vector3(0.42, 1.48, -0.77), Color(0.035, 0.10, 0.065))
+            var meter_glow := BoxMesh.new()
+            meter_glow.size = Vector3(0.16, 0.012, 0.012)
+            _add_mesh(meter_glow, Vector3(0.42, 1.50, -0.86), Color(0.18, 0.85, 0.34))
+            var radio := BoxMesh.new()
+            radio.size = Vector3(0.30, 0.09, 0.16)
+            _add_mesh(radio, Vector3(0.0, 1.13, 0.28), Color(0.045, 0.05, 0.055))
+        "wagon":
+            var cargo_floor := BoxMesh.new()
+            cargo_floor.size = Vector3(width * 0.68, 0.035, 0.72)
+            _add_mesh(cargo_floor, Vector3(0, 1.045, 1.30), Color(0.12, 0.13, 0.14))
+            for side in [-1.0, 1.0]:
+                var cargo_hook := TorusMesh.new()
+                cargo_hook.inner_radius = 0.018
+                cargo_hook.outer_radius = 0.032
+                var hook_node := MeshInstance3D.new()
+                hook_node.mesh = cargo_hook
+                hook_node.position = Vector3(side * width * 0.30, 1.09, 1.45)
+                hook_node.material_override = _mat_vehicle(Color(0.48, 0.49, 0.50))
+                add_child(hook_node)
+        "compact", "hatchback":
+            var compact_console := BoxMesh.new()
+            compact_console.size = Vector3(0.25, 0.10, 0.28)
+            _add_mesh(compact_console, Vector3(0, 1.10, 0.24), Color(0.09, 0.10, 0.11))
+            var parcel_shelf := BoxMesh.new()
+            parcel_shelf.size = Vector3(width * 0.66, 0.045, 0.32)
+            _add_mesh(parcel_shelf, Vector3(0, 1.38, 1.12), Color(0.075, 0.08, 0.085))
+        _:
+            pass
 func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
     var mesh := BoxMesh.new()
     mesh.size = Vector3(x,y,z)
