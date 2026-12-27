@@ -33,6 +33,7 @@ var cardio_level := 0
 var stamina := 100.0
 var stamina_regen := 18.0
 var training_timer := 0.0
+var was_on_floor := false
 
 func _ready() -> void:
     add_to_group("player")
@@ -456,7 +457,8 @@ func _physics_process(delta: float) -> void:
         return
     mobile_hud.speed_label.visible = false
     mobile_hud.set_stamina(stamina)
-    if not is_on_floor():
+    was_on_floor = is_on_floor()
+    if not was_on_floor:
         velocity.y -= gravity * delta
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
@@ -466,12 +468,18 @@ func _physics_process(delta: float) -> void:
     if mobile_move.length() > 0.12:
         input_dir = mobile_move
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+    if direction.length() > 0.01:
+        var animator_root: Node3D = get_meta("animator")
+        var facing_angle := atan2(-input_dir.x, -input_dir.y)
+        animator_root.rotation.y = rotate_toward(animator_root.rotation.y, facing_angle, 10.0 * delta)
     var running := Input.is_key_pressed(KEY_SHIFT) or mobile_running
     var current_speed := run_speed if running and stamina > 1.0 else walk_speed
     if running and direction.length() > 0.01:
         stamina = maxf(0.0, stamina - (13.0 - float(cardio_level) * 1.2) * delta)
     else:
         stamina = minf(100.0, stamina + stamina_regen * delta)
+    if not was_on_floor and velocity.y < -1.0 and not animator.is_playing("jump"):
+        animator.play("fall")
     if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
@@ -483,6 +491,8 @@ func _physics_process(delta: float) -> void:
         if is_on_floor() and not animator.is_playing("jump"):
             animator.play("idle")
     move_and_slide()
+    if not was_on_floor and is_on_floor():
+        animator.play("land", 0.06)
     if damage_cooldown <= 0.0:
         for collision_index in range(get_slide_collision_count()):
             var hit := get_slide_collision(collision_index)
