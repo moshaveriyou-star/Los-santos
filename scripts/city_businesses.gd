@@ -240,6 +240,18 @@ func _mat(color: Color) -> StandardMaterial3D:
     return material
 
 func interact_nearby(player_node: CharacterBody3D) -> bool:
+    var nearest_station: Node3D = null
+    var station_distance := 3.8
+    for station in get_tree().get_nodes_in_group("gym_station"):
+        if not is_instance_valid(station):
+            continue
+        var distance := player_node.global_position.distance_to(station.global_position)
+        if distance < station_distance:
+            nearest_station = station
+            station_distance = distance
+    if nearest_station != null:
+        _use_gym_station(player_node, nearest_station)
+        return true
     var nearest: Node3D = null
     var nearest_distance := 5.5
     for candidate in get_tree().get_nodes_in_group("city_business"):
@@ -253,6 +265,25 @@ func interact_nearby(player_node: CharacterBody3D) -> bool:
         return false
     _interact_business(player_node, nearest)
     return true
+
+func _use_gym_station(player_node: CharacterBody3D, station: Node3D) -> void:
+    if is_instance_valid(shop_panel) and shop_panel.visible:
+        _close_shop()
+        return
+    player = player_node
+    var station_type := String(station.get_meta("station_type","chest"))
+    var cost := 90 if station_type == "cardio" else 120
+    if cash < cost:
+        _say("برای این تمرین پول کافی نداری.")
+        return
+    cash -= cost
+    if station_type == "cardio":
+        player.train_cardio(1)
+    else:
+        player.train_muscle(station_type, 1)
+    _save_cash()
+    _refresh_cash()
+    _say("تمرین %s انجام شد • پیشرفت ثبت شد" % String(station.get_meta("station_name","GYM")))
 
 func _interact_business(player_node: CharacterBody3D, business: Node3D) -> void:
     if is_instance_valid(shop_panel) and shop_panel.visible:
