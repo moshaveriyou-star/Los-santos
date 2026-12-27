@@ -29,11 +29,15 @@ var notice_timer := 0.0
 var robbery_timer := 0.0
 var robbery_business: Node3D
 var save_path := "user://city_economy.json"
+var shop_layer: CanvasLayer
+var shop_panel: PanelContainer
+var selected_business: Node3D
 
 func _ready() -> void:
     add_to_group("business_manager")
     _load_cash()
     _build_notice()
+    _build_shop_ui()
     for data in BUSINESS_DATA:
         _spawn_business(data)
 
@@ -152,52 +156,143 @@ func interact_nearby(player_node: CharacterBody3D) -> bool:
     return true
 
 func _interact_business(player_node: CharacterBody3D, business: Node3D) -> void:
+    if is_instance_valid(shop_panel) and shop_panel.visible:
+        _close_shop()
+        return
     player = player_node
-    var kind := String(business.get_meta("kind"))
-    var shop_name := String(business.get_meta("business_name"))
+    selected_business = business
+    _open_shop(String(business.get_meta("kind")), String(business.get_meta("business_name")))
+
+func _build_shop_ui() -> void:
+    shop_layer = CanvasLayer.new()
+    shop_layer.layer = 22
+    add_child(shop_layer)
+    shop_panel = PanelContainer.new()
+    shop_panel.anchor_left = 0.5
+    shop_panel.anchor_right = 0.5
+    shop_panel.anchor_top = 0.5
+    shop_panel.anchor_bottom = 0.5
+    shop_panel.offset_left = -190
+    shop_panel.offset_right = 190
+    shop_panel.offset_top = -220
+    shop_panel.offset_bottom = 220
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.035, 0.055, 0.075, 0.96)
+    style.border_color = Color(0.35, 0.68, 0.82, 0.95)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(16)
+    style.content_margin_left = 18
+    style.content_margin_right = 18
+    style.content_margin_top = 16
+    style.content_margin_bottom = 16
+    shop_panel.add_theme_stylebox_override("panel", style)
+    shop_layer.add_child(shop_panel)
+    shop_panel.visible = false
+
+func _open_shop(kind: String, shop_name: String) -> void:
+    for child in shop_panel.get_children():
+        child.queue_free()
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 10)
+    shop_panel.add_child(column)
+    var title := Label.new()
+    title.text = shop_name
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 25)
+    title.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+    column.add_child(title)
+    var balance := Label.new()
+    balance.text = "موجودی: $%d" % cash
+    balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    balance.add_theme_color_override("font_color", Color(0.35, 0.96, 0.58))
+    column.add_child(balance)
+    var options: Array[Dictionary] = []
     match kind:
         "customs":
-            if cash < 450:
-                _say("برای ارتقای خودرو $450 لازم داری.")
-                return
-            cash -= 450
-            for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
-                if is_instance_valid(vehicle) and player.global_position.distance_to(vehicle.global_position) < 12.0 and vehicle.has_method("set_custom_paint"):
-                    vehicle.set_custom_paint(Color(randf_range(0.15,0.95),randf_range(0.15,0.95),randf_range(0.15,0.95)))
-            _say("Los Santos Customs • رنگ و تیون ظاهری خودرو تغییر کرد. -$450")
+            options = [{"label":"رنگ قرمز اسپرت • $450","action":"paint_red"},{"label":"رنگ آبی متالیک • $450","action":"paint_blue"},{"label":"رنگ مشکی لوکس • $450","action":"paint_black"},{"label":"رنگ طلایی • $450","action":"paint_gold"}]
         "clothes":
-            if cash < 180:
-                _say("لباس جدید $180 قیمت دارد.")
-                return
-            cash -= 180
-            player.set_meta("outfit_variant", int(player.get_meta("outfit_variant",0))+1)
-            if player.has_method("apply_outfit_variant"):
-                player.apply_outfit_variant()
-            _say("استایل جدید خریدی: %s • -$180" % shop_name)
+            options = [{"label":"استایل خیابانی • $180","action":"outfit_1"},{"label":"استایل اسپرت • $180","action":"outfit_2"},{"label":"استایل رسمی • $180","action":"outfit_3"},{"label":"استایل شب • $180","action":"outfit_4"}]
         "barber":
-            if cash < 90:
-                _say("اصلاح مو $90 قیمت دارد.")
-                return
-            cash -= 90
-            player.set_meta("hair_variant", int(player.get_meta("hair_variant",0))+1)
-            if player.has_method("apply_hair_variant"):
-                player.apply_hair_variant()
-            _say("مدل موی جدید • -$90")
+            options = [{"label":"مدل موی کلاسیک • $90","action":"hair_1"},{"label":"مدل موی کوتاه • $90","action":"hair_2"},{"label":"مدل موی مدرن • $90","action":"hair_3"}]
         "armory":
-            if cash < 300:
-                _say("تجهیزات نمایشی فروشگاه $300 قیمت دارد.")
-                return
-            cash -= 300
-            player.set_meta("equipment_style", int(player.get_meta("equipment_style",0))+1)
-            _say("ظاهر تجهیزات بازی تغییر کرد • -$300")
+            options = [{"label":"استایل تجهیزات ۱ • $300","action":"gear_1"},{"label":"استایل تجهیزات ۲ • $300","action":"gear_2"}]
         "market":
-            _say("فروشگاه: خرید خوراکی و اقلام بازی با E. برای فعالیت سرقتی، تعامل دوباره را انتخاب کن.")
-            _begin_robbery(4.0, 350, 2, business)
+            options = [{"label":"خرید خوراکی • $25","action":"snack"},{"label":"شروع فعالیت آرکید • پاداش $350","action":"market_activity"}]
         "bank":
-            _say("بانک: فعالیت سرقتی آرکید آغاز شد؛ پس از چند ثانیه پاداش و سطح تعقیب ثبت می‌شود.")
-            _begin_robbery(7.0, 1800, 3, business)
+            options = [{"label":"فعالیت آرکید بانک • پاداش $1800","action":"bank_activity"}]
+    for option in options:
+        var button := Button.new()
+        button.text = String(option.label)
+        button.custom_minimum_size = Vector2(0, 46)
+        button.add_theme_font_size_override("font_size", 17)
+        var action := String(option.action)
+        button.pressed.connect(func(): _purchase_option(action))
+        column.add_child(button)
+    var close := Button.new()
+    close.text = "بستن"
+    close.custom_minimum_size.y = 42
+    close.pressed.connect(_close_shop)
+    column.add_child(close)
+    shop_panel.visible = true
+
+func _close_shop() -> void:
+    if is_instance_valid(shop_panel):
+        shop_panel.visible = false
+    selected_business = null
+
+func _purchase_option(action: String) -> void:
+    if not is_instance_valid(player) or not is_instance_valid(selected_business):
+        _close_shop()
+        return
+    var cost := 0
+    match action:
+        "paint_red", "paint_blue", "paint_black", "paint_gold": cost = 450
+        "outfit_1", "outfit_2", "outfit_3", "outfit_4": cost = 180
+        "hair_1", "hair_2", "hair_3": cost = 90
+        "gear_1", "gear_2": cost = 300
+        "snack": cost = 25
+    if cost > 0 and cash < cost:
+        _say("موجودی کافی نیست.")
+        return
+    cash -= cost
+    match action:
+        "paint_red", "paint_blue", "paint_black", "paint_gold":
+            var colors := {"paint_red":Color(0.82,0.08,0.06),"paint_blue":Color(0.08,0.24,0.82),"paint_black":Color(0.025,0.03,0.04),"paint_gold":Color(0.88,0.58,0.12)}
+            var painted := false
+            for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
+                if is_instance_valid(vehicle) and player.global_position.distance_to(vehicle.global_position) < 14.0 and vehicle.has_method("set_custom_paint"):
+                    vehicle.set_custom_paint(colors[action])
+                    painted = true
+            if not painted:
+                cash += cost
+                _say("برای رنگ‌آمیزی باید کنار خودرو باشی.")
+                return
+            _say("رنگ خودرو تغییر کرد!")
+        "outfit_1", "outfit_2", "outfit_3", "outfit_4":
+            player.set_meta("outfit_variant", int(action.get_slice("_",1)))
+            player.apply_outfit_variant()
+            _say("لباس جدید خریداری شد.")
+        "hair_1", "hair_2", "hair_3":
+            player.set_meta("hair_variant", int(action.get_slice("_",1)))
+            player.apply_hair_variant()
+            _say("مدل مو تغییر کرد.")
+        "gear_1", "gear_2":
+            player.set_meta("equipment_style", int(action.get_slice("_",1)))
+            _say("استایل تجهیزات تغییر کرد.")
+        "snack":
+            _say("خوراکی خریدی؛ سلامتی بازی بازیابی شد.")
+            player.health = minf(100.0, player.health + 20.0)
+        "market_activity":
+            _close_shop()
+            _begin_robbery(4.0, 350, 2, selected_business)
+            return
+        "bank_activity":
+            _close_shop()
+            _begin_robbery(7.0, 1800, 3, selected_business)
+            return
     _save_cash()
     _refresh_cash()
+    _close_shop()
 
 func add_cash(amount: int) -> void:
     cash = maxi(0, cash + amount)
