@@ -18,6 +18,7 @@ var cash := 2500
 var wanted: Node
 var player: CharacterBody3D
 var notice: Label
+var cash_label: Label
 var notice_timer := 0.0
 var robbery_timer := 0.0
 var robbery_business: Node3D
@@ -42,6 +43,7 @@ func _process(delta: float) -> void:
             if is_instance_valid(wanted):
                 wanted.add_attention(int(robbery_business.get_meta("robbery_attention", 2))) if is_instance_valid(robbery_business) else wanted.add_attention(2)
             _save_cash()
+            _refresh_cash()
             _say("برداشت داخل بازی انجام شد • موجودی: $%d" % cash)
             robbery_business = null
 
@@ -60,6 +62,19 @@ func _build_notice() -> void:
     notice.add_theme_font_size_override("font_size", 22)
     notice.add_theme_color_override("font_color", Color(1.0,0.9,0.55))
     layer.add_child(notice)
+    cash_label = Label.new()
+    cash_label.anchor_left = 1.0
+    cash_label.anchor_right = 1.0
+    cash_label.anchor_top = 0.02
+    cash_label.offset_left = -230
+    cash_label.offset_right = -18
+    cash_label.offset_top = 10
+    cash_label.offset_bottom = 48
+    cash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    cash_label.add_theme_font_size_override("font_size", 22)
+    cash_label.add_theme_color_override("font_color", Color(0.35, 0.96, 0.58))
+    layer.add_child(cash_label)
+    _refresh_cash()
 
 func _spawn_business(data: Dictionary) -> void:
     var root := Node3D.new()
@@ -176,6 +191,11 @@ func _interact_business(player_node: CharacterBody3D, business: Node3D) -> void:
             _say("بانک: فعالیت سرقتی آرکید آغاز شد؛ پس از چند ثانیه پاداش و سطح تعقیب ثبت می‌شود.")
             _begin_robbery(7.0, 1800, 3, business)
     _save_cash()
+    _refresh_cash()
+
+func _refresh_cash() -> void:
+    if is_instance_valid(cash_label):
+        cash_label.text = "$%d" % cash
 
 func _begin_robbery(seconds: float, reward: int, attention: int, business: Node3D) -> void:
     if robbery_timer > 0.0:
