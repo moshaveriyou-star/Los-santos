@@ -2,9 +2,9 @@ extends Node3D
 ## First playable mission loop: take the starter car to a marked destination and earn cash.
 
 const DESTINATIONS := [
-    {"name": "گاراژ مرکزی", "position": Vector3(62.0, 0.0, 62.0), "reward": 500},
-    {"name": "فروشگاه ساحلی", "position": Vector3(-62.0, 0.0, 62.0), "reward": 650},
-    {"name": "پارک صنعتی", "position": Vector3(62.0, 0.0, -62.0), "reward": 800}
+    {"name": "گاراژ مرکزی", "position": Vector3(62.0, 0.0, 54.0), "reward": 500},
+    {"name": "فروشگاه ساحلی", "position": Vector3(-62.0, 0.0, 54.0), "reward": 650},
+    {"name": "پارک صنعتی", "position": Vector3(62.0, 0.0, -54.0), "reward": 800}
 ]
 
 var player: CharacterBody3D
