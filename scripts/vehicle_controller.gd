@@ -81,6 +81,11 @@ var traction_control_strength := 0.62
 var offroad_drive_bias := 1.0
 var engine_condition := 100.0
 var cooling_condition := 100.0
+var engine_fan_node: Node3D
+var engine_pulley_nodes: Array[Node3D] = []
+var engine_belt_node: MeshInstance3D
+var exhaust_tip_nodes: Array[MeshInstance3D] = []
+var engine_animation_clock := 0.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -475,6 +480,7 @@ func _build_vehicle() -> void:
     driver_door = _create_door_hinge("DriverDoorHinge", -1.0, width)
     passenger_door = _create_door_hinge("PassengerDoorHinge", 1.0, width)
     _build_vehicle_smoke(width, length)
+    _build_engine_bay(width, length)
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
@@ -527,6 +533,130 @@ func _build_vehicle_smoke(width: float, length: float) -> void:
     engine_smoke_emitter.draw_pass_1 = smoke_mesh
     engine_smoke_emitter.position = Vector3(0.0, 1.38, -length * 0.34)
     add_child(engine_smoke_emitter)
+
+
+func _build_engine_bay(width: float, length: float) -> void:
+    # Compact, procedural engine assembly sits beneath the bonnet; the front
+    # service hardware remains visible through the grille and damaged bonnet gap.
+    var block := BoxMesh.new()
+    block.size = Vector3(width * 0.43, 0.27, length * 0.25)
+    _add_mesh(block, Vector3(0.0, 1.13, -length * 0.29), Color(0.12, 0.13, 0.14))
+    var valve_cover := BoxMesh.new()
+    valve_cover.size = Vector3(width * 0.31, 0.095, length * 0.17)
+    _add_mesh(valve_cover, Vector3(0.0, 1.29, -length * 0.29), Color(0.24, 0.26, 0.27))
+    var intake := BoxMesh.new()
+    intake.size = Vector3(width * 0.20, 0.10, length * 0.12)
+    _add_mesh(intake, Vector3(0.0, 1.37, -length * 0.25), Color(0.075, 0.085, 0.09))
+    # Radiator core and upper/lower hoses at the nose.
+    var radiator := BoxMesh.new()
+    radiator.size = Vector3(width * 0.58, 0.30, 0.075)
+    _add_mesh(radiator, Vector3(0.0, 1.08, -length * 0.48), Color(0.055, 0.065, 0.07))
+    for row in range(9):
+        var fin := BoxMesh.new()
+        fin.size = Vector3(width * 0.55, 0.012, 0.012)
+        _add_mesh(fin, Vector3(0.0, 0.94 + float(row) * 0.032, -length * 0.525), Color(0.28, 0.31, 0.32))
+    for side in [-1.0, 1.0]:
+        var hose := CylinderMesh.new()
+        hose.top_radius = 0.035
+        hose.bottom_radius = 0.035
+        hose.height = length * 0.22
+        var hose_node := MeshInstance3D.new()
+        hose_node.mesh = hose
+        hose_node.position = Vector3(side * width * 0.20, 1.18, -length * 0.39)
+        hose_node.rotation.x = PI * 0.5
+        hose_node.material_override = _mat_vehicle(Color(0.07, 0.08, 0.08))
+        add_child(hose_node)
+    # Cooling fan, shroud and animated central hub.
+    var shroud := TorusMesh.new()
+    shroud.inner_radius = 0.16
+    shroud.outer_radius = 0.20
+    var shroud_node := MeshInstance3D.new()
+    shroud_node.mesh = shroud
+    shroud_node.position = Vector3(0.0, 1.10, -length * 0.54)
+    shroud_node.rotation.x = PI * 0.5
+    shroud_node.material_override = _mat_vehicle(Color(0.16, 0.18, 0.19))
+    add_child(shroud_node)
+    engine_fan_node = Node3D.new()
+    engine_fan_node.position = Vector3(0.0, 1.10, -length * 0.55)
+    add_child(engine_fan_node)
+    for blade_index in range(6):
+        var blade := BoxMesh.new()
+        blade.size = Vector3(0.045, 0.30, 0.025)
+        var blade_node := MeshInstance3D.new()
+        blade_node.mesh = blade
+        blade_node.rotation.z = TAU * float(blade_index) / 6.0
+        blade_node.material_override = _mat_vehicle(Color(0.20, 0.22, 0.23))
+        engine_fan_node.add_child(blade_node)
+    var fan_hub := SphereMesh.new()
+    fan_hub.radius = 0.065
+    fan_hub.height = 0.13
+    var hub_node := MeshInstance3D.new()
+    hub_node.mesh = fan_hub
+    hub_node.material_override = _mat_vehicle(Color(0.55, 0.57, 0.58))
+    engine_fan_node.add_child(hub_node)
+    # Belt drive and pulleys add visible mechanical detail under an opened/damaged hood.
+    for pulley_index in range(3):
+        var pulley := Node3D.new()
+        pulley.position = Vector3(-width * 0.19 + float(pulley_index) * width * 0.19, 1.17, -length * 0.17)
+        add_child(pulley)
+        var wheel := TorusMesh.new()
+        wheel.inner_radius = 0.045
+        wheel.outer_radius = 0.065
+        var wheel_node := MeshInstance3D.new()
+        wheel_node.mesh = wheel
+        wheel_node.rotation.x = PI * 0.5
+        wheel_node.material_override = _mat_vehicle(Color(0.32, 0.34, 0.35))
+        pulley.add_child(wheel_node)
+        engine_pulley_nodes.append(pulley)
+    var belt := BoxMesh.new()
+    belt.size = Vector3(width * 0.47, 0.025, 0.025)
+    engine_belt_node = MeshInstance3D.new()
+    engine_belt_node.mesh = belt
+    engine_belt_node.position = Vector3(0.0, 1.17, -length * 0.17)
+    engine_belt_node.material_override = _mat_vehicle(Color(0.035, 0.04, 0.045))
+    add_child(engine_belt_node)
+    # Distinct exhaust tips with inner dark cores.
+    for side in [-1.0, 1.0]:
+        var tip := CylinderMesh.new()
+        tip.top_radius = 0.085
+        tip.bottom_radius = 0.085
+        tip.height = 0.16
+        var tip_node := MeshInstance3D.new()
+        tip_node.mesh = tip
+        tip_node.position = Vector3(side * 0.55, 0.40, length * 0.55)
+        tip_node.rotation.x = PI * 0.5
+        tip_node.material_override = _mat_vehicle(Color(0.48, 0.49, 0.50))
+        add_child(tip_node)
+        exhaust_tip_nodes.append(tip_node)
+        var core := CylinderMesh.new()
+        core.top_radius = 0.052
+        core.bottom_radius = 0.052
+        core.height = 0.012
+        var core_node := MeshInstance3D.new()
+        core_node.mesh = core
+        core_node.position = Vector3(side * 0.55, 0.40, length * 0.55 + 0.085)
+        core_node.rotation.x = PI * 0.5
+        core_node.material_override = _mat_vehicle(Color(0.045, 0.05, 0.055))
+        add_child(core_node)
+
+func _update_engine_bay(delta: float, throttle: float) -> void:
+    engine_animation_clock += delta
+    var rpm_factor := clampf(0.22 + absf(throttle) * 0.78 + speed_value / maxf(max_speed, 1.0) * 0.35, 0.0, 1.8)
+    if is_instance_valid(engine_fan_node):
+        engine_fan_node.rotation.z = fposmod(engine_fan_node.rotation.z + delta * (5.0 + rpm_factor * 30.0), TAU)
+    for index in range(engine_pulley_nodes.size()):
+        var pulley := engine_pulley_nodes[index]
+        if is_instance_valid(pulley):
+            pulley.rotation.x = engine_animation_clock * (4.0 + rpm_factor * 24.0) * (1.0 if index % 2 == 0 else -1.0)
+    if is_instance_valid(engine_belt_node):
+        engine_belt_node.scale.x = 1.0 + sin(engine_animation_clock * (4.0 + rpm_factor * 18.0)) * 0.008
+    for tip in exhaust_tip_nodes:
+        if is_instance_valid(tip):
+            var material := tip.material_override as StandardMaterial3D
+            if material != null:
+                material.emission_enabled = throttle > 0.35 and engine_condition > 20.0
+                material.emission = Color(0.85, 0.20, 0.035)
+                material.emission_energy_multiplier = 0.35 + rpm_factor * 0.45 if throttle > 0.35 else 0.0
 
 func apply_road_roughness(world_position: Vector3) -> void:
     if wheel_nodes.is_empty() or suspension_impact.is_empty():
@@ -1224,6 +1354,7 @@ func _physics_process(delta: float) -> void:
     var forward := -global_transform.basis.z
     var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
     var forward_speed := planar_velocity.dot(forward)
+    _update_engine_bay(delta, throttle)
     var engine_health_factor := lerpf(0.38, 1.0, engine_condition / 100.0)
     var cooling_factor := lerpf(0.72, 1.0, cooling_condition / 100.0)
     var effective_max_speed := max_speed * engine_health_factor * cooling_factor
