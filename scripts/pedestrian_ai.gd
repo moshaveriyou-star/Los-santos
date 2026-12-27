@@ -15,6 +15,9 @@ var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var body_mesh: MeshInstance3D
+var head_mesh: MeshInstance3D
+var idle_look_yaw := 0.0
+var idle_sway_phase := 0.0
 var anim_time := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -52,6 +55,7 @@ func _build_visual() -> void:
     sphere.height = 0.34
     head.mesh = sphere
     head.position.y = 1.7
+    head_mesh = head
     var skin := StandardMaterial3D.new()
     skin.albedo_color = Color(0.72, 0.53, 0.39)
     head.material_override = skin
@@ -104,7 +108,11 @@ func _pick_target() -> void:
     target = global_position + direction * _rng.randf_range(5.0, 13.0)
     target.x = clampf(target.x, -116.0, 116.0)
     target.z = clampf(target.z, -116.0, 116.0)
-    wait_time = _rng.randf_range(0.7, 2.2)
+    # Occasional pauses make sidewalks feel inhabited rather than like moving conveyor belts.
+    var idle_pause := _rng.randf() < 0.20
+    wait_time = _rng.randf_range(1.8, 4.2) if idle_pause else _rng.randf_range(0.7, 2.2)
+    idle_look_yaw = _rng.randf_range(-0.75, 0.75) if idle_pause else 0.0
+    idle_sway_phase = _rng.randf_range(0.0, TAU)
 
 func _physics_process(delta: float) -> void:
     if wait_time > 0.0:
@@ -142,7 +150,10 @@ func _physics_process(delta: float) -> void:
     left_leg.rotation.x = -stride * 0.82
     right_leg.rotation.x = stride * 0.82
     body_mesh.position.y = 0.9 + absf(sin(anim_time * 2.0)) * 0.035 * clampf(horizontal_speed,0.0,1.0)
-    head.rotation.y = sin(anim_time * 0.35) * 0.08
+    var idle_amount := 1.0 if wait_time > 0.0 and horizontal_speed < 0.18 else 0.0
+    head_mesh.rotation.y = sin(anim_time * 0.35) * 0.08 + idle_look_yaw * idle_amount
+    head_mesh.rotation.x = sin(anim_time * 0.22 + idle_sway_phase) * 0.025 * idle_amount
+    mesh_root.rotation.z = sin(anim_time * 0.7 + idle_sway_phase) * 0.012 * idle_amount
 
 func _get_avoidance_direction(direction: Vector3) -> Vector3:
     var origin := global_position + Vector3.UP * 0.9
