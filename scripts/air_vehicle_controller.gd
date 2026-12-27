@@ -175,12 +175,29 @@ func _build_aircraft() -> void:
                 blade.material_override = _mat(Color(0.08, 0.08, 0.09))
                 propeller.add_child(blade)
     _build_aircraft_interior()
+    _build_aircraft_door()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(12.0, 2.2, 8.0) if vehicle_kind != "helicopter" else Vector3(2.4, 2.4, 7.5)
     collision.shape = shape
     collision.position.y = 1.0
     add_child(collision)
+
+func _build_aircraft_door() -> void:
+    cabin_door = Node3D.new()
+    cabin_door.name = "CabinDoorHinge"
+    cabin_door.position = Vector3(-0.88,1.05,0.15) if vehicle_kind == "helicopter" else Vector3(-0.68,1.05,-0.45)
+    add_child(cabin_door)
+    var door_panel := MeshInstance3D.new()
+    door_panel.mesh = _box_mesh(0.08,0.92,1.15 if vehicle_kind == "helicopter" else 1.65)
+    door_panel.position = Vector3(-0.02,0.0,0.48 if vehicle_kind == "helicopter" else 0.62)
+    door_panel.material_override = _mat(Color(0.12,0.16,0.19))
+    cabin_door.add_child(door_panel)
+    var window := MeshInstance3D.new()
+    window.mesh = _box_mesh(0.035,0.43,0.82 if vehicle_kind == "helicopter" else 1.18)
+    window.position = Vector3(-0.065,0.22,0.48 if vehicle_kind == "helicopter" else 0.62)
+    window.material_override = _mat(Color(0.10,0.30,0.38))
+    cabin_door.add_child(window)
 
 func _build_aircraft_interior() -> void:
     var seat_mat := _mat(Color(0.075,0.085,0.095))
@@ -271,8 +288,13 @@ func set_mobile_input(value: Vector2) -> void:
 func set_vertical_input(value: float) -> void:
     vertical_input = clampf(value, -1.0, 1.0)
 
-func animate_door(_open: bool) -> void:
-    pass
+func animate_door(open: bool) -> void:
+    if not is_instance_valid(cabin_door):
+        return
+    var target_angle := deg_to_rad(-68.0 if open else 0.0)
+    var tween := create_tween()
+    tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    tween.tween_property(cabin_door,"rotation:y",target_angle,0.32)
 
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
