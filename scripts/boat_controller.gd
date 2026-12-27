@@ -5,6 +5,9 @@ var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
 var waterline_y := 0.0
 var propeller: Node3D
+var steering_console: Node3D
+var driver_seat_offset := Vector3(-0.38,0.15,0.10)
+var hull_roll := 0.0
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -90,12 +93,73 @@ func _build_boat() -> void:
         prop_blade.rotation.z = angle
         prop_blade.material_override = _boat_mat(Color(0.55,0.58,0.60),0.5)
         propeller.add_child(prop_blade)
+    _build_boat_cockpit()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(2.8, 1.2, 5.8)
     collision.shape = shape
     collision.position.y = 0.65
     add_child(collision)
+
+func _build_boat_cockpit() -> void:
+    var dark := Color(0.055,0.07,0.085)
+    var seat := MeshInstance3D.new()
+    seat.mesh = _box_mesh(0.68,0.18,0.62)
+    seat.position = Vector3(-0.38,1.18,0.12)
+    seat.material_override = _boat_mat(Color(0.10,0.12,0.14))
+    add_child(seat)
+    var back := MeshInstance3D.new()
+    back.mesh = _box_mesh(0.68,0.68,0.16)
+    back.position = Vector3(-0.38,1.52,0.34)
+    back.material_override = seat.material_override
+    add_child(back)
+    var helm_pedestal := MeshInstance3D.new()
+    helm_pedestal.mesh = _box_mesh(0.18,0.50,0.20)
+    helm_pedestal.position = Vector3(-0.38,1.30,-0.50)
+    helm_pedestal.material_override = _boat_mat(dark)
+    add_child(helm_pedestal)
+    steering_console = Node3D.new()
+    steering_console.position = Vector3(-0.38,1.60,-0.57)
+    add_child(steering_console)
+    var wheel_ring := MeshInstance3D.new()
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.14
+    ring.outer_radius = 0.18
+    wheel_ring.mesh = ring
+    wheel_ring.rotation.x = PI*0.5
+    wheel_ring.material_override = _boat_mat(Color(0.035,0.04,0.045),0.4)
+    steering_console.add_child(wheel_ring)
+    var dash := MeshInstance3D.new()
+    dash.mesh = _box_mesh(1.28,0.34,0.32)
+    dash.position = Vector3(0.0,1.65,-0.92)
+    dash.material_override = _boat_mat(dark)
+    add_child(dash)
+    var display := MeshInstance3D.new()
+    display.mesh = _box_mesh(0.42,0.22,0.035)
+    display.position = Vector3(0.0,1.78,-1.10)
+    display.material_override = _boat_mat(Color(0.08,0.34,0.43))
+    add_child(display)
+    for side in [-1.0,1.0]:
+        var gauge := MeshInstance3D.new()
+        var gm := CylinderMesh.new()
+        gm.top_radius = 0.07
+        gm.bottom_radius = 0.07
+        gm.height = 0.04
+        gauge.mesh = gm
+        gauge.position = Vector3(side*0.43,1.80,-1.12)
+        gauge.rotation.x = PI*0.5
+        gauge.material_override = _boat_mat(Color(0.68,0.75,0.70))
+        add_child(gauge)
+    var throttle := MeshInstance3D.new()
+    throttle.mesh = _box_mesh(0.10,0.32,0.12)
+    throttle.position = Vector3(0.55,1.35,-0.40)
+    throttle.material_override = _boat_mat(Color(0.16,0.17,0.18))
+    add_child(throttle)
+
+func _box_mesh(x: float, y: float, z: float) -> BoxMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(x,y,z)
+    return mesh
 
 func _boat_mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -146,12 +210,16 @@ func _physics_process(delta: float) -> void:
     velocity.z = planar.z
     velocity.y = 0.0
     rotation.z = lerpf(rotation.z,clampf(-steer*0.08,-0.1,0.1),2.5*delta)
+    hull_roll = lerpf(hull_roll,clampf(-steer*lateral*0.012,-0.10,0.10),2.8*delta)
+    rotation.z = hull_roll
+    if is_instance_valid(steering_console):
+        steering_console.rotation.z = lerpf(steering_console.rotation.z,-steer*0.42,5.0*delta)
     rotation.x = lerpf(rotation.x,sin(Time.get_ticks_msec()*0.0013)*0.018 - longitudinal/max_speed*0.035,1.8*delta)
     _apply_buoyancy(delta)
     move_and_slide()
     if is_instance_valid(driver):
-        driver.global_position = global_position + Vector3.UP * 0.9
-        driver.global_rotation.y = global_rotation.y
+        driver.global_position = global_transform * driver_seat_offset
+        driver.global_rotation = Vector3(0.0,global_rotation.y,0.0)
 
 func _apply_buoyancy(delta: float) -> void:
     var wave := sin(Time.get_ticks_msec() * 0.0018 + global_position.x * 0.08) * 0.045
