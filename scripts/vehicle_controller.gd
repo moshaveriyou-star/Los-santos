@@ -913,6 +913,7 @@ func _build_vehicle_interior(width: float, length: float) -> void:
             var headrest := BoxMesh.new()
             headrest.size = Vector3(width * 0.19,0.18,0.14)
             _add_mesh(headrest, Vector3(seat_x,1.73,row_z + 0.20), seat_mat.lightened(0.08))
+            _build_seat_belt_and_rails(width, seat_x, row_z, side, seat_mat)
     var column := CylinderMesh.new()
     column.top_radius = 0.045
     column.bottom_radius = 0.055
@@ -1383,6 +1384,58 @@ func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
     scuff.material_override = _mat_vehicle(Color(0.12, 0.12, 0.13).lerp(Color(0.42, 0.40, 0.36), clampf(impact_speed / 24.0, 0.0, 0.7)))
     add_child(scuff)
     damage_scars.append(scuff)
+
+func _build_seat_belt_and_rails(width: float, seat_x: float, row_z: float, side: float, seat_mat: Color) -> void:
+    # Adjustable seat runners and a small release lever under each seat.
+    var rail_mat := Color(0.24, 0.26, 0.28)
+    for rail_side in [-1.0, 1.0]:
+        var runner := BoxMesh.new()
+        runner.size = Vector3(0.045, 0.035, 0.56)
+        _add_mesh(runner, Vector3(seat_x + rail_side * width * 0.105, 1.005, row_z), rail_mat)
+        var runner_end := BoxMesh.new()
+        runner_end.size = Vector3(0.055, 0.045, 0.045)
+        _add_mesh(runner_end, Vector3(seat_x + rail_side * width * 0.105, 1.005, row_z - 0.25), Color(0.42, 0.44, 0.46))
+    var adjuster := BoxMesh.new()
+    adjuster.size = Vector3(0.22, 0.025, 0.035)
+    _add_mesh(adjuster, Vector3(seat_x, 1.015, row_z + 0.23), Color(0.12, 0.13, 0.14))
+    var lever := BoxMesh.new()
+    lever.size = Vector3(0.19, 0.025, 0.035)
+    _add_mesh(lever, Vector3(seat_x + side * width * 0.13, 1.045, row_z + 0.20), Color(0.48, 0.49, 0.50))
+
+    # Contrasting stitching and side bolsters make the seat shape readable.
+    for seam_side in [-1.0, 1.0]:
+        var bolster := BoxMesh.new()
+        bolster.size = Vector3(0.065, 0.34, 0.30)
+        _add_mesh(bolster, Vector3(seat_x + seam_side * width * 0.125, 1.36, row_z + 0.17), seat_mat.darkened(0.28))
+        var stitch := BoxMesh.new()
+        stitch.size = Vector3(0.012, 0.012, 0.34)
+        _add_mesh(stitch, Vector3(seat_x + seam_side * width * 0.105, 1.205, row_z - 0.015), Color(0.48, 0.31, 0.20))
+
+    # Three-point belt: shoulder webbing, lap section, buckle and upper retractor.
+    var belt_color := Color(0.035, 0.043, 0.048)
+    var shoulder := BoxMesh.new()
+    shoulder.size = Vector3(0.052, 0.47, 0.025)
+    var shoulder_node := MeshInstance3D.new()
+    shoulder_node.mesh = shoulder
+    shoulder_node.position = Vector3(seat_x - side * 0.075, 1.405, row_z + 0.085)
+    shoulder_node.rotation.z = side * 0.34
+    shoulder_node.material_override = _mat_vehicle(belt_color)
+    add_child(shoulder_node)
+    var lap := BoxMesh.new()
+    lap.size = Vector3(width * 0.235, 0.052, 0.026)
+    _add_mesh(lap, Vector3(seat_x + side * 0.005, 1.135, row_z - 0.205), belt_color)
+    var buckle := BoxMesh.new()
+    buckle.size = Vector3(0.075, 0.095, 0.045)
+    _add_mesh(buckle, Vector3(seat_x + side * 0.105, 1.16, row_z - 0.19), Color(0.16, 0.17, 0.18))
+    var buckle_button := BoxMesh.new()
+    buckle_button.size = Vector3(0.035, 0.025, 0.012)
+    _add_mesh(buckle_button, Vector3(seat_x + side * 0.105, 1.17, row_z - 0.218), Color(0.78, 0.12, 0.075))
+    var retractor := BoxMesh.new()
+    retractor.size = Vector3(0.09, 0.13, 0.075)
+    _add_mesh(retractor, Vector3(seat_x - side * width * 0.145, 1.55, row_z + 0.22), Color(0.12, 0.13, 0.14))
+    var anchor := BoxMesh.new()
+    anchor.size = Vector3(0.065, 0.10, 0.055)
+    _add_mesh(anchor, Vector3(seat_x - side * width * 0.145, 1.16, row_z + 0.12), Color(0.28, 0.30, 0.32))
 
 func _mat_vehicle(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
