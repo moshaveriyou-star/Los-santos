@@ -478,17 +478,17 @@ func _physics_process(delta: float) -> void:
         stamina = maxf(0.0, stamina - (13.0 - float(cardio_level) * 1.2) * delta)
     else:
         stamina = minf(100.0, stamina + stamina_regen * delta)
-    if not was_on_floor and velocity.y < -1.0 and not animator.is_playing("jump"):
+    if not was_on_floor and velocity.y < -1.0 and not animator.is_playing("jump") and not animator.is_playing("land"):
         animator.play("fall")
     if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
-        if is_on_floor() and not animator.is_playing("jump"):
+        if is_on_floor() and not animator.is_playing("jump") and not animator.is_playing("land"):
             animator.play("run" if running else "walk")
     else:
         velocity.x = move_toward(velocity.x, 0, walk_speed * 5 * delta)
         velocity.z = move_toward(velocity.z, 0, walk_speed * 5 * delta)
-        if is_on_floor() and not animator.is_playing("jump"):
+        if is_on_floor() and not animator.is_playing("jump") and not animator.is_playing("land"):
             animator.play("idle")
     move_and_slide()
     if not was_on_floor and is_on_floor():
