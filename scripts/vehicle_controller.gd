@@ -2030,12 +2030,22 @@ func animate_door(open: bool) -> void:
 
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
+    for light in headlight_lights:
+        if is_instance_valid(light):
+            light.add_to_group("vehicle_headlight_shadow_lights")
+    var graphics_settings := get_tree().get_first_node_in_group("graphics_settings")
+    if graphics_settings != null:
+        graphics_settings.call("_apply_all")
     mobile_input = Vector2.ZERO
     if is_instance_valid(driver):
         driver.global_position = global_transform * driver_seat_offset
         driver.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
 
 func exit() -> void:
+    for light in headlight_lights:
+        if is_instance_valid(light):
+            light.remove_from_group("vehicle_headlight_shadow_lights")
+            light.shadow_enabled = false
     driver = null
     mobile_input = Vector2.ZERO
 
