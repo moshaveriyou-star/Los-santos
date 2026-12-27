@@ -61,6 +61,8 @@ var status_label: Label
 var minimap_camera: Camera3D
 var minimap_target: Node3D
 var speed_label: Label
+var health_bar: ProgressBar
+var health_text: Label
 
 func _ready() -> void:
     layer = 10
@@ -116,6 +118,12 @@ func _process(_delta: float) -> void:
     if is_instance_valid(minimap_camera) and is_instance_valid(minimap_target):
         minimap_camera.global_position = minimap_target.global_position + Vector3(0, 70, 0)
 
+func set_health(value: float) -> void:
+    if is_instance_valid(health_bar):
+        health_bar.value = clampf(value, 0.0, 100.0)
+    if is_instance_valid(health_text):
+        health_text.text = "HP %d" % int(round(value))
+
 func set_vehicle_speed(speed_mps: float) -> void:
     if is_instance_valid(speed_label):
         speed_label.text = "%03d km/h" % int(round(speed_mps * 3.6))
@@ -144,6 +152,27 @@ func _build_hud() -> void:
     interact.pressed.connect(func(): interact_pressed.emit())
     var activity := _make_button("فعالیت", Vector2(1, 0), Vector2(-325, 18), Vector2(-230, 72))
     activity.pressed.connect(func(): activity_pressed.emit())
+
+    health_bar = ProgressBar.new()
+    health_bar.anchor_left = 0.02
+    health_bar.anchor_top = 0.02
+    health_bar.offset_left = 8
+    health_bar.offset_top = 34
+    health_bar.offset_right = 190
+    health_bar.offset_bottom = 48
+    health_bar.max_value = 100.0
+    health_bar.value = 100.0
+    health_bar.show_percentage = false
+    add_child(health_bar)
+    health_text = Label.new()
+    health_text.text = "HP 100"
+    health_text.anchor_left = 0.02
+    health_text.anchor_top = 0.02
+    health_text.offset_left = 8
+    health_text.offset_top = 50
+    health_text.offset_bottom = 76
+    health_text.add_theme_font_size_override("font_size", 14)
+    add_child(health_text)
 
     speed_label = Label.new()
     speed_label.anchor_left = 0.5
