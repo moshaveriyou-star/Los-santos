@@ -413,19 +413,28 @@ func _physics_process(delta: float) -> void:
         throttle = Input.get_axis("vehicle_reverse", "vehicle_accelerate")
         steer = Input.get_axis("vehicle_right", "vehicle_left")
         vertical_input = Input.get_axis("move_back", "jump")
-    var speed_ratio := clampf(Vector2(velocity.x,velocity.z).length() / cruise_speed,0.0,1.0)
-    var yaw_authority := 0.35 + speed_ratio * 0.65
-    rotate_y(-steer * (0.72 if vehicle_kind == "helicopter" else 0.48) * yaw_authority * delta)
+    var planar_speed := Vector2(velocity.x,velocity.z).length()
+    var speed_ratio := clampf(planar_speed / cruise_speed,0.0,1.0)
+    var yaw_authority := 0.28 + speed_ratio * 0.72
+    rotate_y(-steer * (0.78 if vehicle_kind == "helicopter" else 0.52) * yaw_authority * delta)
     var forward := -global_transform.basis.z
     var target_speed := cruise_speed * (1.0 if vehicle_kind == "jet" else 0.78)
     var desired := forward * throttle * target_speed
-    var response := 7.5 if vehicle_kind == "jet" else 5.5
-    velocity.x = move_toward(velocity.x,desired.x,response*delta)
-    velocity.z = move_toward(velocity.z,desired.z,response*delta)
+    var response := 7.5 if vehicle_kind == "jet" else (5.8 if vehicle_kind == "helicopter" else 6.4)
+    var planar_velocity := Vector3(velocity.x,0.0,velocity.z)
+    var acceleration := (desired - planar_velocity).limit_length(response * delta)
+    planar_velocity += acceleration
+    # Air resistance increases with speed and gently preserves momentum when the throttle is released.
+    var drag := 0.10 if vehicle_kind == "jet" else (0.24 if vehicle_kind == "helicopter" else 0.16)
+    planar_velocity = planar_velocity.move_toward(Vector3.ZERO,drag * planar_speed * delta)
+    velocity.x = planar_velocity.x
+    velocity.z = planar_velocity.z
     var lift := 8.5 if vehicle_kind == "helicopter" else (3.8 if vehicle_kind == "jet" else 4.8)
     var gravity := 0.8 if vehicle_kind == "helicopter" else 2.4
     var aerodynamic_lift := 0.0 if vehicle_kind == "helicopter" else speed_ratio * (3.0 if vehicle_kind == "jet" else 2.2)
     var vertical_target := vertical_input * lift + aerodynamic_lift - gravity
+    if vehicle_kind == "helicopter" and absf(vertical_input) < 0.04:
+        vertical_target = -0.15 if velocity.y > 0.4 else 0.0
     if is_instance_valid(cyclic_control):
         cyclic_control.rotation.x = lerpf(cyclic_control.rotation.x,clampf(-vertical_input*0.28,-0.3,0.3),5.0*delta)
         cyclic_control.rotation.z = lerpf(cyclic_control.rotation.z,clampf(-steer*0.32,-0.35,0.35),5.0*delta)
@@ -441,14 +450,12 @@ func _physics_process(delta: float) -> void:
         rudder_surface.rotation.y = lerpf(rudder_surface.rotation.y,steer*0.20,5.0*delta)
     for wheel_node in landing_wheels:
         wheel_node.rotate_x(speed_ratio*delta*8.0)
-    if vehicle_kind == "helicopter" and absf(vertical_input) < 0.04:
-        vertical_target = 0.0
     velocity.y = move_toward(velocity.y,vertical_target,4.2*delta)
-    # Aircraft bank into turns and pitch gently with climb/descent input.
-    rotation.z = lerpf(rotation.z,clampf(-steer*0.32*speed_ratio,-0.38,0.38),3.0*delta)
-    rotation.x = lerpf(rotation.x,clampf(-vertical_input*0.16 + throttle * speed_ratio * 0.035,-0.2,0.2),2.2*delta)
-    if vehicle_kind == "helicopter" and vertical_input == 0.0:
-        velocity.y = move_toward(velocity.y,0.0,2.2*delta)
+    # Banking and pitch respond to controls, then settle smoothly instead of snapping.
+    var target_bank := clampf(-steer * (0.38 if vehicle_kind == "helicopter" else 0.46) * maxf(speed_ratio,0.25),-0.52,0.52)
+    var target_pitch := clampf(-vertical_input*0.19 + throttle*speed_ratio*0.045,-0.24,0.24)
+    rotation.z = lerpf(rotation.z,target_bank, minf(delta*2.8,1.0))
+    rotation.x = lerpf(rotation.x,target_pitch, minf(delta*2.2,1.0))
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_transform * pilot_seat_offset
