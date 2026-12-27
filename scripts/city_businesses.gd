@@ -208,6 +208,12 @@ func _open_shop(kind: String, shop_name: String) -> void:
     balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     balance.add_theme_color_override("font_color", Color(0.35, 0.96, 0.58))
     column.add_child(balance)
+    if kind == "gym" and is_instance_valid(player):
+        var stats := Label.new()
+        stats.text = "سینه %d/5  •  بازو %d/5  •  پا %d/5  •  هوازی %d/5" % [player.muscle_chest, player.muscle_arms, player.muscle_legs, player.cardio_level]
+        stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        stats.add_theme_color_override("font_color", Color(0.75,0.86,0.95))
+        column.add_child(stats)
     var options: Array[Dictionary] = []
     match kind:
         "customs":
@@ -224,6 +230,13 @@ func _open_shop(kind: String, shop_name: String) -> void:
             options = [{"label":"فعالیت آرکید بانک • پاداش $1800","action":"bank_activity"}]
         "gym":
             options = [{"label":"تمرین سینه و پشت • $120","action":"gym_chest"},{"label":"تمرین بازو • $120","action":"gym_arms"},{"label":"تمرین پا • $120","action":"gym_legs"},{"label":"تمرین هوازی • $90","action":"gym_cardio"}]
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(0, 265)
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    column.add_child(scroll)
+    var option_column := VBoxContainer.new()
+    option_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(option_column)
     for option in options:
         var button := Button.new()
         button.text = String(option.label)
@@ -231,7 +244,7 @@ func _open_shop(kind: String, shop_name: String) -> void:
         button.add_theme_font_size_override("font_size", 17)
         var action := String(option.action)
         button.pressed.connect(func(): _purchase_option(action))
-        column.add_child(button)
+        option_column.add_child(button)
     var close := Button.new()
     close.text = "بستن"
     close.custom_minimum_size.y = 42
