@@ -16,6 +16,8 @@ var speed_value := 0.0
 var driver_door: Node3D
 var paintable_body: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
+var front_wheel_pivots: Array[Node3D] = []
+var brake_lamps: Array[MeshInstance3D] = []
 var upgrade_parts: Dictionary = {}
 var window_mesh: MeshInstance3D
 var front_bumper: MeshInstance3D
@@ -73,15 +75,19 @@ func _build_vehicle() -> void:
     wheel_mesh.height = 0.22
     for x in [-width * 0.52, width * 0.52]:
         for z in [-length * 0.32, length * 0.32]:
+            var wheel_pivot := Node3D.new()
+            wheel_pivot.position = Vector3(x, 0.42, z)
+            add_child(wheel_pivot)
             var wheel := MeshInstance3D.new()
             wheel.mesh = wheel_mesh
-            wheel.position = Vector3(x, 0.42, z)
             wheel.rotation.z = PI / 2.0
             var mat := StandardMaterial3D.new()
             mat.albedo_color = Color(0.045, 0.045, 0.05)
             wheel.material_override = mat
-            add_child(wheel)
+            wheel_pivot.add_child(wheel)
             wheel_nodes.append(wheel)
+            if z < 0.0:
+                front_wheel_pivots.append(wheel_pivot)
     front_bumper = MeshInstance3D.new()
     var bumper_mesh := BoxMesh.new()
     bumper_mesh.size = Vector3(width * 0.98, 0.22, 0.28)
@@ -100,6 +106,14 @@ func _build_vehicle() -> void:
         var rear_lamp := BoxMesh.new()
         rear_lamp.size = Vector3(0.38, 0.18, 0.07)
         _add_mesh(rear_lamp, Vector3(side * width * 0.34, 0.88, length * 0.505), Color(0.72,0.055,0.035))
+        var brake_lamp := MeshInstance3D.new()
+        var brake_mesh := BoxMesh.new()
+        brake_mesh.size = Vector3(0.30,0.12,0.075)
+        brake_lamp.mesh = brake_mesh
+        brake_lamp.position = Vector3(side * width * 0.34,0.88,length * 0.51)
+        brake_lamp.material_override = _mat_vehicle(Color(0.22,0.012,0.008))
+        add_child(brake_lamp)
+        brake_lamps.append(brake_lamp)
         var mirror := BoxMesh.new()
         mirror.size = Vector3(0.18,0.14,0.30)
         _add_mesh(mirror, Vector3(side * width * 0.57,1.35,-0.65), Color(0.07,0.08,0.09))
@@ -240,11 +254,12 @@ func _physics_process(delta: float) -> void:
         planar_velocity += forward * throttle * (acceleration if throttle > 0.0 else reverse_acceleration) * delta
     else:
         planar_velocity = planar_velocity.move_toward(Vector3.ZERO, drag * delta)
-    if Input.is_action_pressed("vehicle_brake"):
-        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 22.0 * delta)
     if planar_velocity.length() > target_limit:
         planar_velocity = planar_velocity.normalized() * target_limit
 
+    var braking := Input.is_action_pressed("vehicle_brake")
+    if braking:
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 22.0 * delta)
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
         var steering_factor := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
@@ -254,9 +269,20 @@ func _physics_process(delta: float) -> void:
     var right := global_transform.basis.x
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
-    var grip := 8.5 if not Input.is_action_pressed("vehicle_brake") else 13.0
+    var grip := 7.0 + clampf(absf(longitudinal) / max_speed, 0.0, 1.0) * 5.0
+    if braking:
+        grip = 14.0
     lateral = move_toward(lateral, 0.0, grip * delta)
     planar_velocity = forward * longitudinal + right * lateral
+    var steering_angle := -steer_input * 0.48 * clampf(absf(forward_speed) / 7.0, 0.0, 1.0)
+    for pivot in front_wheel_pivots:
+        pivot.rotation.y = steering_angle
+    for lamp in brake_lamps:
+        var lamp_material := lamp.material_override as StandardMaterial3D
+        if lamp_material != null:
+            lamp_material.emission_enabled = braking
+            lamp_material.emission = Color(1.0,0.015,0.005)
+            lamp_material.emission_energy_multiplier = 2.4 if braking else 0.0
     velocity.x = planar_velocity.x
     velocity.z = planar_velocity.z
     if not is_on_floor():
