@@ -414,11 +414,14 @@ func _collect_vehicle_state() -> Array:
     for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
         if not is_instance_valid(vehicle):
             continue
-        if vehicle.get("vehicle_style") == null:
+        var style_value: Variant = vehicle.get("vehicle_style")
+        var kind_value: Variant = vehicle.get("vehicle_kind")
+        if style_value == null and kind_value == null:
             continue
+        var vehicle_type := String(style_value) if style_value != null else String(kind_value)
         var color: Color = vehicle.get("body_color") if vehicle.get("body_color") is Color else Color.WHITE
         saved.append({
-            "style": String(vehicle.get("vehicle_style")),
+            "type": vehicle_type,
             "position": [vehicle.global_position.x, vehicle.global_position.y, vehicle.global_position.z],
             "rotation_y": vehicle.global_rotation.y,
             "health": float(vehicle.get("vehicle_health")) if vehicle.get("vehicle_health") != null else 100.0,
@@ -429,13 +432,16 @@ func _collect_vehicle_state() -> Array:
 func _restore_vehicle_state(saved: Array) -> void:
     var vehicles: Array = []
     for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
-        if is_instance_valid(vehicle) and vehicle.get("vehicle_style") != null:
+        if is_instance_valid(vehicle) and (vehicle.get("vehicle_style") != null or vehicle.get("vehicle_kind") != null):
             vehicles.append(vehicle)
     var count := mini(vehicles.size(), saved.size())
     for index in range(count):
         var state: Variant = saved[index]
         var vehicle: Node3D = vehicles[index]
-        if not state is Dictionary or String(state.get("style", "")) != String(vehicle.get("vehicle_style")):
+        if not state is Dictionary:
+            continue
+        var vehicle_type := String(vehicle.get("vehicle_style")) if vehicle.get("vehicle_style") != null else String(vehicle.get("vehicle_kind"))
+        if String(state.get("type", state.get("style", ""))) != vehicle_type:
             continue
         var position_data: Variant = state.get("position", [])
         if position_data is Array and position_data.size() == 3:
