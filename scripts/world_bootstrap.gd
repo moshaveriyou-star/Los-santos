@@ -642,9 +642,16 @@ func _make_city() -> void:
         _sidewalk(Vector3(lane + 3.2, 0.09, 0), Vector3(1.0, 0.18, CITY_EXTENT))
         _sidewalk(Vector3(0, 0.09, lane - 3.2), Vector3(CITY_EXTENT, 0.18, 1.0))
         _sidewalk(Vector3(0, 0.09, lane + 3.2), Vector3(CITY_EXTENT, 0.18, 1.0))
+        # Broken center-line markings and subtle lane-edge paint.
         for mark in range(-4, 5):
             _box(Vector3(lane, 0.04, mark * 19.0), Vector3(0.12, 0.025, 2.2), Color(0.82, 0.79, 0.65))
             _box(Vector3(mark * 19.0, 0.04, lane), Vector3(2.2, 0.025, 0.12), Color(0.82, 0.79, 0.65))
+        _box(Vector3(lane - 2.28, 0.035, 0), Vector3(0.055, 0.018, CITY_EXTENT), Color(0.48, 0.49, 0.47))
+        _box(Vector3(lane + 2.28, 0.035, 0), Vector3(0.055, 0.018, CITY_EXTENT), Color(0.48, 0.49, 0.47))
+        _box(Vector3(0, 0.035, lane - 2.28), Vector3(CITY_EXTENT, 0.018, 0.055), Color(0.48, 0.49, 0.47))
+        _box(Vector3(0, 0.035, lane + 2.28), Vector3(CITY_EXTENT, 0.018, 0.055), Color(0.48, 0.49, 0.47))
+
+    _make_road_details()
 
     for x in range(-7, 7):
         for z in range(-7, 7):
@@ -657,6 +664,62 @@ func _make_city() -> void:
             var center := Vector3(x * BLOCK_SPACING + 8.0, height * 0.5 + 0.2, z * BLOCK_SPACING + 8.0)
             var palette := [Color(0.38, 0.40, 0.43), Color(0.48, 0.43, 0.37), Color(0.34, 0.39, 0.42), Color(0.52, 0.50, 0.44)]
             _building(center, Vector3(width, height, depth), palette[seed % palette.size()], seed)
+
+func _make_road_details() -> void:
+    # Compact zebra crossings at selected intersections keep the city readable
+    # without creating thousands of expensive collision objects.
+    for ix in range(-6, 7, 3):
+        for iz in range(-6, 7, 3):
+            var px := float(ix) * BLOCK_SPACING
+            var pz := float(iz) * BLOCK_SPACING
+            for side in [-1.0, 1.0]:
+                for stripe in range(3):
+                    var offset := (float(stripe) - 1.0) * 0.72
+                    _visual(_flat_box(Vector3(0.72, 0.025, 0.34)),
+                        Vector3(px + offset, 0.052, pz + side * 4.05),
+                        Color(0.82, 0.83, 0.79))
+                    _visual(_flat_box(Vector3(0.34, 0.025, 0.72)),
+                        Vector3(px + side * 4.05, 0.052, pz + offset),
+                        Color(0.82, 0.83, 0.79))
+                # Stop bars before the crossing.
+                _visual(_flat_box(Vector3(4.5, 0.025, 0.10)),
+                    Vector3(px, 0.052, pz + side * 3.48), Color(0.86, 0.82, 0.69))
+                _visual(_flat_box(Vector3(0.10, 0.025, 4.5)),
+                    Vector3(px + side * 3.48, 0.052, pz), Color(0.86, 0.82, 0.69))
+
+    # Manhole covers and storm drains are sparse, deterministic roadside details.
+    for index in range(-6, 7, 2):
+        var road_pos := float(index) * BLOCK_SPACING
+        var cover := CylinderMesh.new()
+        cover.top_radius = 0.34
+        cover.bottom_radius = 0.34
+        cover.height = 0.035
+        _visual(cover, Vector3(road_pos + 1.35, 0.052, road_pos * 0.55), Color(0.28, 0.30, 0.31))
+        var inner := CylinderMesh.new()
+        inner.top_radius = 0.23
+        inner.bottom_radius = 0.23
+        inner.height = 0.012
+        _visual(inner, Vector3(road_pos + 1.35, 0.076, road_pos * 0.55), Color(0.18, 0.20, 0.21))
+        var drain := _flat_box(Vector3(0.85, 0.035, 0.16))
+        _visual(drain, Vector3(road_pos - 2.45, 0.055, road_pos * 0.55 + 2.2), Color(0.16, 0.18, 0.19))
+        for slot in range(4):
+            _visual(_flat_box(Vector3(0.035, 0.012, 0.11)),
+                Vector3(road_pos - 2.72 + float(slot) * 0.18, 0.079, road_pos * 0.55 + 2.2),
+                Color(0.43, 0.45, 0.44))
+
+    # Small asphalt repair patches break up the otherwise uniform road surface.
+    for patch_index in range(24):
+        var px := float((patch_index * 37) % 230 - 115)
+        var pz := float((patch_index * 61) % 230 - 115)
+        var patch_size := Vector3(1.1 + float(patch_index % 3) * 0.45, 0.012, 0.55 + float(patch_index % 4) * 0.18)
+        _visual(_flat_box(patch_size), Vector3(px, 0.039, pz), Color(0.19, 0.20, 0.21))
+
+
+func _flat_box(size: Vector3) -> BoxMesh:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    return mesh
+
 
 func _make_road_hazards() -> void:
     # Low-profile raised crossings on selected streets. Convex ramps avoid a harsh vertical curb.
