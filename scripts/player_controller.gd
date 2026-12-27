@@ -84,6 +84,128 @@ func _setup_mobile_hud() -> void:
     mobile_hud.activity_pressed.connect(_toggle_optional_activity)
     mobile_hud.save_pressed.connect(_save_game)
 
+func _setup_death_screen() -> void:
+    death_layer = CanvasLayer.new()
+    death_layer.layer = 30
+    get_tree().root.add_child.call_deferred(death_layer)
+    var shader := Shader.new()
+    shader.code = "shader_type canvas_item; uniform sampler2D screen_texture : hint_screen_texture, filter_linear; uniform float amount : hint_range(0.0, 1.0) = 0.0; void fragment(){ vec4 c = texture(screen_texture, SCREEN_UV); float g = dot(c.rgb, vec3(0.299,0.587,0.114)); COLOR = vec4(mix(c.rgb, vec3(g), amount), c.a); }"
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    material.set_shader_parameter("amount", 0.0)
+    death_overlay = ColorRect.new()
+    death_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    death_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    death_overlay.material = material
+    death_overlay.color = Color(0.04, 0.04, 0.05, 0.0)
+    death_layer.add_child(death_overlay)
+    var title := Label.new()
+    title.text = "YOU ARE DOWN"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.anchor_left = 0.0
+    title.anchor_right = 1.0
+    title.anchor_top = 0.43
+    title.anchor_bottom = 0.43
+    title.add_theme_font_size_override("font_size", 34)
+    death_overlay.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "در بیمارستان به هوش می‌آیی"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.anchor_left = 0.0
+    subtitle.anchor_right = 1.0
+    subtitle.anchor_top = 0.51
+    subtitle.anchor_bottom = 0.51
+    subtitle.add_theme_font_size_override("font_size", 20)
+    death_overlay.add_child(subtitle)
+    respawn_button = Button.new()
+    respawn_button.text = "بازگشت به بیمارستان"
+    respawn_button.anchor_left = 0.5
+    respawn_button.anchor_right = 0.5
+    respawn_button.anchor_top = 0.66
+    respawn_button.anchor_bottom = 0.66
+    respawn_button.offset_left = -125
+    respawn_button.offset_right = 125
+    respawn_button.offset_bottom = 58
+    respawn_button.pressed.connect(respawn_at_hospital)
+    death_overlay.add_child(respawn_button)
+    death_overlay.visible = false
+    death_audio = AudioStreamPlayer.new()
+    death_audio.volume_db = -16.0
+    death_audio.stream = _make_death_music()
+    death_layer.add_child(death_audio)
+
+func _make_death_music() -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    stream.mix_rate = 22050
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    var count := 22050 * 7
+    var data := PackedByteArray()
+    data.resize(count * 2)
+    var notes := [196.0, 246.94, 293.66, 246.94, 174.61, 220.0, 261.63]
+    for i in range(count):
+        var t := float(i) / 22050.0
+        var local_t := fposmod(t, 1.0)
+        var envelope := minf(1.0, local_t * 5.0) * (1.0 - pow(local_t, 3.0) * 0.75)
+        var frequency: float = notes[int(t) % notes.size()]
+        var tone := sin(TAU * frequency * t) * 0.62 + sin(TAU * frequency * 0.5 * t) * 0.22
+        data.encode_s16(i * 2, int(clampf(tone * envelope * 0.10, -1.0, 1.0) * 32767.0))
+    stream.data = data
+    return stream
+
+func take_damage(amount: float) -> void:
+    if is_dead or amount <= 0.0:
+        return
+    health = maxf(0.0, health - amount)
+    if health <= 0.0:
+        die()
+
+func die() -> void:
+    if is_dead:
+        return
+    is_dead = true
+    in_vehicle_transition = false
+    mobile_move = Vector2.ZERO
+    mobile_running = false
+    if current_vehicle != null and is_instance_valid(current_vehicle):
+        current_vehicle.exit()
+        current_vehicle = null
+    visible = true
+    collision_layer = saved_collision_layer
+    collision_mask = saved_collision_mask
+    velocity = Vector3.ZERO
+    death_original_time_scale = Engine.time_scale
+    Engine.time_scale = 0.24
+    death_audio.play()
+    death_overlay.visible = true
+    death_overlay.color.a = 0.0
+    (death_overlay.material as ShaderMaterial).set_shader_parameter("amount", 1.0)
+    respawn_button.visible = false
+    var tween := create_tween()
+    tween.tween_property(death_overlay, "color:a", 0.84, 2.4).set_trans(Tween.TRANS_SINE)
+    await get_tree().create_timer(2.6, true, false, true).timeout
+    if is_inside_tree() and is_dead:
+        respawn_button.visible = true
+
+func respawn_at_hospital() -> void:
+    if not is_dead:
+        return
+    Engine.time_scale = death_original_time_scale
+    var spawn := Vector3(140.0, 0.1, 20.0)
+    var markers := get_tree().get_nodes_in_group("hospital_spawn")
+    if not markers.is_empty() and is_instance_valid(markers[0]):
+        spawn = markers[0].global_position
+    global_position = spawn
+    rotation.y = PI
+    velocity = Vector3.ZERO
+    health = 100.0
+    is_dead = false
+    if is_instance_valid(wanted_system):
+        wanted_system.clear_wanted_level()
+    death_audio.stop()
+    death_overlay.visible = false
+    (death_overlay.material as ShaderMaterial).set_shader_parameter("amount", 0.0)
+    _save_game()
+
 func _toggle_optional_activity() -> void:
     for manager in get_tree().get_nodes_in_group("mission_manager"):
         if manager.has_method("toggle_optional_activity"):
