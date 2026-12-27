@@ -51,6 +51,12 @@ var rear_lamp_nodes: Array[MeshInstance3D] = []
 var door_visuals: Array[MeshInstance3D] = []
 var door_damage := {"left": 0.0, "right": 0.0}
 var hood_home := Vector3.ZERO
+var hood_hinge: Node3D
+var trunk_hinge: Node3D
+var trunk_panel: MeshInstance3D
+var trunk_home := Vector3.ZERO
+var hood_open := false
+var trunk_open := false
 var front_panel_home := Vector3.ZERO
 var rear_panel_home := Vector3.ZERO
 var left_panel_home := Vector3.ZERO
@@ -371,6 +377,35 @@ func _build_vehicle() -> void:
     _add_mesh(hood_mesh, Vector3(0.0, 1.31, -length * 0.30), body_color.lightened(0.045))
     hood_panel = get_child(get_child_count() - 1) as MeshInstance3D
     hood_home = hood_panel.position
+
+    # Hinged bonnet: keep damage deformation on the panel while the hinge
+    # supplies the independent open/close motion.
+    hood_hinge = Node3D.new()
+    hood_hinge.name = "BonnetHinge"
+    hood_hinge.position = Vector3(0.0, hood_panel.position.y, -length * 0.175)
+    add_child(hood_hinge)
+    hood_panel.reparent(hood_hinge, true)
+    hood_home = hood_panel.position
+    # Rear boot lid with a separate hinge and a small raised rear lip.
+    var trunk_mesh := BoxMesh.new()
+    trunk_mesh.size = Vector3(width * 0.73, 0.07, length * 0.22)
+    trunk_panel = MeshInstance3D.new()
+    trunk_panel.mesh = trunk_mesh
+    trunk_panel.position = Vector3(0.0, 1.30, length * 0.34)
+    trunk_panel.material_override = _mat_vehicle(body_color.darkened(0.015))
+    trunk_hinge = Node3D.new()
+    trunk_hinge.name = "TrunkHinge"
+    trunk_hinge.position = Vector3(0.0, 1.30, length * 0.23)
+    add_child(trunk_hinge)
+    trunk_panel.reparent(trunk_hinge, true)
+    trunk_home = trunk_panel.position
+    var trunk_lip := BoxMesh.new()
+    trunk_lip.size = Vector3(width * 0.58, 0.045, 0.045)
+    var lip_node := MeshInstance3D.new()
+    lip_node.mesh = trunk_lip
+    lip_node.position = Vector3(0.0, 0.035, length * 0.095)
+    lip_node.material_override = _mat_vehicle(body_color.darkened(0.12))
+    trunk_hinge.add_child(lip_node)
     base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
@@ -638,6 +673,24 @@ func _build_engine_bay(width: float, length: float) -> void:
         core_node.rotation.x = PI * 0.5
         core_node.material_override = _mat_vehicle(Color(0.045, 0.05, 0.055))
         add_child(core_node)
+
+
+func _toggle_hood() -> void:
+    if not is_instance_valid(hood_hinge):
+        return
+    hood_open = not hood_open
+    var target := deg_to_rad(58.0) if hood_open else 0.0
+    var tween := create_tween()
+    tween.tween_property(hood_hinge, "rotation:x", target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+func _toggle_trunk() -> void:
+    if not is_instance_valid(trunk_hinge):
+        return
+    trunk_open = not trunk_open
+    var target := deg_to_rad(-52.0) if trunk_open else 0.0
+    var tween := create_tween()
+    tween.tween_property(trunk_hinge, "rotation:x", target, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
 
 func _update_engine_bay(delta: float, throttle: float) -> void:
     engine_animation_clock += delta
@@ -1195,6 +1248,14 @@ func repair_vehicle() -> void:
         right_panel.position = right_panel_home
         right_panel.rotation = Vector3.ZERO
         right_panel.scale = Vector3.ONE
+    hood_open = false
+    trunk_open = false
+    if is_instance_valid(hood_hinge):
+        hood_hinge.rotation = Vector3.ZERO
+    if is_instance_valid(trunk_hinge):
+        trunk_hinge.rotation = Vector3.ZERO
+    if is_instance_valid(trunk_panel):
+        trunk_panel.position = trunk_home
     if is_instance_valid(hood_panel):
         hood_panel.position = hood_home
         hood_panel.rotation = Vector3.ZERO
@@ -1316,6 +1377,10 @@ func set_mobile_handbrake(active: bool) -> void:
     mobile_handbrake = active
 
 func _physics_process(delta: float) -> void:
+    if driver != null and Input.is_key_just_pressed(KEY_H):
+        _toggle_hood()
+    if driver != null and Input.is_key_just_pressed(KEY_J):
+        _toggle_trunk()
     if Input.is_action_just_pressed("vehicle_lights") and driver != null:
         headlights_manual_override = true
         headlights_enabled = not headlights_enabled
