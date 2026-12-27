@@ -7,6 +7,9 @@ signal camera_pressed
 signal save_pressed
 signal interact_pressed
 signal activity_pressed
+signal trunk_pressed
+signal rear_seats_pressed
+var vehicle_action_buttons: Array[Button] = []
 
 class VirtualJoystick extends Control:
     signal vector_changed(value: Vector2)
@@ -164,6 +167,12 @@ func _build_hud() -> void:
     var handbrake := _make_button("ترمز دستی", Vector2(1, 1), Vector2(-325, -190), Vector2(-230, -135))
     handbrake.button_down.connect(func(): handbrake_changed.emit(true))
     handbrake.button_up.connect(func(): handbrake_changed.emit(false))
+    var trunk := _make_button("صندوق", Vector2(1, 0), Vector2(-430, 18), Vector2(-335, 72))
+    trunk.pressed.connect(func(): trunk_pressed.emit())
+    var rear_seats := _make_button("صندلی عقب", Vector2(1, 0), Vector2(-430, 80), Vector2(-335, 134))
+    rear_seats.pressed.connect(func(): rear_seats_pressed.emit())
+    vehicle_action_buttons = [trunk, rear_seats]
+    set_vehicle_mode(false)
 
     health_bar = ProgressBar.new()
     health_bar.anchor_left = 0.02
@@ -210,6 +219,11 @@ func _build_hud() -> void:
     status_label.offset_left = 8
     status_label.offset_top = 8
     add_child(status_label)
+
+func set_vehicle_mode(active: bool) -> void:
+    for action_button in vehicle_action_buttons:
+        if is_instance_valid(action_button):
+            action_button.visible = active
 
 func _make_button(caption: String, anchor: Vector2, top_left: Vector2, bottom_right: Vector2) -> Button:
     var button := Button.new()
