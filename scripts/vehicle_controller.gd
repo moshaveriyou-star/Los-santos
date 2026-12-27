@@ -14,6 +14,7 @@ var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
 var speed_value := 0.0
 var driver_door: Node3D
+var passenger_door: Node3D
 var paintable_body: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var front_wheel_pivots: Array[Node3D] = []
@@ -260,19 +261,8 @@ func _build_vehicle() -> void:
         hub.rotation.z = PI * 0.5
         hub.material_override = _mat_vehicle(Color(0.62,0.65,0.68))
         wheel.get_parent().add_child(hub)
-    driver_door = Node3D.new()
-    driver_door.name = "DriverDoorHinge"
-    driver_door.position = Vector3(-width * 0.52, 1.05, -0.15)
-    add_child(driver_door)
-    var door_mesh := BoxMesh.new()
-    door_mesh.size = Vector3(0.08, 0.72, 1.55)
-    var door_visual := MeshInstance3D.new()
-    door_visual.mesh = door_mesh
-    door_visual.position = Vector3(-0.38, 0, 0.02)
-    var door_mat := StandardMaterial3D.new()
-    door_mat.albedo_color = body_color.darkened(0.12)
-    door_visual.material_override = door_mat
-    driver_door.add_child(door_visual)
+    driver_door = _create_door_hinge("DriverDoorHinge", -1.0, width)
+    passenger_door = _create_door_hinge("PassengerDoorHinge", 1.0, width)
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
@@ -483,11 +473,30 @@ func apply_vehicle_upgrade(upgrade: String) -> void:
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
 
+func _create_door_hinge(label: String, side: float, width: float) -> Node3D:
+    var hinge := Node3D.new()
+    hinge.name = label
+    hinge.position = Vector3(side * width * 0.52, 1.05, -0.15)
+    add_child(hinge)
+    var door_mesh := BoxMesh.new()
+    door_mesh.size = Vector3(0.08, 0.72, 1.55)
+    var visual := MeshInstance3D.new()
+    visual.mesh = door_mesh
+    visual.position = Vector3(-side * 0.38, 0.0, 0.02)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = body_color.darkened(0.12)
+    visual.material_override = material
+    hinge.add_child(visual)
+    return hinge
+
 func animate_door(open: bool) -> void:
-    if not is_instance_valid(driver_door):
-        return
-    var tween := create_tween()
-    tween.tween_property(driver_door, "rotation:y", deg_to_rad(-62.0) if open else 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    var angle := deg_to_rad(62.0) if open else 0.0
+    if is_instance_valid(driver_door):
+        var driver_tween := create_tween()
+        driver_tween.tween_property(driver_door, "rotation:y", -angle, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    if is_instance_valid(passenger_door):
+        var passenger_tween := create_tween()
+        passenger_tween.tween_property(passenger_door, "rotation:y", angle, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func enter(driver_node: CharacterBody3D) -> void:
     driver = driver_node
