@@ -1,59 +1,163 @@
 extends CanvasLayer
-## Lightweight graphics and accessibility settings overlay.
+## Runtime graphics controls with persistent mobile-friendly presets.
+
 var panel: PanelContainer
 var world: Node3D
-var shadows_enabled := true
+var config := ConfigFile.new()
+var graphics := {
+    "reflections": 1,
+    "long_shadows": true,
+    "shadow_quality": 1,
+    "texture_quality": 1,
+    "water_quality": 2,
+    "resolution_scale": 1.0
+}
 
 func _ready() -> void:
     layer = 12
+    _load_settings()
     _build()
+    _apply_all()
+
+func _load_settings() -> void:
+    if config.load("user://graphics.cfg") == OK:
+        for key in graphics.keys():
+            graphics[key] = config.get_value("graphics", key, graphics[key])
+
+func _save_settings() -> void:
+    for key in graphics.keys():
+        config.set_value("graphics", key, graphics[key])
+    config.save("user://graphics.cfg")
 
 func _build() -> void:
     var open_button := Button.new()
-    open_button.text = "تنظیمات"
+    open_button.text = "گرافیک"
     open_button.position = Vector2(18, 82)
-    open_button.size = Vector2(110, 44)
+    open_button.size = Vector2(112, 46)
     open_button.pressed.connect(_toggle)
     add_child(open_button)
 
     panel = PanelContainer.new()
-    panel.position = Vector2(18, 135)
-    panel.size = Vector2(270, 250)
+    panel.position = Vector2(14, 135)
+    panel.size = Vector2(340, 520)
     panel.visible = false
     add_child(panel)
+
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    panel.add_child(scroll)
     var list := VBoxContainer.new()
-    panel.add_child(list)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    list.add_theme_constant_override("separation", 8)
+    scroll.add_child(list)
+
     var title := Label.new()
     title.text = "تنظیمات گرافیکی"
+    title.add_theme_font_size_override("font_size", 22)
     list.add_child(title)
-    var shadow := CheckButton.new()
-    shadow.text = "سایه‌ها"
-    shadow.button_pressed = true
-    shadow.toggled.connect(_set_shadows)
-    list.add_child(shadow)
-    var scale_label := Label.new()
-    scale_label.text = "مقیاس رابط کاربری"
-    list.add_child(scale_label)
-    var scale := OptionButton.new()
-    scale.add_item("کوچک", 0)
-    scale.add_item("متوسط", 1)
-    scale.add_item("بزرگ", 2)
-    scale.select(1)
-    scale.item_selected.connect(_set_ui_scale)
-    list.add_child(scale)
+
+    _add_option(list, "بازتاب‌ها (Reflection)", ["خاموش", "متوسط", "زیاد"], "reflections", 1)
+    _add_check(list, "سایه‌های بلند (Long Shadow)", "long_shadows")
+    _add_option(list, "کیفیت سایه", ["خاموش", "متوسط", "بالا", "خیلی بالا"], "shadow_quality", 1)
+    _add_option(list, "کیفیت بافت‌ها", ["پایین", "متوسط", "بالا"], "texture_quality", 1)
+    _add_option(list, "کیفیت آب", ["پایین", "متوسط", "بالا"], "water_quality", 2)
+    _add_option(list, "وضوح رندر", ["۵۵٪ - عملکرد", "۷۵٪ - متعادل", "۱۰۰٪ - واضح", "۱۱۵٪ - سنگین"], "resolution_scale", 2, [0.55, 0.75, 1.0, 1.15])
+
+    var note := Label.new()
+    note.text = "کیفیت بالاتر ممکن است نرخ فریم را کاهش دهد."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    list.add_child(note)
+
     var close := Button.new()
     close.text = "بستن"
     close.pressed.connect(_toggle)
     list.add_child(close)
 
+func _add_option(parent: VBoxContainer, title_text: String, labels: Array, key: String, default_index: int, values: Array = []) -> void:
+    var label := Label.new()
+    label.text = title_text
+    parent.add_child(label)
+    var option := OptionButton.new()
+    for item in labels:
+        option.add_item(String(item))
+    var selected := default_index
+    if key == "resolution_scale":
+        selected = values.find(float(graphics[key]))
+        if selected < 0:
+            selected = default_index
+    else:
+        selected = int(graphics[key])
+    option.select(clampi(selected, 0, labels.size() - 1))
+    option.item_selected.connect(func(index: int):
+        graphics[key] = values[index] if not values.is_empty() else index
+        _apply_all()
+        _save_settings()
+    )
+    parent.add_child(option)
+
+func _add_check(parent: VBoxContainer, title_text: String, key: String) -> void:
+    var check := CheckButton.new()
+    check.text = title_text
+    check.button_pressed = bool(graphics[key])
+    check.toggled.connect(func(enabled: bool):
+        graphics[key] = enabled
+        _apply_all()
+        _save_settings()
+    )
+    parent.add_child(check)
+
 func _toggle() -> void:
     panel.visible = not panel.visible
 
-func _set_shadows(enabled: bool) -> void:
-    shadows_enabled = enabled
+func _apply_all() -> void:
+    var quality := int(graphics["shadow_quality"])
+    var shadows := quality > 0
+    var long_shadows := bool(graphics["long_shadows"])
+    var max_distance := 55.0 if quality == 1 else (95.0 if quality == 2 else 135.0)
+    if long_shadows:
+        max_distance *= 1.55
     for light in get_tree().get_nodes_in_group("sun_lights"):
         if light is DirectionalLight3D:
-            light.shadow_enabled = enabled
+            light.shadow_enabled = shadows
+            light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality <= 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+            light.directional_shadow_max_distance = max_distance
+            light.shadow_blur = 0.5 if quality == 1 else (1.2 if quality == 2 else 1.8)
+            light.shadow_bias = 0.035 if quality <= 2 else 0.025
+
+    var viewport := get_viewport()
+    viewport.scaling_3d_scale = float(graphics["resolution_scale"])
+
+    for node in get_tree().get_nodes_in_group("water_surface"):
+        if node is MeshInstance3D and node.material_override is StandardMaterial3D:
+            var water_mat := node.material_override as StandardMaterial3D
+            var water_quality := int(graphics["water_quality"])
+            water_mat.metallic = [0.05, 0.22, 0.48][water_quality]
+            water_mat.roughness = [0.62, 0.32, 0.12][water_quality]
+            water_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if water_quality == 0 else BaseMaterial3D.TRANSPARENCY_ALPHA
+            var water_color := Color(0.035, 0.18, 0.27) if water_quality == 0 else Color(0.035, 0.24, 0.34)
+            water_color.a = 1.0 if water_quality == 0 else 0.92
+            water_mat.albedo_color = water_color
+
+    var environment_nodes := get_tree().get_nodes_in_group("world_controller")
+    if not environment_nodes.is_empty():
+        var controller = environment_nodes[0]
+        if controller.get("world_environment") is Environment:
+            var env: Environment = controller.get("world_environment")
+            var reflection_quality := int(graphics["reflections"])
+            env.ambient_light_energy = 0.62 + float(reflection_quality) * 0.08
+            env.glow_enabled = reflection_quality > 0
+            env.glow_intensity = [0.0, 0.22, 0.38][reflection_quality]
+            env.glow_strength = [0.0, 0.55, 0.75][reflection_quality]
+
+    _apply_texture_quality(int(graphics["texture_quality"]))
+
+func _apply_texture_quality(level: int) -> void:
+    var filter := BaseMaterial3D.TEXTURE_FILTER_NEAREST if level == 0 else (BaseMaterial3D.TEXTURE_FILTER_LINEAR if level == 1 else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+    for node in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
+        if node is MeshInstance3D:
+            var material = node.material_override
+            if material is BaseMaterial3D:
+                material.texture_filter = filter
 
 func _set_ui_scale(index: int) -> void:
     var factor := [0.9, 1.0, 1.12][clampi(index, 0, 2)]
