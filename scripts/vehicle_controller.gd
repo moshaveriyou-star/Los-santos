@@ -25,6 +25,10 @@ var vehicle_health := 100.0
 var collision_cooldown := 0.0
 var wheel_home_y: Array[float] = []
 var suspension_phase := 0.0
+var base_paint_color := Color(0.10, 0.31, 0.39)
+var original_bumper_position := Vector3.ZERO
+var crash_visual_tilt := Vector3.ZERO
+var damage_scars: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -100,6 +104,8 @@ func _build_vehicle() -> void:
     front_bumper.position = Vector3(0, 0.48, -length * 0.52)
     front_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
     add_child(front_bumper)
+    original_bumper_position = front_bumper.position
+    base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
     grille.size = Vector3(width * 0.42, 0.22, 0.055)
@@ -167,10 +173,42 @@ func _add_mesh(mesh: Mesh, pos: Vector3, color: Color) -> void:
 func set_custom_paint(color: Color) -> void:
     if is_instance_valid(paintable_body) and paintable_body.material_override is StandardMaterial3D:
         var paint := (paintable_body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-        paint.albedo_color = color
+        base_paint_color = color
+        paint.albedo_color = color.darkened(_damage_ratio() * 0.32)
         paint.metallic = 0.42
-        paint.roughness = 0.28
+        paint.roughness = lerpf(0.28, 0.72, _damage_ratio())
         paintable_body.material_override = paint
+
+func _damage_ratio() -> float:
+    return clampf(1.0 - vehicle_health / 100.0, 0.0, 1.0)
+
+func _refresh_damage_visuals() -> void:
+    var damage := _damage_ratio()
+    if is_instance_valid(paintable_body):
+        var paint := paintable_body.material_override as StandardMaterial3D
+        if paint != null:
+            paint.albedo_color = base_paint_color.darkened(damage * 0.32)
+            paint.roughness = lerpf(0.28, 0.72, damage)
+    if is_instance_valid(front_bumper):
+        front_bumper.position = original_bumper_position + Vector3(0, -damage * 0.055, damage * 0.16)
+        front_bumper.scale = Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.42)
+
+func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
+    if damage_scars.size() >= 5:
+        var oldest := damage_scars.pop_front()
+        if is_instance_valid(oldest):
+            oldest.queue_free()
+    var scuff := MeshInstance3D.new()
+    var mark := BoxMesh.new()
+    var side_hit := absf(local_normal.x) > absf(local_normal.z)
+    mark.size = Vector3(0.34, 0.035, 0.12) if side_hit else Vector3(0.12, 0.035, 0.34)
+    scuff.mesh = mark
+    var x := signf(local_normal.x) * 0.94 if side_hit else clampf(-local_normal.x * 0.45, -0.72, 0.72)
+    var z := clampf(-local_normal.z * 1.65, -1.62, 1.62) if side_hit else (-1.88 if local_normal.z < 0.0 else 1.88)
+    scuff.position = Vector3(x, 0.91, z)
+    scuff.material_override = _mat_vehicle(Color(0.12, 0.12, 0.13).lerp(Color(0.42, 0.40, 0.36), clampf(impact_speed / 24.0, 0.0, 0.7)))
+    add_child(scuff)
+    damage_scars.append(scuff)
 
 func _mat_vehicle(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -236,6 +274,9 @@ func exit() -> void:
 
 func _physics_process(delta: float) -> void:
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
+    crash_visual_tilt = crash_visual_tilt.lerp(Vector3.ZERO, minf(delta * 5.5, 1.0))
+    if is_instance_valid(paintable_body):
+        paintable_body.rotation = crash_visual_tilt
     suspension_phase += delta * (5.0 + speed_value * 0.35)
     if driver == null:
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
@@ -269,7 +310,9 @@ func _physics_process(delta: float) -> void:
         planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 28.0 * delta)
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
-        var steering_factor := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
+        var low_speed_authority := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
+        var high_speed_stability := lerpf(1.0, 0.48, clampf(absf(forward_speed) / max_speed, 0.0, 1.0))
+        var steering_factor := low_speed_authority * high_speed_stability
         rotate_y(-steer_input * steering_rate * delta * direction_sign * steering_factor)
     # Tire grip removes sideways scrub while preserving a little drift at speed.
     forward = -global_transform.basis.z
@@ -278,7 +321,7 @@ func _physics_process(delta: float) -> void:
     var lateral := planar_velocity.dot(right)
     var grip := 7.0 + clampf(absf(longitudinal) / max_speed, 0.0, 1.0) * 5.0
     if braking:
-        grip = 14.0
+        grip = 3.8 if absf(longitudinal) > 8.0 else 14.0
     lateral = move_toward(lateral, 0.0, grip * delta)
     planar_velocity = forward * longitudinal + right * lateral
     var steering_angle := -steer_input * 0.48 * clampf(absf(forward_speed) / 7.0, 0.0, 1.0)
@@ -311,6 +354,14 @@ func _physics_process(delta: float) -> void:
         if impact_speed > 5.5:
             vehicle_health = maxf(0.0, vehicle_health - impact_speed * 1.8)
             var normal := impact.get_normal()
+            var local_normal := global_transform.basis.inverse() * normal
+            _add_crash_scuff(local_normal, impact_speed)
+            _refresh_damage_visuals()
+            crash_visual_tilt = Vector3(
+                clampf(local_normal.z * impact_speed * 0.006, -0.22, 0.22),
+                0.0,
+                clampf(-local_normal.x * impact_speed * 0.008, -0.25, 0.25)
+            )
             var planar_normal := Vector3(normal.x, 0.0, normal.z).normalized()
             if planar_normal.length() > 0.01:
                 velocity = velocity.slide(planar_normal) * 0.72
@@ -320,6 +371,7 @@ func _physics_process(delta: float) -> void:
                 velocity.z *= 0.35
                 max_speed = minf(max_speed, 8.0)
                 acceleration = minf(acceleration, 6.0)
+                drag = maxf(drag, 9.0)
     if is_instance_valid(driver):
         driver.global_position = global_position
         driver.global_rotation = Vector3(driver.global_rotation.x, global_rotation.y, driver.global_rotation.z)
