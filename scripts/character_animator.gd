@@ -131,7 +131,7 @@ func _build_rig() -> void:
         var shoe_mesh := BoxMesh.new()
         shoe_mesh.size = Vector3(0.29,0.16,0.42)
         shoe.mesh = shoe_mesh
-        shoe.position = Vector3(0,-0.76,-0.10)
+        shoe.position = Vector3(0,-0.42,-0.10)
         shoe.material_override = _mat(Color(0.045,0.045,0.05))
         (left_shin if leg == left_leg else right_shin).add_child(shoe)
     left_arm.position.y += 1.15
@@ -167,8 +167,11 @@ func apply_outfit_variant(index: int) -> void:
     left_forearm.get_child(0).material_override = material
     right_forearm.get_child(0).material_override = material
     var pants_palette := [Color(0.12,0.14,0.18), Color(0.28,0.22,0.16), Color(0.16,0.22,0.28), Color(0.08,0.08,0.09)]
-    left_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
-    right_leg.get_child(0).material_override = _mat(pants_palette[posmod(index, pants_palette.size())])
+    var pants_material := _mat(pants_palette[posmod(index, pants_palette.size())])
+    left_leg.get_child(0).material_override = pants_material
+    right_leg.get_child(0).material_override = pants_material
+    left_shin.get_child(0).material_override = pants_material
+    right_shin.get_child(0).material_override = pants_material
 
 func apply_muscle_levels(chest_level: int, arm_level: int, leg_level: int) -> void:
     var chest_factor := 1.0 + clampf(float(chest_level), 0.0, 5.0) * 0.055
