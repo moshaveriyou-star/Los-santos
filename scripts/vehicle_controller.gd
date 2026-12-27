@@ -107,6 +107,10 @@ var clutch_pedal: Node3D
 var sun_visor_pivots: Array[Node3D] = []
 var cabin_dome_light: OmniLight3D
 var sun_visors_down := false
+var gear_lever_node: Node3D
+var turn_signal_stalk: Node3D
+var wiper_control_stalk: Node3D
+var hazard_button_lamp: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -1010,12 +1014,85 @@ func _build_vehicle_interior(width: float, length: float) -> void:
     wheel_hub_node.rotation.x = PI * 0.5
     wheel_hub_node.material_override = _mat_vehicle(Color(0.42,0.44,0.46))
     steering_wheel_node.add_child(wheel_hub_node)
+    # Steering-wheel spokes, horn pad and tactile multifunction buttons.
+    for spoke_angle in [0.0, PI * 0.66, -PI * 0.66]:
+        var spoke := BoxMesh.new()
+        spoke.size = Vector3(0.035, 0.17, 0.035)
+        var spoke_node := MeshInstance3D.new()
+        spoke_node.mesh = spoke
+        spoke_node.position = Vector3(sin(spoke_angle) * 0.105, cos(spoke_angle) * 0.105, 0.0)
+        spoke_node.rotation.z = -spoke_angle
+        spoke_node.material_override = _mat_vehicle(Color(0.32, 0.34, 0.36))
+        steering_wheel_node.add_child(spoke_node)
+    var horn_pad := CylinderMesh.new()
+    horn_pad.top_radius = 0.075
+    horn_pad.bottom_radius = 0.075
+    horn_pad.height = 0.035
+    var horn_node := MeshInstance3D.new()
+    horn_node.mesh = horn_pad
+    horn_node.rotation.x = PI * 0.5
+    horn_node.material_override = _mat_vehicle(Color(0.10, 0.11, 0.12))
+    steering_wheel_node.add_child(horn_node)
+    for button_side in [-1.0, 1.0]:
+        for button_row in range(2):
+            var wheel_button := BoxMesh.new()
+            wheel_button.size = Vector3(0.045, 0.028, 0.018)
+            var button_node := MeshInstance3D.new()
+            button_node.mesh = wheel_button
+            button_node.position = Vector3(button_side * 0.125, 0.025 - float(button_row) * 0.045, -0.012)
+            button_node.material_override = _mat_vehicle(Color(0.22, 0.24, 0.26))
+            steering_wheel_node.add_child(button_node)
+    # Turn-signal and wiper stalks mounted on either side of the steering column.
+    turn_signal_stalk = Node3D.new()
+    turn_signal_stalk.position = Vector3(-width * 0.23 - 0.16, 1.43, -0.77)
+    add_child(turn_signal_stalk)
+    var signal_rod := BoxMesh.new()
+    signal_rod.size = Vector3(0.24, 0.025, 0.035)
+    var signal_rod_node := MeshInstance3D.new()
+    signal_rod_node.mesh = signal_rod
+    signal_rod_node.position.x = -0.10
+    signal_rod_node.material_override = _mat_vehicle(Color(0.12, 0.13, 0.14))
+    turn_signal_stalk.add_child(signal_rod_node)
+    wiper_control_stalk = Node3D.new()
+    wiper_control_stalk.position = Vector3(-width * 0.23 + 0.16, 1.43, -0.77)
+    add_child(wiper_control_stalk)
+    var wiper_rod := BoxMesh.new()
+    wiper_rod.size = Vector3(0.21, 0.025, 0.035)
+    var wiper_rod_node := MeshInstance3D.new()
+    wiper_rod_node.mesh = wiper_rod
+    wiper_rod_node.position.x = 0.09
+    wiper_rod_node.material_override = _mat_vehicle(Color(0.12, 0.13, 0.14))
+    wiper_control_stalk.add_child(wiper_rod_node)
+    # Climate-control panel with rotary temperature and fan dials.
+    var climate_panel := BoxMesh.new()
+    climate_panel.size = Vector3(0.30, 0.16, 0.045)
+    _add_mesh(climate_panel, Vector3(0.0, 1.13, -0.77), Color(0.045, 0.052, 0.058))
+    for dial_index in range(3):
+        var climate_dial := CylinderMesh.new()
+        climate_dial.top_radius = 0.038
+        climate_dial.bottom_radius = 0.038
+        climate_dial.height = 0.035
+        var dial_node := MeshInstance3D.new()
+        dial_node.mesh = climate_dial
+        dial_node.position = Vector3(-0.09 + float(dial_index) * 0.09, 1.13, -0.805)
+        dial_node.rotation.x = PI * 0.5
+        dial_node.material_override = _mat_vehicle(Color(0.34, 0.36, 0.38))
+        add_child(dial_node)
+    var hazard_button := BoxMesh.new()
+    hazard_button.size = Vector3(0.075, 0.045, 0.025)
+    hazard_button_lamp = MeshInstance3D.new()
+    hazard_button_lamp.mesh = hazard_button
+    hazard_button_lamp.position = Vector3(0.0, 1.25, -0.805)
+    hazard_button_lamp.material_override = _mat_vehicle(Color(0.78, 0.10, 0.07))
+    add_child(hazard_button_lamp)
+
     var gear := CylinderMesh.new()
     gear.top_radius = 0.055
     gear.bottom_radius = 0.035
     gear.height = 0.22
     var gear_node := MeshInstance3D.new()
     gear_node.mesh = gear
+    gear_lever_node = gear_node
     gear_node.position = Vector3(0.16,1.24,-0.05)
     gear_node.material_override = _mat_vehicle(Color(0.16,0.17,0.18))
     add_child(gear_node)
@@ -1792,6 +1869,15 @@ func _physics_process(delta: float) -> void:
     previous_planar_velocity = planar_velocity
     if is_instance_valid(steering_wheel_node):
         steering_wheel_node.rotation.z = lerpf(steering_wheel_node.rotation.z, -steer_input * 0.52, minf(delta * 7.0, 1.0))
+    if is_instance_valid(gear_lever_node):
+        var shift_target := -0.10 if braking else (0.10 if throttle > 0.45 else 0.0)
+        gear_lever_node.rotation.x = lerpf(gear_lever_node.rotation.x, shift_target, minf(delta * 5.0, 1.0))
+    if is_instance_valid(turn_signal_stalk):
+        turn_signal_stalk.rotation.z = lerpf(turn_signal_stalk.rotation.z, steer_input * 0.10, minf(delta * 5.0, 1.0))
+    if is_instance_valid(wiper_control_stalk):
+        wiper_control_stalk.rotation.z = lerpf(wiper_control_stalk.rotation.z, 0.0, minf(delta * 4.0, 1.0))
+    if is_instance_valid(hazard_button_lamp):
+        hazard_button_lamp.visible = true
     if is_instance_valid(accelerator_pedal):
         accelerator_pedal.rotation.x = lerpf(accelerator_pedal.rotation.x, -0.20 if throttle > 0.08 else 0.0, minf(delta * 10.0, 1.0))
     if is_instance_valid(brake_pedal):
