@@ -19,6 +19,11 @@ var paintable_body: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var front_wheel_pivots: Array[Node3D] = []
 var brake_lamps: Array[MeshInstance3D] = []
+var indicator_lamps: Array[MeshInstance3D] = []
+var indicator_clock := 0.0
+var base_max_speed := 25.0
+var base_acceleration := 19.0
+var base_drag := 5.5
 var upgrade_parts: Dictionary = {}
 var window_mesh: MeshInstance3D
 var front_bumper: MeshInstance3D
@@ -47,6 +52,9 @@ func _ready() -> void:
     floor_max_angle = deg_to_rad(48.0)
     floor_stop_on_slope = true
     _configure_style()
+    base_max_speed = max_speed
+    base_acceleration = acceleration
+    base_drag = drag
     _build_vehicle()
 
 func _configure_style() -> void:
@@ -279,6 +287,20 @@ func _build_vehicle() -> void:
         var rear_lamp := BoxMesh.new()
         rear_lamp.size = Vector3(0.38, 0.18, 0.07)
         _add_mesh(rear_lamp, Vector3(side * width * 0.34, 0.88, length * 0.505), Color(0.72,0.055,0.035))
+        var front_indicator := MeshInstance3D.new()
+        var indicator_mesh := BoxMesh.new()
+        indicator_mesh.size = Vector3(0.16,0.11,0.075)
+        front_indicator.mesh = indicator_mesh
+        front_indicator.position = Vector3(side*width*0.49,0.88,-length*0.505)
+        front_indicator.material_override = _mat_vehicle(Color(0.32,0.12,0.015))
+        add_child(front_indicator)
+        indicator_lamps.append(front_indicator)
+        var rear_indicator := MeshInstance3D.new()
+        rear_indicator.mesh = indicator_mesh
+        rear_indicator.position = Vector3(side*width*0.49,0.88,length*0.505)
+        rear_indicator.material_override = _mat_vehicle(Color(0.32,0.12,0.015))
+        add_child(rear_indicator)
+        indicator_lamps.append(rear_indicator)
         var brake_lamp := MeshInstance3D.new()
         var brake_mesh := BoxMesh.new()
         brake_mesh.size = Vector3(0.30,0.12,0.075)
@@ -433,6 +455,9 @@ func _refresh_damage_visuals() -> void:
 
 func repair_vehicle() -> void:
     vehicle_health = 100.0
+    max_speed = base_max_speed
+    acceleration = base_acceleration
+    drag = base_drag
     crash_visual_tilt = Vector3.ZERO
     for scar in damage_scars:
         if is_instance_valid(scar):
@@ -619,10 +644,21 @@ func _physics_process(delta: float) -> void:
     for lamp in brake_lamps:
         var lamp_material := lamp.material_override as StandardMaterial3D
         if lamp_material != null:
-            lamp_material.emission_enabled = braking
+            lamp_material.emission_enabled = braking or handbrake
             lamp_material.emission = Color(1.0,0.015,0.005)
             lamp_material.emission_energy_multiplier = 2.4 if braking or handbrake else 0.0
             lamp_material.albedo_color = Color(0.95,0.015,0.005) if braking or handbrake else Color(0.22,0.025,0.018)
+    indicator_clock += delta
+    var indicator_on := fmod(indicator_clock,0.82) < 0.41
+    for index in range(indicator_lamps.size()):
+        var indicator := indicator_lamps[index]
+        var indicator_material := indicator.material_override as StandardMaterial3D
+        if indicator_material != null:
+            var selected := (steer_input < -0.12 and index % 2 == 0) or (steer_input > 0.12 and index % 2 == 1)
+            indicator_material.emission_enabled = selected and indicator_on
+            indicator_material.emission = Color(1.0,0.36,0.025)
+            indicator_material.emission_energy_multiplier = 2.0 if selected and indicator_on else 0.0
+            indicator_material.albedo_color = Color(1.0,0.48,0.06) if selected and indicator_on else Color(0.32,0.12,0.015)
     velocity.x = planar_velocity.x
     velocity.z = planar_velocity.z
     if not is_on_floor():
