@@ -61,12 +61,13 @@ jobs:
 
       - name: Import project and validate scripts
         run: |
-          godot --headless --editor --path . --quit
+          godot --headless --verbose --editor --path . --quit
 
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/LosSantos.apk
+          godot --headless --verbose --path . --export-debug "Android" build/LosSantos.apk 2>&1 | tee export.log
+          grep -Ei "error|warning|android|export" export.log | tail -n 120
           test -s build/LosSantos.apk
 
       - name: Upload installable APK
