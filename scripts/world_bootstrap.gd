@@ -56,11 +56,18 @@ func _spawn_traffic() -> void:
             Vector3(82, 0.1, road_z + 2.5),
             Vector3(-82, 0.1, road_z + 2.5)
         ])
+        var signal_controller := Node3D.new()
+        signal_controller.name = "TrafficSignal_%d" % route_index
+        signal_controller.set_script(preload("res://scripts/traffic_signal.gd"))
+        signal_controller.position = Vector3(0.0, 0.0, road_z)
+        add_child(signal_controller)
+
         for car_index in range(3):
             var car := CharacterBody3D.new()
             car.set_script(preload("res://scripts/traffic_ai.gd"))
             car.position = route[0] + Vector3(float(car_index) * 48.0, 0, 0)
             add_child(car)
+            car.signal_controller = signal_controller
             car.set_route(route)
 
 func _spawn_police(player: Node3D, wanted: Node) -> void:
