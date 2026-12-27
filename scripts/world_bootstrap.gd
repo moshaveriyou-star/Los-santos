@@ -9,6 +9,7 @@ var device_profile: Node
 var day_cycle := 0.22
 var sun_light: DirectionalLight3D
 var world_environment: Environment
+var street_lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
     randomize()
@@ -117,6 +118,8 @@ func _process(delta: float) -> void:
     if world_environment != null:
         world_environment.ambient_light_energy = 0.22 + daylight * 0.62
         world_environment.ambient_light_color = Color(0.20, 0.24, 0.38).lerp(Color(0.72, 0.78, 0.88), daylight)
+    for street_light in street_lights:
+        street_light.light_energy = 0.0 if daylight > 0.34 else 0.85
 
 func _make_vehicle_hubs() -> void:
     # A small original airfield beyond the city edge.
@@ -170,6 +173,13 @@ func _make_street_furniture() -> void:
             light_mat.emission = Color(1.0, 0.62, 0.22)
             light.material_override = light_mat
             add_child(light)
+            var lamp_light := OmniLight3D.new()
+            lamp_light.position = Vector3(lamp_x + 0.82, 4.95, lamp_z)
+            lamp_light.omni_range = 9.0
+            lamp_light.light_energy = 0.0
+            lamp_light.shadow_enabled = false
+            add_child(lamp_light)
+            street_lights.append(lamp_light)
 
     for palm_pos in [Vector3(-86, 0, -86), Vector3(86, 0, -86), Vector3(-86, 0, 86), Vector3(86, 0, 86), Vector3(-68, 0, 68), Vector3(68, 0, -68)]:
         var trunk := CylinderMesh.new()
