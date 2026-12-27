@@ -19,10 +19,14 @@ var body_mesh: MeshInstance3D
 var front_wheels: Array[MeshInstance3D] = []
 var rear_wheels: Array[MeshInstance3D] = []
 var model_length := 3.1
+var brake_lamps: Array[StandardMaterial3D] = []
+var steering_angle := 0.0
 
 func _ready() -> void:
     add_to_group("traffic")
     _rng.randomize()
+    speed *= _rng.randf_range(0.82, 1.12)
+    acceleration *= _rng.randf_range(0.9, 1.1)
     _build_car()
 
 func _build_car() -> void:
@@ -85,6 +89,18 @@ func _build_car() -> void:
         bed.material_override = mat
         add_child(bed)
     for side in [-1.0,1.0]:
+        var tail_lamp := MeshInstance3D.new()
+        var tail_mesh := BoxMesh.new()
+        tail_mesh.size = Vector3(0.22, 0.12, 0.055)
+        tail_lamp.mesh = tail_mesh
+        tail_lamp.position = Vector3(side * width * 0.36, 0.67, model_length * 0.505)
+        var tail_mat := StandardMaterial3D.new()
+        tail_mat.albedo_color = Color(0.42, 0.025, 0.018)
+        tail_mat.emission_enabled = true
+        tail_mat.emission = Color(0.16, 0.008, 0.004)
+        tail_lamp.material_override = tail_mat
+        add_child(tail_lamp)
+        brake_lamps.append(tail_mat)
         for z in [-model_length * 0.32,model_length * 0.32]:
             var wheel := MeshInstance3D.new()
             var wheel_mesh := CylinderMesh.new()
@@ -153,12 +169,19 @@ func _physics_process(delta: float) -> void:
     var desired_yaw := atan2(-direction.x, -direction.z)
     rotation.y = rotate_toward(rotation.y, desired_yaw, turn_rate * delta)
 
-    var blocked := _is_path_blocked(direction)
+    var obstacle_distance := _get_obstacle_distance(direction)
+    var obstacle_speed := speed
+    if obstacle_distance < obstacle_check_distance:
+        obstacle_speed = clampf((obstacle_distance - 2.7) * 1.55, 0.0, speed)
     var red_signal := _is_stopped_by_red_signal(direction)
-    var must_stop := blocked or red_signal
-    var target_speed := 0.0 if must_stop else speed
-    var rate := braking if must_stop else acceleration
+    var target_speed := 0.0 if red_signal else obstacle_speed
+    var rate := braking if target_speed < current_speed else acceleration
     current_speed = move_toward(current_speed, target_speed, rate * delta)
+    var steering_error := wrapf(atan2(-direction.x, -direction.z) - rotation.y, -PI, PI)
+    steering_angle = move_toward(steering_angle, clampf(steering_error, -0.55, 0.55), 2.8 * delta)
+    for wheel in front_wheels:
+        wheel.rotation.y = steering_angle
+    _update_brake_lamps(target_speed < current_speed + 0.12)
     _apply_motion(delta)
 
 func _is_stopped_by_red_signal(direction: Vector3) -> bool:
@@ -176,14 +199,22 @@ func _is_stopped_by_red_signal(direction: Vector3) -> bool:
         return false
     return not signal_controller.is_green_for(direction.x)
 
-func _is_path_blocked(direction: Vector3) -> bool:
+func _get_obstacle_distance(direction: Vector3) -> float:
     var origin := global_position + Vector3.UP * 0.75
     var destination := origin + direction * obstacle_check_distance
     var query := PhysicsRayQueryParameters3D.create(origin, destination)
     query.exclude = [get_rid()]
     query.collision_mask = 1
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
-    return not hit.is_empty()
+    if hit.is_empty():
+        return obstacle_check_distance + 1.0
+    return origin.distance_to(hit.position)
+
+func _update_brake_lamps(braking_now: bool) -> void:
+    var glow := Color(0.95, 0.025, 0.012) if braking_now else Color(0.16, 0.008, 0.004)
+    for lamp_material in brake_lamps:
+        lamp_material.emission = glow
+        lamp_material.albedo_color = Color(0.85, 0.035, 0.02) if braking_now else Color(0.42, 0.025, 0.018)
 
 func _apply_motion(delta: float) -> void:
     var forward := -global_transform.basis.z
