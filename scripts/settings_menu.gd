@@ -11,7 +11,8 @@ var graphics := {
     "shadow_quality": 1,
     "texture_quality": 1,
     "water_quality": 2,
-    "resolution_scale": 1.0
+    "resolution_scale": 1.0,
+    "anti_aliasing": 1
 }
 
 func _ready() -> void:
@@ -64,6 +65,7 @@ func _build() -> void:
     _add_option(list, "کیفیت فیلتر بافت‌ها", ["پایین", "متوسط", "بالا"], "texture_quality", 1)
     _add_option(list, "کیفیت آب", ["پایین", "متوسط", "بالا"], "water_quality", 2)
     _add_option(list, "وضوح رندر", ["۵۵٪ - عملکرد", "۷۵٪ - متعادل", "۱۰۰٪ - واضح", "۱۱۵٪ - سنگین"], "resolution_scale", 2, [0.55, 0.75, 1.0, 1.15])
+    _add_option(list, "ضد لبه (Anti-Aliasing)", ["خاموش", "۲ برابر", "۴ برابر", "۸ برابر"], "anti_aliasing", 1)
 
     var note := Label.new()
     note.text = "کیفیت بالاتر ممکن است نرخ فریم را کاهش دهد."
