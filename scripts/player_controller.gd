@@ -84,24 +84,37 @@ func _apply_look(relative: Vector2) -> void:
     camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.2, 1.2)
 
 func _toggle_vehicle() -> void:
+    if in_vehicle_transition:
+        return
+    var animator: Node = get_meta("animator")
     if current_vehicle != null and is_instance_valid(current_vehicle):
-        var vehicle := current_vehicle
+        var vehicle: Node3D = current_vehicle
+        var kind := String(vehicle.call("boarding_kind")) if vehicle.has_method("boarding_kind") else "vehicle"
         in_vehicle_transition = true
-        var animator: Node = get_meta("animator")
-        animator.play("exit_vehicle")
-        vehicle.animate_door(false)
-        await get_tree().create_timer(0.72).timeout
+        animator.play("exit_" + kind if kind in ["helicopter", "jet", "plane", "boat"] else "exit_vehicle")
+        if vehicle.has_method("animate_door"):
+            vehicle.animate_door(true)
+        await get_tree().create_timer(0.95 if kind in ["helicopter", "jet", "plane"] else 0.72).timeout
+        var exit_position: Vector3
+        if vehicle.has_method("exit_offset"):
+            exit_position = vehicle.global_position + vehicle.call("exit_offset")
+        else:
+            exit_position = vehicle.global_position - vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
         vehicle.exit()
         current_vehicle = null
-        in_vehicle_transition = false
         collision_layer = saved_collision_layer
         collision_mask = saved_collision_mask
         visible = true
-        global_position = vehicle.global_position - vehicle.global_transform.basis.x * 2.2 + Vector3.UP * 0.2
+        global_position = exit_position
+        velocity = Vector3.ZERO
+        in_vehicle_transition = false
+        if vehicle.has_method("animate_door"):
+            vehicle.animate_door(false)
+        animator.play("idle")
         return
 
     var nearest: Node3D
-    var nearest_distance := 4.5
+    var nearest_distance := 6.0
     for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
         if not is_instance_valid(candidate):
             continue
@@ -109,27 +122,32 @@ func _toggle_vehicle() -> void:
         if distance < nearest_distance:
             nearest_distance = distance
             nearest = candidate
-    if nearest != null:
-        current_vehicle = nearest
-        if is_instance_valid(wanted_system):
-            wanted_system.add_attention(1)
-        in_vehicle_transition = true
-        saved_collision_layer = collision_layer
-        saved_collision_mask = collision_mask
-        var animator: Node = get_meta("animator")
-        animator.play("enter_vehicle")
+    if nearest == null:
+        return
+    current_vehicle = nearest
+    if is_instance_valid(wanted_system):
+        wanted_system.add_attention(1)
+    in_vehicle_transition = true
+    saved_collision_layer = collision_layer
+    saved_collision_mask = collision_mask
+    var kind := String(nearest.call("boarding_kind")) if nearest.has_method("boarding_kind") else "vehicle"
+    animator.play("enter_" + kind if kind in ["helicopter", "jet", "plane", "boat"] else "enter_vehicle")
+    if nearest.has_method("animate_door"):
         nearest.animate_door(true)
-        var door_side := nearest.global_transform.basis.x * 1.15
-        var target := nearest.global_position - door_side + Vector3.UP * 0.05
-        var tween := create_tween()
-        tween.tween_property(self, "global_position", target, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-        await tween.finished
-        await get_tree().create_timer(0.35).timeout
-        collision_layer = 0
-        collision_mask = 0
-        nearest.enter(self)
-        visible = false
-        in_vehicle_transition = false
+    var offset := Vector3(-1.15, 0.05, 0.0)
+    if nearest.has_method("boarding_offset"):
+        offset = nearest.call("boarding_offset")
+    var target := nearest.global_position + nearest.global_transform.basis * offset
+    var tween := create_tween()
+    tween.tween_property(self, "global_position", target, 0.62 if kind in ["helicopter", "jet", "plane"] else 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    await tween.finished
+    await get_tree().create_timer(0.42).timeout
+    collision_layer = 0
+    collision_mask = 0
+    nearest.enter(self)
+    visible = false
+    in_vehicle_transition = false
+    if nearest.has_method("animate_door"):
         nearest.animate_door(false)
 
 func _jump() -> void:
