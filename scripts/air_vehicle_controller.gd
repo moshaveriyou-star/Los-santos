@@ -11,6 +11,13 @@ var propeller: Node3D
 var pilot_seat_offset := Vector3(-0.32, 0.15, -0.35)
 var cabin_door: Node3D
 var cockpit_controls: Node3D
+var cyclic_control: Node3D
+var throttle_control: Node3D
+var left_aileron: Node3D
+var right_aileron: Node3D
+var elevator_surface: Node3D
+var rudder_surface: Node3D
+var landing_wheels: Array[Node3D] = []
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -101,6 +108,60 @@ func _build_aircraft() -> void:
             _box(Vector3(0.22,0.13,0.75),Vector3(side*5.8,1.02,0.12),Color(0.92,0.12,0.08) if side < 0 else Color(0.12,0.82,0.28))
         _box(Vector3(0.18,1.35,1.15),Vector3(0,1.65,3.55),paint)
         _box(Vector3(0.12,0.9,1.4),Vector3(0,1.45,-3.3),paint.darkened(0.12))
+        # Articulated control surfaces and landing gear.
+        for side in [-1.0,1.0]:
+            var flap := Node3D.new()
+            flap.position = Vector3(side*4.4,0.98,0.68)
+            add_child(flap)
+            var flap_mesh := BoxMesh.new()
+            flap_mesh.size = Vector3(1.45,0.09,0.62)
+            var flap_part := MeshInstance3D.new()
+            flap_part.mesh = flap_mesh
+            flap_part.position.x = -side*0.18
+            flap_part.material_override = _mat(paint.darkened(0.16))
+            flap.add_child(flap_part)
+            if side < 0.0: left_aileron = flap
+            else: right_aileron = flap
+            var wheel_strut := MeshInstance3D.new()
+            var strut_mesh := CylinderMesh.new()
+            strut_mesh.top_radius = 0.055
+            strut_mesh.bottom_radius = 0.07
+            strut_mesh.height = 0.78
+            wheel_strut.mesh = strut_mesh
+            wheel_strut.position = Vector3(side*2.7,0.24,-0.05)
+            wheel_strut.material_override = _mat(Color(0.28,0.30,0.32),0.7)
+            add_child(wheel_strut)
+            var wheel_node := Node3D.new()
+            wheel_node.position = Vector3(side*2.7,-0.16,-0.05)
+            add_child(wheel_node)
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.24
+            wheel_mesh.bottom_radius = 0.24
+            wheel_mesh.height = 0.14
+            var wheel_vis := MeshInstance3D.new()
+            wheel_vis.mesh = wheel_mesh
+            wheel_vis.rotation.z = PI*0.5
+            wheel_vis.material_override = _mat(Color(0.035,0.04,0.045))
+            wheel_node.add_child(wheel_vis)
+            landing_wheels.append(wheel_node)
+        elevator_surface = Node3D.new()
+        elevator_surface.position = Vector3(0,1.48,3.72)
+        add_child(elevator_surface)
+        var elevator_mesh := BoxMesh.new()
+        elevator_mesh.size = Vector3(1.35,0.09,0.55)
+        var elevator_part := MeshInstance3D.new()
+        elevator_part.mesh = elevator_mesh
+        elevator_part.material_override = _mat(paint.darkened(0.15))
+        elevator_surface.add_child(elevator_part)
+        rudder_surface = Node3D.new()
+        rudder_surface.position = Vector3(0,1.85,3.55)
+        add_child(rudder_surface)
+        var rudder_mesh := BoxMesh.new()
+        rudder_mesh.size = Vector3(0.10,0.72,0.55)
+        var rudder_part := MeshInstance3D.new()
+        rudder_part.mesh = rudder_mesh
+        rudder_part.material_override = _mat(paint.darkened(0.18))
+        rudder_surface.add_child(rudder_part)
         if vehicle_kind == "plane":
             propeller = Node3D.new()
             propeller.position = Vector3(0, 1.0, -3.9)
@@ -170,11 +231,21 @@ func _build_aircraft_interior() -> void:
     column.rotation.x = -0.35
     column.material_override = _mat(Color(0.12,0.13,0.14))
     add_child(column)
+    cyclic_control = Node3D.new()
+    cyclic_control.position = Vector3(-0.32,1.35,-0.65)
+    add_child(cyclic_control)
     var control := MeshInstance3D.new()
     control.mesh = _box_mesh(0.48,0.06,0.06) if vehicle_kind == "helicopter" else _box_mesh(0.42,0.07,0.07)
-    control.position = Vector3(-0.32,1.55,-0.65)
+    control.position = Vector3(0,0.20,0)
     control.material_override = _mat(Color(0.045,0.05,0.055))
-    add_child(control)
+    cyclic_control.add_child(control)
+    throttle_control = Node3D.new()
+    throttle_control.position = Vector3(0.52,1.03,-0.48)
+    add_child(throttle_control)
+    var throttle_handle := MeshInstance3D.new()
+    throttle_handle.mesh = _box_mesh(0.12,0.36,0.12)
+    throttle_handle.material_override = _mat(Color(0.13,0.14,0.15))
+    throttle_control.add_child(throttle_handle)
     if vehicle_kind == "helicopter":
         for side in [-1.0,1.0]:
             var pedal := MeshInstance3D.new()
@@ -242,6 +313,21 @@ func _physics_process(delta: float) -> void:
     var gravity := 0.8 if vehicle_kind == "helicopter" else 2.4
     var aerodynamic_lift := 0.0 if vehicle_kind == "helicopter" else speed_ratio * (3.0 if vehicle_kind == "jet" else 2.2)
     var vertical_target := vertical_input * lift + aerodynamic_lift - gravity
+    if is_instance_valid(cyclic_control):
+        cyclic_control.rotation.x = lerpf(cyclic_control.rotation.x,clampf(-vertical_input*0.28,-0.3,0.3),5.0*delta)
+        cyclic_control.rotation.z = lerpf(cyclic_control.rotation.z,clampf(-steer*0.32,-0.35,0.35),5.0*delta)
+    if is_instance_valid(throttle_control):
+        throttle_control.rotation.z = lerpf(throttle_control.rotation.z,clampf(throttle*0.32,-0.35,0.35),4.0*delta)
+    if left_aileron != null:
+        left_aileron.rotation.x = lerpf(left_aileron.rotation.x,steer*0.22,5.0*delta)
+    if right_aileron != null:
+        right_aileron.rotation.x = lerpf(right_aileron.rotation.x,-steer*0.22,5.0*delta)
+    if elevator_surface != null:
+        elevator_surface.rotation.x = lerpf(elevator_surface.rotation.x,-vertical_input*0.18,5.0*delta)
+    if rudder_surface != null:
+        rudder_surface.rotation.y = lerpf(rudder_surface.rotation.y,steer*0.20,5.0*delta)
+    for wheel_node in landing_wheels:
+        wheel_node.rotate_x(speed_ratio*delta*8.0)
     if vehicle_kind == "helicopter" and absf(vertical_input) < 0.04:
         vertical_target = 0.0
     velocity.y = move_toward(velocity.y,vertical_target,4.2*delta)
