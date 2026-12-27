@@ -256,12 +256,12 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.5, Vector3(0.025 if key == "Torso" else 0.01, 0, 0))
             a.track_insert_key(idx, 1.0, Vector3.ZERO)
         elif clip == "jump":
-            var pose := Vector3(-0.55, 0, 0) if "Arm" in String(key) else Vector3(0.45, 0, 0)
+            var pose := Vector3(-0.55, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.45, 0, 0)
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.35, pose)
             a.track_insert_key(idx, 1.0, pose * 0.35)
         elif clip == "fall":
-            var pose := Vector3(-1.18, 0, 0.22 if key == "LeftArm" else -0.22) if "Arm" in String(key) else Vector3(0.18, 0, 0)
+            var pose := Vector3(-1.18, 0, 0.22 if key == "LeftArm" else -0.22) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.18, 0, 0)
             if key == "Torso":
                 pose = Vector3(-0.16, 0, 0)
             elif "Shin" in String(key):
@@ -271,7 +271,7 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.8, pose * 0.82)
         elif clip == "land":
             var crouch := Vector3(-0.62, 0, 0) if "Leg" in String(key) else Vector3(0.82, 0, 0)
-            if "Arm" in String(key):
+            if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"]:
                 crouch = Vector3(-0.78, 0, 0)
             elif "Forearm" in String(key):
                 crouch = Vector3(-0.22, 0, 0)
@@ -281,38 +281,38 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.12, crouch)
             a.track_insert_key(idx, 0.42, Vector3.ZERO)
         elif clip.begins_with("workout_"):
-            var pose := Vector3(-1.15, 0, 0) if "Arm" in String(key) else Vector3(0.25, 0, 0)
-            if clip == "workout_chest" and "Arm" in String(key):
+            var pose := Vector3(-1.15, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.25, 0, 0)
+            if clip == "workout_chest" and key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"]:
                 pose = Vector3(-1.45, 0, 0)
-            elif clip == "workout_arms" and "Arm" in String(key):
+            elif clip == "workout_arms" and key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"]:
                 pose = Vector3(-1.25, 0, 0)
             elif clip == "workout_legs" and "Leg" in String(key):
                 pose = Vector3(0.72, 0, 0)
             elif clip == "workout_cardio":
-                pose = Vector3(-0.48, 0, 0) if "Arm" in String(key) else Vector3(0.52, 0, 0)
+                pose = Vector3(-0.48, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.52, 0, 0)
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.25, pose)
             a.track_insert_key(idx, 0.5, Vector3.ZERO)
             a.track_insert_key(idx, 0.75, pose)
             a.track_insert_key(idx, 1.0, Vector3.ZERO)
         elif clip == "enter_vehicle" or clip.begins_with("enter_"):
-            var pose := Vector3(-0.9, 0, 0) if "Arm" in String(key) else Vector3(0.75, 0, 0)
-            if clip == "enter_helicopter": pose = Vector3(-1.15, 0, 0) if "Arm" in String(key) else Vector3(0.95, 0, 0)
-            elif clip == "enter_jet" or clip == "enter_plane": pose = Vector3(-0.8, 0, 0) if "Arm" in String(key) else Vector3(0.9, 0, 0)
-            elif clip == "enter_boat": pose = Vector3(-0.7, 0, 0) if "Arm" in String(key) else Vector3(0.5, 0, 0)
+            var pose := Vector3(-0.9, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.75, 0, 0)
+            if clip == "enter_helicopter": pose = Vector3(-1.15, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.95, 0, 0)
+            elif clip == "enter_jet" or clip == "enter_plane": pose = Vector3(-0.8, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.9, 0, 0)
+            elif clip == "enter_boat": pose = Vector3(-0.7, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.5, 0, 0)
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.35, pose)
             a.track_insert_key(idx, 0.8, pose * 0.55)
             a.track_insert_key(idx, 1.0, Vector3.ZERO)
         elif clip == "exit_vehicle" or clip.begins_with("exit_"):
-            var pose := Vector3(-0.65, 0, 0) if "Arm" in String(key) else Vector3(0.55, 0, 0)
-            if clip == "exit_helicopter" or clip == "exit_jet" or clip == "exit_plane": pose = Vector3(-1.0, 0, 0) if "Arm" in String(key) else Vector3(0.8, 0, 0)
-            elif clip == "exit_boat": pose = Vector3(-0.75, 0, 0) if "Arm" in String(key) else Vector3(0.6, 0, 0)
+            var pose := Vector3(-0.65, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.55, 0, 0)
+            if clip == "exit_helicopter" or clip == "exit_jet" or clip == "exit_plane": pose = Vector3(-1.0, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.8, 0, 0)
+            elif clip == "exit_boat": pose = Vector3(-0.75, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.6, 0, 0)
             a.track_insert_key(idx, 0.0, pose * 0.5)
             a.track_insert_key(idx, 0.65, pose)
             a.track_insert_key(idx, 1.0, Vector3.ZERO)
         else:
-            var pose := Vector3(0.15, 0, 0) if "Arm" in String(key) else Vector3.ZERO
+            var pose := Vector3(0.15, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3.ZERO
             a.track_insert_key(idx, 0.0, pose)
             a.track_insert_key(idx, 1.0, pose)
     return a
