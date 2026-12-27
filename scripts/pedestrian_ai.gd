@@ -7,6 +7,7 @@ extends CharacterBody3D
 @export var obstacle_check_distance := 2.2
 
 var target := Vector3.ZERO
+var walk_axis := Vector3.RIGHT
 var wait_time := 0.0
 var mesh_root: Node3D
 var left_arm: Node3D
@@ -97,11 +98,12 @@ func _build_visual() -> void:
     add_child(collision)
 
 func _pick_target() -> void:
-    target = global_position + Vector3(
-        _rng.randf_range(-10.0, 10.0), 0.0, _rng.randf_range(-10.0, 10.0)
-    )
-    target.x = clampf(target.x, -86.0, 86.0)
-    target.z = clampf(target.z, -86.0, 86.0)
+    var direction := walk_axis.normalized()
+    if _rng.randf() < 0.5:
+        direction = -direction
+    target = global_position + direction * _rng.randf_range(5.0, 13.0)
+    target.x = clampf(target.x, -116.0, 116.0)
+    target.z = clampf(target.z, -116.0, 116.0)
     wait_time = _rng.randf_range(0.7, 2.2)
 
 func _physics_process(delta: float) -> void:
