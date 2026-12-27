@@ -25,6 +25,7 @@ var death_overlay: ColorRect
 var respawn_button: Button
 var death_audio: AudioStreamPlayer
 var death_original_time_scale := 1.0
+var damage_cooldown := 0.0
 
 func _ready() -> void:
     add_to_group("player")
@@ -383,6 +384,7 @@ func toggle_camera() -> void:
     camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
 func _physics_process(delta: float) -> void:
+    damage_cooldown = maxf(0.0, damage_cooldown - delta)
     if is_dead:
         velocity = Vector3.ZERO
         return
@@ -422,3 +424,13 @@ func _physics_process(delta: float) -> void:
         if is_on_floor() and not animator.is_playing("jump"):
             animator.play("idle")
     move_and_slide()
+    if damage_cooldown <= 0.0:
+        for collision_index in range(get_slide_collision_count()):
+            var hit := get_slide_collision(collision_index)
+            var collider := hit.get_collider()
+            if collider is Node and collider.is_in_group("drivable_vehicle"):
+                var impact_speed := velocity.length()
+                if impact_speed > 4.0:
+                    take_damage(clampf(impact_speed * 2.2, 12.0, 45.0))
+                    damage_cooldown = 1.25
+                    break
