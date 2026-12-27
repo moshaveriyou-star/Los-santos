@@ -340,7 +340,7 @@ func _toggle_vehicle() -> void:
     collision_layer = 0
     collision_mask = 0
     nearest.enter(self)
-    visible = false
+    visible = true
     in_vehicle_transition = false
     if nearest.has_method("animate_door"):
         nearest.animate_door(false)
