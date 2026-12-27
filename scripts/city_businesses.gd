@@ -19,7 +19,9 @@ const BUSINESS_DATA := [
     {"name":"CITY BANK EAST","kind":"bank","pos":Vector3(70,0,110),"color":Color(0.22,0.48,0.82)},
     {"name":"CUT & STYLE WEST","kind":"barber","pos":Vector3(-70,0,-110),"color":Color(0.25,0.72,0.85)},
     {"name":"IRON PARADISE GYM","kind":"gym","pos":Vector3(-110,0,110),"color":Color(0.95,0.55,0.16)},
-    {"name":"MUSCLE FACTORY","kind":"gym","pos":Vector3(110,0,110),"color":Color(0.95,0.55,0.16)}
+    {"name":"MUSCLE FACTORY","kind":"gym","pos":Vector3(110,0,110),"color":Color(0.95,0.55,0.16)},
+    {"name":"SUNSET DINER","kind":"diner","pos":Vector3(16,0,110),"color":Color(0.88,0.32,0.18)},
+    {"name":"CITY AUTO","kind":"dealer","pos":Vector3(-16,0,-110),"color":Color(0.20,0.58,0.78)}
 ]
 
 var cash := 2500
@@ -362,6 +364,10 @@ func _open_shop(kind: String, shop_name: String) -> void:
             options = [{"label":"فعالیت آرکید بانک • پاداش $1800","action":"bank_activity"}]
         "gym":
             options = [{"label":"تمرین سینه و پشت • $120","action":"gym_chest"},{"label":"تمرین بازو • $120","action":"gym_arms"},{"label":"تمرین پا • $120","action":"gym_legs"},{"label":"تمرین هوازی • $90","action":"gym_cardio"}]
+        "diner":
+            options = [{"label":"غذای کامل • $45","action":"diner_meal"},{"label":"نوشیدنی • $15","action":"diner_drink"}]
+        "dealer":
+            options = [{"label":"خودروی شهری • $3500","action":"car_sedan"},{"label":"خودروی اسپرت • $8500","action":"car_sports"},{"label":"شاسی‌بلند • $6500","action":"car_suv"}]
     var scroll := ScrollContainer.new()
     scroll.custom_minimum_size = Vector2(0, 265)
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -402,6 +408,11 @@ func _purchase_option(action: String) -> void:
         "snack": cost = 25
         "gym_chest", "gym_arms", "gym_legs": cost = 120
         "gym_cardio": cost = 90
+        "diner_meal": cost = 45
+        "diner_drink": cost = 15
+        "car_sedan": cost = 3500
+        "car_sports": cost = 8500
+        "car_suv": cost = 6500
         "wheels": cost = 650
         "spoiler": cost = 500
         "bumper": cost = 550
@@ -448,6 +459,19 @@ func _purchase_option(action: String) -> void:
         "gym_cardio":
             player.train_cardio(1)
             _say("استقامتت بهتر شد.")
+        "diner_meal", "diner_drink":
+            player.health = minf(100.0, player.health + (45.0 if action == "diner_meal" else 15.0))
+            if is_instance_valid(player.mobile_hud):
+                player.mobile_hud.set_health(player.health)
+            _say("سفارشت آماده شد؛ سلامتی بازی بازیابی شد.")
+        "car_sedan", "car_sports", "car_suv":
+            var style := "sedan" if action == "car_sedan" else ("sports" if action == "car_sports" else "suv")
+            var new_car := CharacterBody3D.new()
+            new_car.set_script(preload("res://scripts/vehicle_controller.gd"))
+            new_car.vehicle_style = style
+            new_car.position = player.global_position + player.global_transform.basis.x * 4.0 + Vector3(0,0.1,0)
+            get_parent().add_child(new_car)
+            _say("خودروی جدید خریداری شد و کنار نمایندگی تحویل داده شد.")
         "wheels", "spoiler", "bumper", "tint", "suspension", "engine", "turbo", "brakes":
             var customized := false
             for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
