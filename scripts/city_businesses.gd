@@ -272,6 +272,10 @@ func _use_gym_station(player_node: CharacterBody3D, station: Node3D) -> void:
         return
     player = player_node
     var station_type := String(station.get_meta("station_type","chest"))
+    var current_level := player.cardio_level if station_type == "cardio" else int(player.get("muscle_" + station_type))
+    if current_level >= 5:
+        _say("این بخش به حداکثر سطح رسیده است.")
+        return
     var cost := 90 if station_type == "cardio" else 120
     if cash < cost:
         _say("برای این تمرین پول کافی نداری.")
