@@ -37,7 +37,25 @@ func _ready() -> void:
     var vehicle := CharacterBody3D.new()
     vehicle.set_script(vehicle_script)
     vehicle.position = Vector3(-2.2, 0.05, 4.0)
+    vehicle.vehicle_style = "sedan"
     add_child(vehicle)
+
+    # Distinct parked personal vehicles around downtown.
+    var parked_specs := [
+        {"style": "sports", "position": Vector3(-34.0, 0.05, 14.0), "rotation": 1.5708},
+        {"style": "suv", "position": Vector3(34.0, 0.05, -14.0), "rotation": -1.5708},
+        {"style": "van", "position": Vector3(-52.0, 0.05, -34.0), "rotation": 0.0},
+        {"style": "muscle", "position": Vector3(52.0, 0.05, 34.0), "rotation": 3.14159},
+        {"style": "sports", "position": Vector3(16.0, 0.05, -52.0), "rotation": 0.0},
+        {"style": "suv", "position": Vector3(-16.0, 0.05, 52.0), "rotation": 3.14159}
+    ]
+    for spec in parked_specs:
+        var parked := CharacterBody3D.new()
+        parked.set_script(vehicle_script)
+        parked.vehicle_style = String(spec["style"])
+        parked.position = spec["position"]
+        parked.rotation.y = float(spec["rotation"])
+        add_child(parked)
 
     var helicopter := CharacterBody3D.new()
     helicopter.set_script(preload("res://scripts/air_vehicle_controller.gd"))
