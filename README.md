@@ -133,3 +133,8 @@ Both gyms now have visible, original 3D equipment arranged in a small training f
 - Added enterable interiors for city businesses, with distinct room palettes and simple counters, seating and service fixtures.
 - Added Sunset Diner for health-restoring meals and drinks, and City Auto for purchasing new sedan, sports and SUV vehicles.
 - These are original procedural prototype environments and meshes; a final art pass, audio, detailed interiors and device playtesting are still required.
+
+
+## Android APK builds
+
+Pushing to `main` triggers the Android debug export workflow. The installable ARM64 APK is published as the `LosSantos-Android-APK` GitHub Actions artifact.
