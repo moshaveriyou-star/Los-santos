@@ -20,6 +20,7 @@ var paintable_body: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var front_wheel_pivots: Array[Node3D] = []
 var brake_lamps: Array[MeshInstance3D] = []
+var reverse_lamps: Array[MeshInstance3D] = []
 var indicator_lamps: Array[MeshInstance3D] = []
 var indicator_clock := 0.0
 var base_max_speed := 25.0
@@ -423,6 +424,14 @@ func _build_vehicle() -> void:
         brake_lamp.material_override = _mat_vehicle(Color(0.22,0.012,0.008))
         add_child(brake_lamp)
         brake_lamps.append(brake_lamp)
+        var reverse_lamp := MeshInstance3D.new()
+        var reverse_mesh := BoxMesh.new()
+        reverse_mesh.size = Vector3(0.13,0.09,0.065)
+        reverse_lamp.mesh = reverse_mesh
+        reverse_lamp.position = Vector3(side * width * 0.34,0.70,length * 0.512)
+        reverse_lamp.material_override = _mat_vehicle(Color(0.20,0.21,0.19))
+        add_child(reverse_lamp)
+        reverse_lamps.append(reverse_lamp)
         var mirror := BoxMesh.new()
         mirror.size = Vector3(0.18,0.14,0.30)
         _add_mesh(mirror, Vector3(side * width * 0.57,1.35,-0.65), Color(0.07,0.08,0.09))
@@ -712,6 +721,12 @@ func _refresh_component_damage() -> void:
             var mat := lamp.material_override as StandardMaterial3D
             if mat != null:
                 mat.albedo_color = Color(0.72,0.055,0.035).lerp(Color(0.16,0.035,0.025), rear * 0.78)
+    for lamp in reverse_lamps:
+        if is_instance_valid(lamp):
+            lamp.scale = Vector3.ONE * (1.0 - rear * 0.42)
+            var reverse_mat := lamp.material_override as StandardMaterial3D
+            if reverse_mat != null:
+                reverse_mat.albedo_color = Color(0.92,0.96,1.0).lerp(Color(0.12,0.13,0.14), rear * 0.90)
     for index in range(door_visuals.size()):
         var door := door_visuals[index]
         if is_instance_valid(door):
@@ -1083,13 +1098,22 @@ func _physics_process(delta: float) -> void:
     var steering_angle := -steer_input * 0.48 * clampf(absf(forward_speed) / 7.0, 0.0, 1.0)
     for pivot in front_wheel_pivots:
         pivot.rotation.y = steering_angle
+    var rear_lamp_health := 1.0 - float(panel_damage["rear"]) * 0.88
     for lamp in brake_lamps:
         var lamp_material := lamp.material_override as StandardMaterial3D
         if lamp_material != null:
-            lamp_material.emission_enabled = braking or handbrake
+            lamp_material.emission_enabled = (braking or handbrake) and rear_lamp_health > 0.04
             lamp_material.emission = Color(1.0,0.015,0.005)
-            lamp_material.emission_energy_multiplier = 2.4 if braking or handbrake else 0.0
-            lamp_material.albedo_color = Color(0.95,0.015,0.005) if braking or handbrake else Color(0.22,0.025,0.018)
+            lamp_material.emission_energy_multiplier = 2.4 * rear_lamp_health if braking or handbrake else 0.0
+            lamp_material.albedo_color = Color(0.95,0.015,0.005).lerp(Color(0.12,0.02,0.015), 1.0 - rear_lamp_health) if braking or handbrake else Color(0.22,0.025,0.018).lerp(Color(0.08,0.018,0.016), 1.0 - rear_lamp_health)
+    var reverse_active := throttle < -0.08 and absf(forward_speed) < 8.0
+    for lamp in reverse_lamps:
+        var lamp_material := lamp.material_override as StandardMaterial3D
+        if lamp_material != null:
+            lamp_material.emission_enabled = reverse_active and rear_lamp_health > 0.04
+            lamp_material.emission = Color(0.92,0.96,1.0)
+            lamp_material.emission_energy_multiplier = 1.8 * rear_lamp_health if reverse_active else 0.0
+            lamp_material.albedo_color = Color(0.92,0.96,1.0) if reverse_active and rear_lamp_health > 0.04 else Color(0.20,0.21,0.19)
     indicator_clock += delta
     var indicator_on := fmod(indicator_clock,0.82) < 0.41
     for index in range(indicator_lamps.size()):
