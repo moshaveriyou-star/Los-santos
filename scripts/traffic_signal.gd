@@ -11,9 +11,12 @@ var phase := 0
 var phase_time := 0.0
 var east_lamps: Array[MeshInstance3D] = []
 var west_lamps: Array[MeshInstance3D] = []
+var pedestrian_walk_lamps: Array[MeshInstance3D] = []
+var pedestrian_wait_lamps: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     _make_signal_heads()
+    _make_pedestrian_signal_heads()
     _refresh_lamps()
 
 func _process(delta: float) -> void:
@@ -87,6 +90,49 @@ func _refresh_lamps() -> void:
         return
     _set_direction_lamps(east_lamps, phase == 0, phase == 1)
     _set_direction_lamps(west_lamps, phase == 3, phase == 4)
+    var walk_allowed := phase == 2 or phase == 5
+    _set_pedestrian_lamps(pedestrian_walk_lamps, walk_allowed, Color(0.92, 0.96, 1.0))
+    _set_pedestrian_lamps(pedestrian_wait_lamps, not walk_allowed, Color(1.0, 0.06, 0.035))
+
+
+func _make_pedestrian_signal_heads() -> void:
+    # Compact pedestrian indicators mounted beside the vehicle signal pole.
+    for side in [-1.0, 1.0]:
+        var housing := MeshInstance3D.new()
+        var housing_mesh := BoxMesh.new()
+        housing_mesh.size = Vector3(0.34, 0.56, 0.22)
+        housing.mesh = housing_mesh
+        housing.position = Vector3(side * 0.78, 2.45, -0.12)
+        housing.material_override = _material(Color(0.055, 0.06, 0.065))
+        add_child(housing)
+
+        var wait_lamp := MeshInstance3D.new()
+        var wait_mesh := SphereMesh.new()
+        wait_mesh.radius = 0.085
+        wait_mesh.height = 0.17
+        wait_lamp.mesh = wait_mesh
+        wait_lamp.position = housing.position + Vector3(0.0, 0.12, -0.13)
+        add_child(wait_lamp)
+        pedestrian_wait_lamps.append(wait_lamp)
+
+        var walk_lamp := MeshInstance3D.new()
+        var walk_mesh := SphereMesh.new()
+        walk_mesh.radius = 0.085
+        walk_mesh.height = 0.17
+        walk_lamp.mesh = walk_mesh
+        walk_lamp.position = housing.position + Vector3(0.0, -0.12, -0.13)
+        add_child(walk_lamp)
+        pedestrian_walk_lamps.append(walk_lamp)
+
+func _set_pedestrian_lamps(lamps: Array[MeshInstance3D], active: bool, color: Color) -> void:
+    for lamp in lamps:
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = color if active else color.darkened(0.88)
+        mat.emission_enabled = active
+        if active:
+            mat.emission = color
+            mat.emission_energy_multiplier = 1.1
+        lamp.material_override = mat
 
 func _set_direction_lamps(lamps: Array[MeshInstance3D], green: bool, yellow: bool) -> void:
     var colors := [Color(0.95, 0.08, 0.05), Color(1.0, 0.62, 0.05), Color(0.08, 0.92, 0.20)]
