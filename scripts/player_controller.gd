@@ -18,6 +18,13 @@ var in_vehicle_transition := false
 var saved_collision_layer := 1
 var saved_collision_mask := 1
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var health := 100.0
+var is_dead := false
+var death_layer: CanvasLayer
+var death_overlay: ColorRect
+var respawn_button: Button
+var death_audio: AudioStreamPlayer
+var death_original_time_scale := 1.0
 
 func _ready() -> void:
     add_to_group("player")
