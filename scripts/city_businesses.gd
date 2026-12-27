@@ -17,7 +17,9 @@ const BUSINESS_DATA := [
     {"name":"THREADS WEST","kind":"clothes","pos":Vector3(110,0,70),"color":Color(0.85,0.25,0.55)},
     {"name":"FRESH MARKET NORTH","kind":"market","pos":Vector3(-110,0,-70),"color":Color(0.28,0.78,0.38)},
     {"name":"CITY BANK EAST","kind":"bank","pos":Vector3(70,0,110),"color":Color(0.22,0.48,0.82)},
-    {"name":"CUT & STYLE WEST","kind":"barber","pos":Vector3(-70,0,-110),"color":Color(0.25,0.72,0.85)}
+    {"name":"CUT & STYLE WEST","kind":"barber","pos":Vector3(-70,0,-110),"color":Color(0.25,0.72,0.85)},
+    {"name":"IRON PARADISE GYM","kind":"gym","pos":Vector3(-110,0,110),"color":Color(0.95,0.55,0.16)},
+    {"name":"MUSCLE FACTORY","kind":"gym","pos":Vector3(110,0,110),"color":Color(0.95,0.55,0.16)}
 ]
 
 var cash := 2500
@@ -209,7 +211,7 @@ func _open_shop(kind: String, shop_name: String) -> void:
     var options: Array[Dictionary] = []
     match kind:
         "customs":
-            options = [{"label":"رنگ قرمز اسپرت • $450","action":"paint_red"},{"label":"رنگ آبی متالیک • $450","action":"paint_blue"},{"label":"رنگ مشکی لوکس • $450","action":"paint_black"},{"label":"رنگ طلایی • $450","action":"paint_gold"}]
+            options = [{"label":"رنگ قرمز اسپرت • $450","action":"paint_red"},{"label":"رنگ آبی متالیک • $450","action":"paint_blue"},{"label":"رنگ مشکی لوکس • $450","action":"paint_black"},{"label":"رنگ طلایی • $450","action":"paint_gold"},{"label":"رینگ اسپرت • $650","action":"wheels"},{"label":"اسپویلر عقب • $500","action":"spoiler"},{"label":"سپر اسپرت • $550","action":"bumper"},{"label":"شیشه دودی • $350","action":"tint"},{"label":"ارتفاع اسپرت • $400","action":"suspension"},{"label":"ارتقای موتور • $900","action":"engine"},{"label":"توربو • $1200","action":"turbo"},{"label":"ترمز مسابقه‌ای • $600","action":"brakes"}]
         "clothes":
             options = [{"label":"استایل خیابانی • $180","action":"outfit_1"},{"label":"استایل اسپرت • $180","action":"outfit_2"},{"label":"استایل رسمی • $180","action":"outfit_3"},{"label":"استایل شب • $180","action":"outfit_4"}]
         "barber":
@@ -220,6 +222,8 @@ func _open_shop(kind: String, shop_name: String) -> void:
             options = [{"label":"خرید خوراکی • $25","action":"snack"},{"label":"شروع فعالیت آرکید • پاداش $350","action":"market_activity"}]
         "bank":
             options = [{"label":"فعالیت آرکید بانک • پاداش $1800","action":"bank_activity"}]
+        "gym":
+            options = [{"label":"تمرین سینه و پشت • $120","action":"gym_chest"},{"label":"تمرین بازو • $120","action":"gym_arms"},{"label":"تمرین پا • $120","action":"gym_legs"},{"label":"تمرین هوازی • $90","action":"gym_cardio"}]
     for option in options:
         var button := Button.new()
         button.text = String(option.label)
@@ -251,6 +255,16 @@ func _purchase_option(action: String) -> void:
         "hair_1", "hair_2", "hair_3": cost = 90
         "gear_1", "gear_2": cost = 300
         "snack": cost = 25
+        "gym_chest", "gym_arms", "gym_legs": cost = 120
+        "gym_cardio": cost = 90
+        "wheels": cost = 650
+        "spoiler": cost = 500
+        "bumper": cost = 550
+        "tint": cost = 350
+        "suspension": cost = 400
+        "engine": cost = 900
+        "turbo": cost = 1200
+        "brakes": cost = 600
     if cost > 0 and cash < cost:
         _say("موجودی کافی نیست.")
         return
@@ -282,6 +296,25 @@ func _purchase_option(action: String) -> void:
         "snack":
             _say("خوراکی خریدی؛ سلامتی بازی بازیابی شد.")
             player.health = minf(100.0, player.health + 20.0)
+        "gym_chest", "gym_arms", "gym_legs":
+            var muscle_key := action.trim_prefix("gym_")
+            player.train_muscle(muscle_key, 1)
+            _say("تمرین انجام شد؛ پیشرفت عضلانی ثبت شد.")
+        "gym_cardio":
+            player.train_cardio(1)
+            _say("استقامتت بهتر شد.")
+        "wheels", "spoiler", "bumper", "tint", "suspension", "engine", "turbo", "brakes":
+            var customized := false
+            for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
+                if is_instance_valid(vehicle) and player.global_position.distance_to(vehicle.global_position) < 14.0 and vehicle.has_method("apply_vehicle_upgrade"):
+                    vehicle.apply_vehicle_upgrade(action)
+                    customized = true
+                    break
+            if not customized:
+                cash += cost
+                _say("برای ارتقای خودرو باید کنار آن باشی.")
+                return
+            _say("قطعه و تنظیمات خودرو ارتقا یافت!")
         "market_activity":
             var market_target := selected_business
             _close_shop()
