@@ -103,3 +103,10 @@ Open `project.godot` in Godot 4.3 or a compatible Godot 4 release and run the ma
 ## Rights and publishing
 
 Use only original or properly licensed models, textures, sounds, maps, names and other assets. Do not distribute extracted GTA V assets, maps, sounds or models without permission. A store release also requires device testing, performance work, privacy disclosures if applicable, and compliance with the store's current policies.
+
+
+## Interactive city businesses and sandbox economy
+
+The district now includes multiple original storefront locations: Los Santos Customs garages, clothing boutiques, a barber, a fictional equipment shop, supermarkets, and banks. Walk up to a storefront and press E (or the mobile interact button). Customs applies a paid paint finish to a nearby car; clothing and barber visits track style changes; the equipment shop sells a fictional visual loadout style. Supermarket and bank activities use a deliberately abstract, timer-based arcade interaction that awards in-game cash and raises the wanted meter. These are fictional game systems and do not model real-world procedures. Cash is saved locally in `user://city_economy.json`.
+
+Missions are intended as optional side content; unrestricted free roaming, exploring, driving, flying, boating, and visiting businesses remain the core sandbox activities.
