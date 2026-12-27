@@ -46,12 +46,49 @@ func _build_boat() -> void:
     glass_mat.albedo_color = Color(0.12, 0.34, 0.43)
     windshield.material_override = glass_mat
     add_child(windshield)
+    # Open bow deck, safety rails, seats and rear outboard motor.
+    for side in [-1.0,1.0]:
+        var rail := MeshInstance3D.new()
+        var rail_mesh := BoxMesh.new()
+        rail_mesh.size = Vector3(0.07,0.07,4.2)
+        rail.mesh = rail_mesh
+        rail.position = Vector3(side*1.22,1.05,0.0)
+        rail.material_override = _boat_mat(Color(0.72,0.75,0.76),0.55)
+        add_child(rail)
+        var seat := MeshInstance3D.new()
+        var seat_mesh := BoxMesh.new()
+        seat_mesh.size = Vector3(0.72,0.16,0.55)
+        seat.mesh = seat_mesh
+        seat.position = Vector3(side*0.52,1.02,1.35)
+        seat.material_override = _boat_mat(Color(0.18,0.20,0.22))
+        add_child(seat)
+    var bow_deck := MeshInstance3D.new()
+    var bow_mesh := BoxMesh.new()
+    bow_mesh.size = Vector3(2.0,0.12,1.1)
+    bow_deck.mesh = bow_mesh
+    bow_deck.position = Vector3(0,0.99,-2.0)
+    bow_deck.material_override = _boat_mat(Color(0.78,0.78,0.70))
+    add_child(bow_deck)
+    var motor := MeshInstance3D.new()
+    var motor_mesh := BoxMesh.new()
+    motor_mesh.size = Vector3(0.48,0.9,0.38)
+    motor.mesh = motor_mesh
+    motor.position = Vector3(0,0.75,2.85)
+    motor.material_override = _boat_mat(Color(0.12,0.14,0.16))
+    add_child(motor)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(2.8, 1.2, 5.8)
     collision.shape = shape
     collision.position.y = 0.65
     add_child(collision)
+
+func _boat_mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.metallic = metallic
+    material.roughness = 0.38
+    return material
 
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
@@ -78,12 +115,21 @@ func _physics_process(delta: float) -> void:
     if not OS.has_feature("mobile"):
         throttle = Input.get_axis("vehicle_reverse", "vehicle_accelerate")
         steer = Input.get_axis("vehicle_right", "vehicle_left")
-    rotate_y(-steer * 0.8 * delta)
+    var forward_speed := Vector2(velocity.x,velocity.z).length()
+    rotate_y(-steer * 0.8 * delta * clampf(forward_speed/4.0,0.2,1.0))
     var forward := -global_transform.basis.z
-    var target := forward * throttle * max_speed
-    velocity.x = move_toward(velocity.x, target.x, 8.0 * delta)
-    velocity.z = move_toward(velocity.z, target.z, 8.0 * delta)
-    velocity.y = sin(Time.get_ticks_msec() * 0.0018) * 0.035
+    var right := global_transform.basis.x
+    var planar := Vector3(velocity.x,0.0,velocity.z)
+    var longitudinal := planar.dot(forward)
+    var lateral := planar.dot(right)
+    longitudinal = move_toward(longitudinal,throttle*max_speed,(7.0 if absf(throttle)>0.05 else 2.8)*delta)
+    lateral = move_toward(lateral,0.0,4.5*delta)
+    planar = forward*longitudinal + right*lateral
+    velocity.x = planar.x
+    velocity.z = planar.z
+    var bob := sin(Time.get_ticks_msec()*0.0018)*0.035
+    velocity.y = bob
+    rotation.z = lerpf(rotation.z,clampf(-steer*0.08,-0.1,0.1),2.5*delta)
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_position + Vector3.UP * 0.9
