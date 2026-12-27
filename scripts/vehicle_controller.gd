@@ -7,6 +7,8 @@ extends CharacterBody3D
 @export var reverse_speed := 9.0
 @export var steering_rate := 1.65
 @export var drag := 5.5
+@export_enum("sedan", "sports", "suv", "van", "muscle") var vehicle_style := "sedan"
+var body_color := Color(0.10, 0.31, 0.39)
 
 var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
@@ -16,15 +18,43 @@ var paintable_body: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
+    _configure_style()
     _build_vehicle()
+
+func _configure_style() -> void:
+    match vehicle_style:
+        "sports":
+            body_color = Color(0.78, 0.12, 0.08)
+            acceleration = 27.0
+            max_speed = 34.0
+            steering_rate = 1.9
+        "suv":
+            body_color = Color(0.16, 0.29, 0.20)
+            acceleration = 16.0
+            max_speed = 23.0
+        "van":
+            body_color = Color(0.78, 0.75, 0.66)
+            acceleration = 13.0
+            max_speed = 20.0
+            steering_rate = 1.25
+        "muscle":
+            body_color = Color(0.12, 0.16, 0.52)
+            acceleration = 24.0
+            max_speed = 30.0
+            steering_rate = 1.45
+        _:
+            body_color = Color(0.10, 0.31, 0.39)
 
 func _build_vehicle() -> void:
     var body_mesh := BoxMesh.new()
-    body_mesh.size = Vector3(1.9, 0.72, 3.8)
-    _add_mesh(body_mesh, Vector3(0, 0.78, 0), Color(0.10, 0.31, 0.39))
+    var width := 2.0 if vehicle_style == "suv" or vehicle_style == "van" else 1.9
+    var length := 4.25 if vehicle_style == "van" else (4.0 if vehicle_style == "suv" or vehicle_style == "muscle" else 3.8)
+    var height := 0.88 if vehicle_style == "suv" or vehicle_style == "van" else 0.72
+    body_mesh.size = Vector3(width, height, length)
+    _add_mesh(body_mesh, Vector3(0, 0.78, 0), body_color)
     paintable_body = get_child(get_child_count() - 1) as MeshInstance3D
     var cabin := BoxMesh.new()
-    cabin.size = Vector3(1.48, 0.82, 1.75)
+    cabin.size = Vector3(width * 0.78, 0.92 if vehicle_style == "van" or vehicle_style == "suv" else 0.82, 2.0 if vehicle_style == "van" else 1.75)
     _add_mesh(cabin, Vector3(0, 1.48, -0.15), Color(0.12, 0.19, 0.23))
     var windshield := BoxMesh.new()
     windshield.size = Vector3(1.34, 0.56, 0.06)
@@ -33,8 +63,8 @@ func _build_vehicle() -> void:
     wheel_mesh.top_radius = 0.38
     wheel_mesh.bottom_radius = 0.38
     wheel_mesh.height = 0.22
-    for x in [-0.98, 0.98]:
-        for z in [-1.22, 1.22]:
+    for x in [-width * 0.52, width * 0.52]:
+        for z in [-length * 0.32, length * 0.32]:
             var wheel := MeshInstance3D.new()
             wheel.mesh = wheel_mesh
             wheel.position = Vector3(x, 0.42, z)
@@ -45,7 +75,7 @@ func _build_vehicle() -> void:
             add_child(wheel)
     driver_door = Node3D.new()
     driver_door.name = "DriverDoorHinge"
-    driver_door.position = Vector3(-0.98, 1.05, -0.15)
+    driver_door.position = Vector3(-width * 0.52, 1.05, -0.15)
     add_child(driver_door)
     var door_mesh := BoxMesh.new()
     door_mesh.size = Vector3(0.08, 0.72, 1.55)
@@ -53,13 +83,13 @@ func _build_vehicle() -> void:
     door_visual.mesh = door_mesh
     door_visual.position = Vector3(-0.38, 0, 0.02)
     var door_mat := StandardMaterial3D.new()
-    door_mat.albedo_color = Color(0.08, 0.25, 0.32)
+    door_mat.albedo_color = body_color.darkened(0.12)
     door_visual.material_override = door_mat
     driver_door.add_child(door_visual)
 
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(1.9, 1.25, 3.8)
+    shape.size = Vector3(width, 1.35, length)
     collision.shape = shape
     collision.position.y = 0.78
     add_child(collision)
