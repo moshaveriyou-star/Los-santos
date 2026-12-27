@@ -21,6 +21,7 @@ var brake_lamps: Array[MeshInstance3D] = []
 var upgrade_parts: Dictionary = {}
 var window_mesh: MeshInstance3D
 var front_bumper: MeshInstance3D
+var rear_bumper: MeshInstance3D
 var vehicle_health := 100.0
 var collision_cooldown := 0.0
 var wheel_home_y: Array[float] = []
@@ -77,6 +78,31 @@ func _build_vehicle() -> void:
     windshield.size = Vector3(1.34, 0.56, 0.06)
     _add_mesh(windshield, Vector3(0, 1.5, -1.04), Color(0.23, 0.37, 0.43))
     window_mesh = get_child(get_child_count() - 1) as MeshInstance3D
+    # Side and rear glass give the cabin a more complete silhouette.
+    for side in [-1.0, 1.0]:
+        var side_glass := BoxMesh.new()
+        side_glass.size = Vector3(0.055, 0.48, 1.28)
+        _add_mesh(side_glass, Vector3(side * width * 0.395, 1.52, -0.10), Color(0.16, 0.29, 0.35))
+        var handle := BoxMesh.new()
+        handle.size = Vector3(0.055, 0.055, 0.32)
+        _add_mesh(handle, Vector3(side * width * 0.515, 1.08, 0.42), Color(0.66, 0.69, 0.70))
+        var skirt := BoxMesh.new()
+        skirt.size = Vector3(0.12, 0.16, length * 0.62)
+        _add_mesh(skirt, Vector3(side * width * 0.51, 0.43, 0.02), body_color.darkened(0.22))
+    var rear_glass := BoxMesh.new()
+    rear_glass.size = Vector3(1.30, 0.48, 0.06)
+    _add_mesh(rear_glass, Vector3(0, 1.49, 0.79), Color(0.16, 0.29, 0.35))
+    for exhaust_side in [-1.0, 1.0]:
+        var exhaust := CylinderMesh.new()
+        exhaust.top_radius = 0.075
+        exhaust.bottom_radius = 0.075
+        exhaust.height = 0.22
+        var exhaust_node := MeshInstance3D.new()
+        exhaust_node.mesh = exhaust
+        exhaust_node.position = Vector3(exhaust_side * 0.55, 0.40, length * 0.53)
+        exhaust_node.rotation.x = PI * 0.5
+        exhaust_node.material_override = _mat_vehicle(Color(0.28,0.30,0.32))
+        add_child(exhaust_node)
     var wheel_mesh := CylinderMesh.new()
     wheel_mesh.top_radius = 0.38
     wheel_mesh.bottom_radius = 0.38
@@ -105,6 +131,13 @@ func _build_vehicle() -> void:
     front_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
     add_child(front_bumper)
     original_bumper_position = front_bumper.position
+    rear_bumper = MeshInstance3D.new()
+    var rear_bumper_mesh := BoxMesh.new()
+    rear_bumper_mesh.size = Vector3(width * 0.98, 0.20, 0.25)
+    rear_bumper.mesh = rear_bumper_mesh
+    rear_bumper.position = Vector3(0, 0.49, length * 0.52)
+    rear_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
+    add_child(rear_bumper)
     base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
@@ -191,7 +224,28 @@ func _refresh_damage_visuals() -> void:
             paint.roughness = lerpf(0.28, 0.72, damage)
     if is_instance_valid(front_bumper):
         front_bumper.position = original_bumper_position + Vector3(0, -damage * 0.055, damage * 0.16)
-        front_bumper.scale = Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.42)
+        var front_upgrade_scale := Vector3(1.08, 1.45, 1.65) if upgrade_parts.has("bumper") else Vector3.ONE
+        front_bumper.scale = front_upgrade_scale * Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.42)
+    if is_instance_valid(rear_bumper):
+        rear_bumper.position.z = (original_bumper_position.z * -1.0) - damage * 0.12
+        rear_bumper.scale = Vector3(1.0 + damage * 0.08, 1.0 - damage * 0.18, 1.0 - damage * 0.38)
+
+func repair_vehicle() -> void:
+    vehicle_health = 100.0
+    crash_visual_tilt = Vector3.ZERO
+    for scar in damage_scars:
+        if is_instance_valid(scar):
+            scar.queue_free()
+    damage_scars.clear()
+    if is_instance_valid(paintable_body):
+        paintable_body.rotation = Vector3.ZERO
+    if is_instance_valid(front_bumper):
+        front_bumper.position = original_bumper_position
+        front_bumper.scale = Vector3(1.08, 1.45, 1.65) if upgrade_parts.has("bumper") else Vector3.ONE
+    if is_instance_valid(rear_bumper):
+        rear_bumper.position.z = -original_bumper_position.z
+        rear_bumper.scale = Vector3.ONE
+    _refresh_damage_visuals()
 
 func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
     if damage_scars.size() >= 5:
@@ -364,7 +418,13 @@ func _physics_process(delta: float) -> void:
             )
             var planar_normal := Vector3(normal.x, 0.0, normal.z).normalized()
             if planar_normal.length() > 0.01:
-                velocity = velocity.slide(planar_normal) * 0.72
+                var normal_velocity := planar_velocity.dot(planar_normal)
+                var tangent_velocity := planar_velocity.slide(planar_normal)
+                var bounce := minf(impact_speed * 0.10, 3.2)
+                velocity = tangent_velocity * 0.76 - planar_normal * bounce
+                if absf(local_normal.x) > 0.55:
+                    angular_velocity = 0.0
+                    rotate_y(signf(local_normal.x) * minf(impact_speed * 0.003, 0.12))
             collision_cooldown = 0.65
             if vehicle_health <= 0.0:
                 velocity.x *= 0.35
