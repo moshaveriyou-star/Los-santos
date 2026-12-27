@@ -26,6 +26,17 @@ activation periodically instead of checking every actor every frame. This is
 a first performance layer: actors are still instantiated, so it is not yet
 full world/chunk streaming or memory-level despawning.
 
+## First playable mission and progression
+
+The mission manager now adds a repeatable offline gameplay loop. The player
+starts with the objective to enter the starter vehicle, then follows a
+visible world waypoint to one of three street destinations. Completing the
+drive awards in-game cash, updates the objective, and advances to the next
+contract. Cash and the unlocked mission index are stored locally in
+`user://sandbox_progress.json`. This is the first progression foundation;
+shops, purchases, branching story missions, and richer rewards are still to
+come.
+
 ## Current prototype
 
 - Runtime-generated city district with a road grid, sidewalks, lane markings, block buildings, simple facade windows and collision.
@@ -60,16 +71,17 @@ full world/chunk streaming or memory-level despawning.
 
 ## Current limitations
 
-This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, mission system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
+This is still an early playable greybox, not a finished game. The city is a small procedural district, not the complete Los Santos map. The protagonist currently uses a lightweight procedural pivot rig, not a production skeletal character or motion-capture asset. Its animation set is a first pass and does not reproduce GTA's full animation library. The current pedestrian, traffic and police systems are first-pass prototypes: pedestrians wander locally with varied clothing colors, smooth steering and simple ray-based obstacle avoidance; traffic follows eight fixed loops with timed central signals; and police chase while the wanted level is active. Traffic does not yet change lanes or choose routes dynamically. The current population is not yet a GTA-scale simulated city; all 64 pedestrians and 24 traffic vehicles remain instantiated, while distance-based activation only reduces their active processing and visibility. Only selected buildings have simple prototype interiors; most buildings remain solid exterior shells. The vehicle has no wheel/suspension simulation. There is no complete Los Santos map, branching story campaign, full economy or purchase system, polished save/load menu, audio system, authored character animation set, or tested Android APK export pipeline.
 
 ## Development priorities
 
-1. Benchmark low-, mid-, and high-tier Android devices; refine the startup heuristics using measured CPU/GPU frame times and memory.
-2. Replace placeholder geometry with optimized, original or properly licensed assets.
-3. Replace the procedural rig with a properly licensed, skinned character and authored animation clips; refine vehicle entry/exit and driving poses.
-4. Expand enterable interiors and improve traffic/pedestrian/police AI with distance-based activation, navigation and performance-tested population streaming.
-5. Add local save data, settings and accessibility options.
-6. Configure Android export, signing and store compliance after the project is stable.
+1. Expand the first mission loop into a story campaign with dialogue, varied objectives, rewards, and side activities.
+2. Build out a much larger city with distinct districts, landmarks, storefronts, parks, and more enterable interiors.
+3. Add several distinct vehicles and improve their handling, damage feedback, and driving feel.
+4. Replace placeholder geometry with original or properly licensed character, vehicle, environment, and animation assets.
+5. Deepen pedestrian, traffic, and police behavior and connect it to mission progression.
+6. Add shops, properties, garages, purchases, audio, and a polished save/load experience.
+7. Configure Android export, signing, device testing, and store compliance after the game is stable.
 
 ## Run locally
 
