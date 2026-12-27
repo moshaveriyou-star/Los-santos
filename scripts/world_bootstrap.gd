@@ -3,7 +3,7 @@ extends Node3D
 
 const BLOCK_SPACING := 18.0
 const ROAD_WIDTH := 5.0
-const CITY_EXTENT := 180.0
+const CITY_EXTENT := 252.0
 
 var device_profile: Node
 
@@ -188,18 +188,18 @@ func _spawn_pedestrians() -> void:
     for i in range(int(device_profile.pedestrian_count)):
         var npc := CharacterBody3D.new()
         npc.set_script(preload("res://scripts/pedestrian_ai.gd"))
-        npc.position = Vector3(randf_range(-84, 84), 0.15, randf_range(-84, 84))
+        npc.position = Vector3(randf_range(-120, 120), 0.15, randf_range(-84, 84))
         add_child(npc)
 
 func _spawn_traffic() -> void:
     # Three cars on each of eight district-wide loops: 24 active traffic vehicles.
-    for route_index in range(8):
-        var road_z := -72.0 + float(route_index) * 20.0
+    for route_index in range(12):
+        var road_z := -110.0 + float(route_index) * 20.0
         var route := PackedVector3Array([
-            Vector3(-82, 0.1, road_z - 2.5),
-            Vector3(82, 0.1, road_z - 2.5),
-            Vector3(82, 0.1, road_z + 2.5),
-            Vector3(-82, 0.1, road_z + 2.5)
+            Vector3(-120, 0.1, road_z - 2.5),
+            Vector3(120, 0.1, road_z - 2.5),
+            Vector3(120, 0.1, road_z + 2.5),
+            Vector3(-120, 0.1, road_z + 2.5)
         ])
         var signal_controller := Node3D.new()
         signal_controller.name = "TrafficSignal_%d" % route_index
@@ -244,7 +244,7 @@ func _make_environment() -> void:
 
 func _make_city() -> void:
     _box(Vector3(0, -0.18, 0), Vector3(CITY_EXTENT, 0.36, CITY_EXTENT), Color(0.16, 0.17, 0.18))
-    for i in range(-5, 6):
+    for i in range(-7, 8):
         var lane := float(i) * BLOCK_SPACING
         _box(Vector3(lane, 0.015, 0), Vector3(ROAD_WIDTH, 0.03, CITY_EXTENT), Color(0.22, 0.23, 0.24))
         _box(Vector3(0, 0.016, lane), Vector3(CITY_EXTENT, 0.03, ROAD_WIDTH), Color(0.22, 0.23, 0.24))
@@ -256,8 +256,8 @@ func _make_city() -> void:
             _box(Vector3(lane, 0.04, mark * 19.0), Vector3(0.12, 0.025, 2.2), Color(0.82, 0.79, 0.65))
             _box(Vector3(mark * 19.0, 0.04, lane), Vector3(2.2, 0.025, 0.12), Color(0.82, 0.79, 0.65))
 
-    for x in range(-5, 5):
-        for z in range(-5, 5):
+    for x in range(-7, 7):
+        for z in range(-7, 7):
             if abs(x) < 2 and abs(z) < 2:
                 continue
             var seed := abs(x * 37 + z * 19)
