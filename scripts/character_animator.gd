@@ -207,7 +207,7 @@ func _build_animations() -> void:
     player.name = "AnimationPlayer"
     add_child(player)
     var library := AnimationLibrary.new()
-    for clip in ["idle", "walk", "run", "jump", "fall", "land", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"]:
+    for clip in ["idle", "walk", "run", "jump", "fall", "land", "hit", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"]:
         library.add_animation(clip, _make_clip(clip))
     player.add_animation_library("", library)
 
@@ -217,6 +217,7 @@ func _make_clip(clip: String) -> Animation:
     if clip == "jump": duration = 0.72
     elif clip == "fall": duration = 0.8
     elif clip == "land": duration = 0.42
+    elif clip == "hit": duration = 0.48
     a.length = duration
     a.loop_mode = Animation.LOOP_LINEAR if clip in ["idle", "walk", "run", "fall", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"] else Animation.LOOP_NONE
     var paths := {
@@ -280,6 +281,13 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.12, crouch)
             a.track_insert_key(idx, 0.42, Vector3.ZERO)
+        elif clip == "hit":
+            var recoil := Vector3(0.52, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(-0.18, 0, 0)
+            if key == "Torso":
+                recoil = Vector3(0.28, 0, 0)
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.10, recoil)
+            a.track_insert_key(idx, 0.48, Vector3.ZERO)
         elif clip.begins_with("workout_"):
             var pose := Vector3(-1.15, 0, 0) if key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"] else Vector3(0.25, 0, 0)
             if clip == "workout_chest" and key in ["LeftArm", "RightArm", "LeftForearm", "RightForearm"]:
