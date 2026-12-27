@@ -31,6 +31,13 @@ func _ready() -> void:
     player.position = Vector3(0, 0.1, 8)
     add_child(player)
 
+    var weather := Node3D.new()
+    weather.name = "WeatherController"
+    weather.set_script(preload("res://scripts/weather_controller.gd"))
+    weather.player = player
+    weather.environment = world_environment
+    add_child(weather)
+
     var wanted := Node.new()
     wanted.name = "WantedSystem"
     wanted.set_script(preload("res://scripts/wanted_system.gd"))
