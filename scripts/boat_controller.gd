@@ -3,9 +3,12 @@ extends CharacterBody3D
 @export var max_speed := 22.0
 var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
+var waterline_y := 0.0
+var propeller: Node3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
+    waterline_y = global_position.y
     _build_boat()
 
 func boarding_kind() -> String:
@@ -76,6 +79,17 @@ func _build_boat() -> void:
     motor.position = Vector3(0,0.75,2.85)
     motor.material_override = _boat_mat(Color(0.12,0.14,0.16))
     add_child(motor)
+    propeller = Node3D.new()
+    propeller.position = Vector3(0,0.35,3.12)
+    add_child(propeller)
+    for angle in [0.0, PI * 0.5]:
+        var prop_blade := MeshInstance3D.new()
+        var prop_mesh := BoxMesh.new()
+        prop_mesh.size = Vector3(0.10,0.72,0.10)
+        prop_blade.mesh = prop_mesh
+        prop_blade.rotation.z = angle
+        prop_blade.material_override = _boat_mat(Color(0.55,0.58,0.60),0.5)
+        propeller.add_child(prop_blade)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(2.8, 1.2, 5.8)
@@ -105,9 +119,12 @@ func exit() -> void:
     mobile_input = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
+    if propeller != null:
+        propeller.rotate_z(delta * (32.0 if driver != null and mobile_input.length() > 0.08 else 3.0))
     if driver == null:
         velocity.x = move_toward(velocity.x, 0.0, 2.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, 2.0 * delta)
+        _apply_buoyancy(delta)
         move_and_slide()
         return
     var throttle := mobile_input.y
@@ -127,10 +144,16 @@ func _physics_process(delta: float) -> void:
     planar = forward*longitudinal + right*lateral
     velocity.x = planar.x
     velocity.z = planar.z
-    var bob := sin(Time.get_ticks_msec()*0.0018)*0.035
-    velocity.y = bob
+    velocity.y = 0.0
     rotation.z = lerpf(rotation.z,clampf(-steer*0.08,-0.1,0.1),2.5*delta)
+    rotation.x = lerpf(rotation.x,sin(Time.get_ticks_msec()*0.0013)*0.018 - longitudinal/max_speed*0.035,1.8*delta)
+    _apply_buoyancy(delta)
     move_and_slide()
     if is_instance_valid(driver):
         driver.global_position = global_position + Vector3.UP * 0.9
         driver.global_rotation.y = global_rotation.y
+
+func _apply_buoyancy(delta: float) -> void:
+    var wave := sin(Time.get_ticks_msec() * 0.0018 + global_position.x * 0.08) * 0.045
+    var target_y := waterline_y + wave
+    global_position.y = move_toward(global_position.y,target_y,0.9*delta)
