@@ -117,8 +117,11 @@ func _physics_process(delta: float) -> void:
         else:
             var desired := offset.normalized()
             var avoidance := _get_avoidance_direction(desired)
-            if avoidance.length_squared() > 0.01:
-                desired = (desired + avoidance * 1.35).normalized()
+            var crowd_avoidance := _get_crowd_avoidance()
+            var vehicle_avoidance := _get_vehicle_avoidance(desired)
+            var combined_avoidance := avoidance * 1.35 + crowd_avoidance * 1.8 + vehicle_avoidance * 2.4
+            if combined_avoidance.length_squared() > 0.01:
+                desired = (desired + combined_avoidance).normalized()
 
             var desired_yaw := atan2(-desired.x, -desired.z)
             mesh_root.rotation.y = rotate_toward(mesh_root.rotation.y, desired_yaw, turn_rate * delta)
@@ -157,6 +160,41 @@ func _get_avoidance_direction(direction: Vector3) -> Vector3:
     if right_clear:
         return right
     return -direction
+
+func _get_crowd_avoidance() -> Vector3:
+    var push := Vector3.ZERO
+    var nearby := 0
+    for other in get_tree().get_nodes_in_group("pedestrians"):
+        if other == self or not is_instance_valid(other):
+            continue
+        var offset: Vector3 = global_position - other.global_position
+        offset.y = 0.0
+        var distance := offset.length()
+        if distance > 1.65 or distance < 0.001:
+            continue
+        push += offset.normalized() * (1.65 - distance) / 1.65
+        nearby += 1
+        if nearby >= 8:
+            break
+    return push.normalized() if push.length_squared() > 0.01 else Vector3.ZERO
+
+func _get_vehicle_avoidance(direction: Vector3) -> Vector3:
+    var push := Vector3.ZERO
+    for vehicle in get_tree().get_nodes_in_group("traffic"):
+        if not is_instance_valid(vehicle):
+            continue
+        var offset: Vector3 = global_position - vehicle.global_position
+        offset.y = 0.0
+        var distance := offset.length()
+        if distance > 4.5 or distance < 0.01:
+            continue
+        var toward_vehicle := -offset.normalized()
+        # React mainly to cars approaching the pedestrian's current path.
+        if direction.dot(toward_vehicle) < 0.15:
+            continue
+        var strength := (4.5 - distance) / 4.5
+        push += offset.normalized() * strength
+    return push.normalized() if push.length_squared() > 0.01 else Vector3.ZERO
 
 func _ray_hit(origin: Vector3, direction: Vector3) -> bool:
     var query := PhysicsRayQueryParameters3D.create(
