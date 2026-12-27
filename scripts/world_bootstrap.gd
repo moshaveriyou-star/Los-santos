@@ -248,6 +248,9 @@ func _make_street_furniture() -> void:
             lamp_light.omni_range = 9.0
             lamp_light.light_energy = 0.0
             lamp_light.shadow_enabled = false
+            lamp_light.shadow_bias = 0.08
+            lamp_light.shadow_normal_bias = 1.0
+            lamp_light.add_to_group("street_shadow_lights")
             add_child(lamp_light)
             street_lights.append(lamp_light)
 
