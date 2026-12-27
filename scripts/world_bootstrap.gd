@@ -24,6 +24,8 @@ func _ready() -> void:
     _make_road_hazards()
     _make_rough_road_sections()
     _make_street_furniture()
+    _make_parking_areas()
+    _make_bus_stops_and_signs()
     _make_city_landmarks()
     _make_vehicle_hubs()
     _make_hospital()
@@ -254,6 +256,103 @@ func _make_street_furniture() -> void:
         back.size = Vector3(2.2, 0.72, 0.14)
         _visual(back, bench_pos + Vector3(0, 0.42, 0.24), Color(0.34, 0.22, 0.13))
 
+
+
+func _make_parking_areas() -> void:
+    # Three compact surface car parks, with painted bays and wheel stops.
+    var lots := [
+        {"center": Vector3(72.0, 0.015, 72.0), "count": 6},
+        {"center": Vector3(-72.0, 0.015, -72.0), "count": 6},
+        {"center": Vector3(112.0, 0.015, -48.0), "count": 5}
+    ]
+    for lot in lots:
+        var center: Vector3 = lot["center"]
+        var count: int = lot["count"]
+        var asphalt := BoxMesh.new()
+        asphalt.size = Vector3(19.0, 0.035, 13.0)
+        _visual(asphalt, center, Color(0.13, 0.14, 0.15))
+        var divider := BoxMesh.new()
+        divider.size = Vector3(0.13, 0.025, 8.0)
+        for bay in range(count):
+            var x := center.x - float(count - 1) * 1.55 + float(bay) * 3.1
+            _visual(divider, Vector3(x, 0.045, center.z - 1.0), Color(0.88, 0.86, 0.75))
+            var stop := BoxMesh.new()
+            stop.size = Vector3(2.2, 0.12, 0.16)
+            _visual(stop, Vector3(x, 0.11, center.z - 5.0), Color(0.68, 0.67, 0.61))
+        var end_line := BoxMesh.new()
+        end_line.size = Vector3(17.0, 0.025, 0.14)
+        _visual(end_line, center + Vector3(0, 0.045, 3.8), Color(0.88, 0.86, 0.75))
+        _city_sign(center + Vector3(0, 3.4, 6.7), "PUBLIC PARKING", Color(0.76, 0.91, 0.78))
+
+
+func _make_bus_stops_and_signs() -> void:
+    # Shelters and route poles add recognizable street-level landmarks without physics overhead.
+    var stops := [
+        Vector3(-54.0, 0.0, 7.0),
+        Vector3(54.0, 0.0, -7.0),
+        Vector3(-7.0, 0.0, 54.0),
+        Vector3(7.0, 0.0, -54.0)
+    ]
+    for stop_pos in stops:
+        var roof := BoxMesh.new()
+        roof.size = Vector3(3.8, 0.16, 1.55)
+        _visual(roof, stop_pos + Vector3(0, 2.45, 0), Color(0.16, 0.22, 0.27))
+        for x_side in [-1.7, 1.7]:
+            for z_side in [-0.58, 0.58]:
+                var post := BoxMesh.new()
+                post.size = Vector3(0.10, 2.35, 0.10)
+                _visual(post, stop_pos + Vector3(x_side, 1.2, z_side), Color(0.22, 0.25, 0.27))
+        var glass := BoxMesh.new()
+        glass.size = Vector3(3.2, 1.45, 0.045)
+        var glass_node := MeshInstance3D.new()
+        glass_node.mesh = glass
+        glass_node.position = stop_pos + Vector3(0, 1.35, -0.56)
+        var glass_mat := StandardMaterial3D.new()
+        glass_mat.albedo_color = Color(0.28, 0.48, 0.55, 0.42)
+        glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        glass_mat.roughness = 0.18
+        glass_node.material_override = glass_mat
+        add_child(glass_node)
+        var seat := BoxMesh.new()
+        seat.size = Vector3(2.6, 0.14, 0.48)
+        _visual(seat, stop_pos + Vector3(0, 0.62, 0.18), Color(0.30, 0.24, 0.18))
+        var pole := BoxMesh.new()
+        pole.size = Vector3(0.12, 2.6, 0.12)
+        _visual(pole, stop_pos + Vector3(2.35, 1.3, 0.0), Color(0.18, 0.20, 0.22))
+        var route_board := BoxMesh.new()
+        route_board.size = Vector3(0.72, 0.92, 0.12)
+        _visual(route_board, stop_pos + Vector3(2.35, 2.05, 0.0), Color(0.10, 0.36, 0.43))
+        var route_label := Label3D.new()
+        route_label.text = "BUS\\nSTOP"
+        route_label.position = stop_pos + Vector3(2.35, 2.05, 0.09)
+        route_label.font_size = 22
+        route_label.pixel_size = 0.009
+        route_label.modulate = Color(0.94, 0.96, 0.91)
+        add_child(route_label)
+
+    # A small set of district direction signs at the outer approaches.
+    _direction_sign(Vector3(118, 0.0, 118), "DOWNTOWN", "AIRFIELD")
+    _direction_sign(Vector3(-118, 0.0, 118), "LIBERTY PARK", "STADIUM")
+    _direction_sign(Vector3(118, 0.0, -118), "PORT", "VESPUCCI BEACH")
+
+
+func _direction_sign(pos: Vector3, upper_text: String, lower_text: String) -> void:
+    var post := CylinderMesh.new()
+    post.top_radius = 0.08
+    post.bottom_radius = 0.12
+    post.height = 3.8
+    _visual(post, pos + Vector3(0, 1.9, 0), Color(0.18, 0.20, 0.21))
+    var board := BoxMesh.new()
+    board.size = Vector3(3.8, 1.35, 0.16)
+    _visual(board, pos + Vector3(0, 3.45, 0), Color(0.10, 0.30, 0.23))
+    var label := Label3D.new()
+    label.text = upper_text + "\\n" + lower_text
+    label.position = pos + Vector3(0, 3.45, 0.10)
+    label.font_size = 25
+    label.pixel_size = 0.012
+    label.modulate = Color(0.94, 0.93, 0.80)
+    label.outline_size = 5
+    add_child(label)
 
 func _make_city_landmarks() -> void:
     # Civic plaza in the open downtown core.
