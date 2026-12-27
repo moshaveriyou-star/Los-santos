@@ -6,6 +6,7 @@ var driver: CharacterBody3D
 var mobile_input := Vector2.ZERO
 var vertical_input := 0.0
 var rotor: Node3D
+var tail_rotor: Node3D
 var propeller: Node3D
 
 func _ready() -> void:
@@ -72,7 +73,7 @@ func _build_aircraft() -> void:
         rotor.add_child(cross)
         _box(Vector3(0.3, 0.12, 1.0), Vector3(0, 0.45, 0.1), Color(0.08, 0.09, 0.1))
         # Tail rotor and landing skids give the helicopter a complete silhouette.
-        var tail_rotor := Node3D.new()
+        tail_rotor = Node3D.new()
         tail_rotor.position = Vector3(0.0,1.65,4.35)
         add_child(tail_rotor)
         for angle in [0.0, PI * 0.5]:
@@ -137,6 +138,8 @@ func exit() -> void:
 func _physics_process(delta: float) -> void:
     if rotor != null:
         rotor.rotate_y(delta * (18.0 if driver != null else 3.0))
+    if tail_rotor != null:
+        tail_rotor.rotate_z(delta * (24.0 if driver != null else 2.0))
     if propeller != null:
         propeller.rotate_z(delta * (28.0 if driver != null else 2.0))
     if driver == null:
@@ -150,7 +153,8 @@ func _physics_process(delta: float) -> void:
         steer = Input.get_axis("vehicle_right", "vehicle_left")
         vertical_input = Input.get_axis("move_back", "jump")
     var speed_ratio := clampf(Vector2(velocity.x,velocity.z).length() / cruise_speed,0.0,1.0)
-    rotate_y(-steer * (0.72 if vehicle_kind == "helicopter" else 0.48) * delta)
+    var yaw_authority := 0.35 + speed_ratio * 0.65
+    rotate_y(-steer * (0.72 if vehicle_kind == "helicopter" else 0.48) * yaw_authority * delta)
     var forward := -global_transform.basis.z
     var target_speed := cruise_speed * (1.0 if vehicle_kind == "jet" else 0.78)
     var desired := forward * throttle * target_speed
@@ -159,10 +163,14 @@ func _physics_process(delta: float) -> void:
     velocity.z = move_toward(velocity.z,desired.z,response*delta)
     var lift := 8.5 if vehicle_kind == "helicopter" else (3.8 if vehicle_kind == "jet" else 4.8)
     var gravity := 0.8 if vehicle_kind == "helicopter" else 2.4
-    velocity.y = move_toward(velocity.y,vertical_input*lift-gravity,4.2*delta)
+    var aerodynamic_lift := 0.0 if vehicle_kind == "helicopter" else speed_ratio * (3.0 if vehicle_kind == "jet" else 2.2)
+    var vertical_target := vertical_input * lift + aerodynamic_lift - gravity
+    if vehicle_kind == "helicopter" and absf(vertical_input) < 0.04:
+        vertical_target = 0.0
+    velocity.y = move_toward(velocity.y,vertical_target,4.2*delta)
     # Aircraft bank into turns and pitch gently with climb/descent input.
     rotation.z = lerpf(rotation.z,clampf(-steer*0.32*speed_ratio,-0.38,0.38),3.0*delta)
-    rotation.x = lerpf(rotation.x,clampf(-vertical_input*0.16,-0.2,0.2),2.2*delta)
+    rotation.x = lerpf(rotation.x,clampf(-vertical_input*0.16 + throttle * speed_ratio * 0.035,-0.2,0.2),2.2*delta)
     if vehicle_kind == "helicopter" and vertical_input == 0.0:
         velocity.y = move_toward(velocity.y,0.0,2.2*delta)
     move_and_slide()
