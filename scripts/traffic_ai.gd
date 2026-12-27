@@ -21,6 +21,13 @@ var rear_wheels: Array[MeshInstance3D] = []
 var model_length := 3.1
 var brake_lamps: Array[StandardMaterial3D] = []
 var steering_angle := 0.0
+var vehicle_style_override := ""
+var bus_stop_positions: Array[Vector3] = []
+var bus_stop_index := 0
+var bus_dwell_timer := 0.0
+var passenger_count := 0
+var bus_door_panels: Array[MeshInstance3D] = []
+var bus_door_open := false
 
 func _ready() -> void:
     add_to_group("traffic")
@@ -31,7 +38,7 @@ func _ready() -> void:
 
 func _build_car() -> void:
     var styles := ["sedan","compact","suv","van","pickup","sports","wagon","taxi","bus"]
-    var style := styles[_rng.randi_range(0,styles.size()-1)]
+    var style := vehicle_style_override if vehicle_style_override != "" else styles[_rng.randi_range(0,styles.size()-1)]
     var width := 1.65
     model_length = 3.1
     var body_height := 0.65
@@ -86,6 +93,19 @@ func _build_car() -> void:
     add_child(cabin)
 
     if style == "bus":
+        passenger_count = _rng.randi_range(4, 18)
+        for side in [-1.0, 1.0]:
+            var door := MeshInstance3D.new()
+            var door_mesh := BoxMesh.new()
+            door_mesh.size = Vector3(0.06, 1.45, 0.88)
+            door.mesh = door_mesh
+            door.position = Vector3(side * width * 0.515, 1.05, -2.95)
+            var door_mat := StandardMaterial3D.new()
+            door_mat.albedo_color = Color(0.08, 0.17, 0.20, 0.65)
+            door_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            door.material_override = door_mat
+            add_child(door)
+            bus_door_panels.append(door)
         for side in [-1.0, 1.0]:
             for window_index in range(5):
                 var passenger_glass := MeshInstance3D.new()
@@ -167,9 +187,32 @@ func set_route(route: PackedVector3Array) -> void:
             nearest_index = i
     target_index = (nearest_index + 1) % points.size()
 
+func set_bus_stops(stops: Array[Vector3]) -> void:
+    bus_stop_positions = stops
+    bus_stop_index = 0
+
 func _physics_process(delta: float) -> void:
     if points.size() < 2:
         return
+
+    if bus_dwell_timer > 0.0:
+        bus_dwell_timer = maxf(0.0, bus_dwell_timer - delta)
+        current_speed = move_toward(current_speed, 0.0, braking * delta)
+        _apply_motion(delta)
+        if bus_dwell_timer <= 0.0:
+            passenger_count = clampi(passenger_count + _rng.randi_range(-5, 7), 0, 32)
+            _set_bus_doors(false)
+        return
+
+    if not bus_stop_positions.is_empty() and vehicle_style_override == "bus":
+        var stop_position: Vector3 = bus_stop_positions[bus_stop_index % bus_stop_positions.size()]
+        if global_position.distance_to(stop_position) < 4.2 and current_speed < 2.0:
+            current_speed = move_toward(current_speed, 0.0, braking * delta)
+            if current_speed < 0.35:
+                bus_dwell_timer = 3.2
+                bus_stop_index = (bus_stop_index + 1) % bus_stop_positions.size()
+                _set_bus_doors(true)
+                return
 
     if stop_timer > 0.0:
         stop_timer = maxf(0.0, stop_timer - delta)
@@ -208,6 +251,16 @@ func _physics_process(delta: float) -> void:
         wheel.rotation.y = steering_angle
     _update_brake_lamps(is_braking)
     _apply_motion(delta)
+
+func _set_bus_doors(open: bool) -> void:
+    bus_door_open = open
+    for panel_index in range(bus_door_panels.size()):
+        var panel := bus_door_panels[panel_index]
+        if is_instance_valid(panel):
+            var side_sign := -1.0 if panel_index == 0 else 1.0
+            var target_x := side_sign * 1.15 if open else side_sign * 1.29
+            var tween := create_tween()
+            tween.tween_property(panel, "position:x", target_x, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _is_stopped_by_red_signal(direction: Vector3) -> bool:
     if not is_instance_valid(signal_controller):
