@@ -480,7 +480,7 @@ func _physics_process(delta: float) -> void:
     if in_vehicle_transition:
         return
     if current_vehicle != null and is_instance_valid(current_vehicle):
-        mobile_hud.set_vehicle_mode(true)
+        mobile_hud.set_vehicle_mode(true, String(nearest.get("vehicle_style")) if nearest.get("vehicle_style") != null else "sedan")
         current_vehicle.set_mobile_input(mobile_move)
         if current_vehicle.has_method("set_mobile_handbrake"):
             current_vehicle.set_mobile_handbrake(mobile_handbrake)
