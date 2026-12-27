@@ -15,6 +15,10 @@ var mobile_input := Vector2.ZERO
 var speed_value := 0.0
 var driver_door: Node3D
 var paintable_body: MeshInstance3D
+var wheel_nodes: Array[MeshInstance3D] = []
+var upgrade_parts: Dictionary = {}
+var window_mesh: MeshInstance3D
+var front_bumper: MeshInstance3D
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -59,6 +63,7 @@ func _build_vehicle() -> void:
     var windshield := BoxMesh.new()
     windshield.size = Vector3(1.34, 0.56, 0.06)
     _add_mesh(windshield, Vector3(0, 1.5, -1.04), Color(0.23, 0.37, 0.43))
+    window_mesh = get_child(get_child_count() - 1) as MeshInstance3D
     var wheel_mesh := CylinderMesh.new()
     wheel_mesh.top_radius = 0.38
     wheel_mesh.bottom_radius = 0.38
@@ -73,6 +78,14 @@ func _build_vehicle() -> void:
             mat.albedo_color = Color(0.045, 0.045, 0.05)
             wheel.material_override = mat
             add_child(wheel)
+            wheel_nodes.append(wheel)
+    front_bumper = MeshInstance3D.new()
+    var bumper_mesh := BoxMesh.new()
+    bumper_mesh.size = Vector3(width * 0.98, 0.22, 0.28)
+    front_bumper.mesh = bumper_mesh
+    front_bumper.position = Vector3(0, 0.48, -length * 0.52)
+    front_bumper.material_override = _mat_vehicle(Color(0.10,0.11,0.13))
+    add_child(front_bumper)
     driver_door = Node3D.new()
     driver_door.name = "DriverDoorHinge"
     driver_door.position = Vector3(-width * 0.52, 1.05, -0.15)
@@ -111,6 +124,51 @@ func set_custom_paint(color: Color) -> void:
         paint.metallic = 0.42
         paint.roughness = 0.28
         paintable_body.material_override = paint
+
+func _mat_vehicle(color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.48
+    material.metallic = 0.18
+    return material
+
+func apply_vehicle_upgrade(upgrade: String) -> void:
+    if upgrade_parts.has(upgrade):
+        return
+    upgrade_parts[upgrade] = true
+    match upgrade:
+        "wheels":
+            for wheel in wheel_nodes:
+                wheel.scale = Vector3(1.16, 1.0, 1.16)
+                wheel.material_override = _mat_vehicle(Color(0.12,0.13,0.15))
+        "spoiler":
+            var spoiler := MeshInstance3D.new()
+            var mesh := BoxMesh.new()
+            mesh.size = Vector3(1.55,0.10,0.34)
+            spoiler.mesh = mesh
+            spoiler.position = Vector3(0,1.58,1.72)
+            spoiler.material_override = _mat_vehicle(Color(0.035,0.04,0.05))
+            add_child(spoiler)
+            upgrade_parts[upgrade] = spoiler
+        "bumper":
+            if is_instance_valid(front_bumper):
+                front_bumper.scale = Vector3(1.08,1.45,1.65)
+        "tint":
+            if is_instance_valid(window_mesh):
+                window_mesh.material_override = _mat_vehicle(Color(0.025,0.045,0.065))
+        "suspension":
+            for wheel in wheel_nodes:
+                wheel.position.y -= 0.12
+            position.y = maxf(-0.02, position.y - 0.08)
+        "engine":
+            acceleration *= 1.18
+            max_speed *= 1.12
+        "turbo":
+            acceleration *= 1.32
+            max_speed *= 1.22
+        "brakes":
+            drag *= 1.45
+            reverse_acceleration *= 1.12
 
 func set_mobile_input(value: Vector2) -> void:
     mobile_input = value.limit_length(1.0)
