@@ -33,6 +33,13 @@ var crash_visual_tilt := Vector3.ZERO
 var damage_scars: Array[MeshInstance3D] = []
 var steering_wheel_node: Node3D
 var driver_seat_offset := Vector3(-0.44, 0.02, -0.48)
+var style_grip := 11.0
+var style_brake_force := 32.0
+var suspension_travel := 0.10
+var suspension_damping := 9.0
+var suspension_offsets: Array[float] = []
+var body_motion_tilt := Vector3.ZERO
+var previous_planar_velocity := Vector3.ZERO
 
 func _ready() -> void:
     add_to_group("drivable_vehicle")
@@ -45,25 +52,45 @@ func _ready() -> void:
 func _configure_style() -> void:
     match vehicle_style:
         "sports":
+            style_grip = 15.0
+            style_brake_force = 38.0
+            suspension_travel = 0.065
+            suspension_damping = 13.0
             body_color = Color(0.78, 0.12, 0.08)
             acceleration = 27.0
             max_speed = 34.0
             steering_rate = 1.9
         "suv":
+            style_grip = 10.0
+            style_brake_force = 34.0
+            suspension_travel = 0.16
+            suspension_damping = 7.0
             body_color = Color(0.16, 0.29, 0.20)
             acceleration = 16.0
             max_speed = 23.0
         "van":
+            style_grip = 8.5
+            style_brake_force = 30.0
+            suspension_travel = 0.13
+            suspension_damping = 8.0
             body_color = Color(0.78, 0.75, 0.66)
             acceleration = 13.0
             max_speed = 20.0
             steering_rate = 1.25
         "muscle":
+            style_grip = 9.5
+            style_brake_force = 34.0
+            suspension_travel = 0.09
+            suspension_damping = 9.0
             body_color = Color(0.12, 0.16, 0.52)
             acceleration = 24.0
             max_speed = 30.0
             steering_rate = 1.45
         "compact":
+            style_grip = 12.5
+            style_brake_force = 31.0
+            suspension_travel = 0.085
+            suspension_damping = 10.0
             body_color = Color(0.82, 0.55, 0.12)
             acceleration = 17.0
             max_speed = 21.0
@@ -74,6 +101,10 @@ func _configure_style() -> void:
             max_speed = 23.0
             steering_rate = 1.85
         "pickup":
+            style_grip = 9.0
+            style_brake_force = 32.0
+            suspension_travel = 0.17
+            suspension_damping = 7.0
             body_color = Color(0.42, 0.24, 0.12)
             acceleration = 17.0
             max_speed = 24.0
@@ -87,11 +118,19 @@ func _configure_style() -> void:
             acceleration = 17.0
             max_speed = 23.0
         "offroad":
+            style_grip = 8.0
+            style_brake_force = 31.0
+            suspension_travel = 0.19
+            suspension_damping = 6.5
             body_color = Color(0.30, 0.34, 0.22)
             acceleration = 16.0
             max_speed = 25.0
             steering_rate = 1.3
         "delivery":
+            style_grip = 8.0
+            style_brake_force = 29.0
+            suspension_travel = 0.14
+            suspension_damping = 7.0
             body_color = Color(0.78, 0.79, 0.75)
             acceleration = 12.0
             max_speed = 19.0
@@ -210,6 +249,7 @@ func _build_vehicle() -> void:
             wheel_pivot.add_child(wheel)
             wheel_nodes.append(wheel)
             wheel_home_y.append(wheel_pivot.position.y)
+            suspension_offsets.append(0.0)
             if z < 0.0:
                 front_wheel_pivots.append(wheel_pivot)
     front_bumper = MeshInstance3D.new()
@@ -512,8 +552,9 @@ func exit() -> void:
 func _physics_process(delta: float) -> void:
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
     crash_visual_tilt = crash_visual_tilt.lerp(Vector3.ZERO, minf(delta * 5.5, 1.0))
+    body_motion_tilt = body_motion_tilt.lerp(Vector3.ZERO, minf(delta * 4.2, 1.0))
     if is_instance_valid(paintable_body):
-        paintable_body.rotation = crash_visual_tilt
+        paintable_body.rotation = crash_visual_tilt + body_motion_tilt
     suspension_phase += delta * (5.0 + speed_value * 0.35)
     if driver == null:
         velocity.x = move_toward(velocity.x, 0.0, drag * delta)
@@ -544,7 +585,7 @@ func _physics_process(delta: float) -> void:
 
     var braking := Input.is_action_pressed("vehicle_brake")
     if braking:
-        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, 28.0 * delta)
+        planar_velocity = planar_velocity.move_toward(Vector3.ZERO, style_brake_force * delta)
     if absf(forward_speed) > 0.7:
         var direction_sign := 1.0 if forward_speed >= 0.0 else -1.0
         var low_speed_authority := clampf(absf(forward_speed) / 5.0, 0.18, 1.0)
@@ -556,9 +597,10 @@ func _physics_process(delta: float) -> void:
     var right := global_transform.basis.x
     var longitudinal := planar_velocity.dot(forward)
     var lateral := planar_velocity.dot(right)
-    var grip := 7.0 + clampf(absf(longitudinal) / max_speed, 0.0, 1.0) * 5.0
+    var speed_ratio_for_grip := clampf(absf(longitudinal) / max_speed, 0.0, 1.0)
+    var grip := style_grip + speed_ratio_for_grip * 2.5
     if braking:
-        grip = 3.8 if absf(longitudinal) > 8.0 else 14.0
+        grip = style_grip * (0.48 if absf(longitudinal) > 8.0 else 1.35)
     lateral = move_toward(lateral, 0.0, grip * delta)
     planar_velocity = forward * longitudinal + right * lateral
     var steering_angle := -steer_input * 0.48 * clampf(absf(forward_speed) / 7.0, 0.0, 1.0)
@@ -577,14 +619,24 @@ func _physics_process(delta: float) -> void:
     else:
         velocity.y = minf(velocity.y, 0.0)
     speed_value = planar_velocity.length()
+    var lateral_accel := (lateral - previous_planar_velocity.dot(right)) / maxf(delta, 0.001)
+    var longitudinal_accel := (longitudinal - previous_planar_velocity.dot(forward)) / maxf(delta, 0.001)
+    body_motion_tilt = Vector3(clampf(longitudinal_accel * 0.0045, -0.10, 0.10), 0.0, clampf(-lateral_accel * 0.006, -0.13, 0.13))
+    previous_planar_velocity = planar_velocity
     if is_instance_valid(steering_wheel_node):
         steering_wheel_node.rotation.z = lerpf(steering_wheel_node.rotation.z, -steer_input * 0.52, minf(delta * 7.0, 1.0))
     for wheel_index in range(wheel_nodes.size()):
         var wheel := wheel_nodes[wheel_index]
         wheel.rotate_x(-longitudinal * delta / 0.38)
         var pivot := wheel.get_parent() as Node3D
-        var compression := sin(suspension_phase + float(wheel_index % 2) * PI) * minf(absf(longitudinal) / max_speed, 1.0) * 0.035
-        pivot.position.y = wheel_home_y[wheel_index] - compression
+        var wheel_side := -1.0 if wheel_index % 2 == 0 else 1.0
+        var wheel_front := -1.0 if wheel_index < 2 else 1.0
+        var bump_wave := sin(suspension_phase + float(wheel_index % 2) * PI) * 0.012
+        var braking_dive := (0.045 if braking else 0.0) * (1.0 if wheel_front < 0.0 else -0.55)
+        var corner_load := clampf(-steer_input * lateral_accel * wheel_side * 0.0007, -0.045, 0.045)
+        var target_compression := clampf(bump_wave + braking_dive + corner_load, -suspension_travel * 0.45, suspension_travel)
+        suspension_offsets[wheel_index] = move_toward(suspension_offsets[wheel_index], target_compression, suspension_damping * delta * 0.035)
+        pivot.position.y = wheel_home_y[wheel_index] - suspension_offsets[wheel_index]
     var incoming_velocity := velocity
     move_and_slide()
     if get_slide_collision_count() > 0 and collision_cooldown <= 0.0:
