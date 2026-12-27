@@ -4,6 +4,7 @@ extends Node3D
 @export var player: Node3D
 @export var environment: Environment
 var raining := false
+var rain_strength := 0.0
 var weather_timer := 0.0
 var rain_particles: CPUParticles3D
 var _rng := RandomNumberGenerator.new()
@@ -44,6 +45,7 @@ func _build_rain() -> void:
 func _process(delta: float) -> void:
     if is_instance_valid(player):
         global_position = player.global_position
+    rain_strength = move_toward(rain_strength, 1.0 if raining else 0.0, delta * 0.12)
     weather_timer -= delta
     if weather_timer <= 0.0:
         _set_rain(not raining)
@@ -56,4 +58,3 @@ func _set_rain(active: bool) -> void:
         environment.fog_enabled = active
         environment.fog_density = 0.0065 if active else 0.0
         environment.fog_light_color = Color(0.42, 0.49, 0.58)
-        environment.ambient_light_energy = 0.42 if active else 0.72
