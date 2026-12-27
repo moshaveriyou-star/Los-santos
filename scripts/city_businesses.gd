@@ -453,7 +453,7 @@ func _open_shop(kind: String, shop_name: String) -> void:
     var options: Array[Dictionary] = []
     match kind:
         "customs":
-            options = [{"label":"رنگ قرمز اسپرت • $450","action":"paint_red"},{"label":"رنگ آبی متالیک • $450","action":"paint_blue"},{"label":"رنگ مشکی لوکس • $450","action":"paint_black"},{"label":"رنگ طلایی • $450","action":"paint_gold"},{"label":"رینگ اسپرت • $650","action":"wheels"},{"label":"اسپویلر عقب • $500","action":"spoiler"},{"label":"سپر اسپرت • $550","action":"bumper"},{"label":"شیشه دودی • $350","action":"tint"},{"label":"ارتفاع اسپرت • $400","action":"suspension"},{"label":"ارتقای موتور • $900","action":"engine"},{"label":"توربو • $1200","action":"turbo"},{"label":"ترمز مسابقه‌ای • $600","action":"brakes"}]
+            options = [{"label":"رنگ قرمز اسپرت • $450","action":"paint_red"},{"label":"رنگ آبی متالیک • $450","action":"paint_blue"},{"label":"رنگ مشکی لوکس • $450","action":"paint_black"},{"label":"رنگ طلایی • $450","action":"paint_gold"},{"label":"رینگ اسپرت • $650","action":"wheels"},{"label":"اسپویلر عقب • $500","action":"spoiler"},{"label":"سپر اسپرت • $550","action":"bumper"},{"label":"شیشه دودی • $350","action":"tint"},{"label":"ارتفاع اسپرت • $400","action":"suspension"},{"label":"ارتقای موتور • $900","action":"engine"},{"label":"توربو • $1200","action":"turbo"},{"label":"ترمز مسابقه‌ای • $600","action":"brakes"},{"label":"تعمیر کامل خودرو • هزینه بر اساس خسارت","action":"repair"}]
         "clothes":
             options = [{"label":"استایل خیابانی • $180","action":"outfit_1"},{"label":"استایل اسپرت • $180","action":"outfit_2"},{"label":"استایل رسمی • $180","action":"outfit_3"},{"label":"استایل شب • $180","action":"outfit_4"}]
         "barber":
@@ -523,11 +523,25 @@ func _purchase_option(action: String) -> void:
         "engine": cost = 900
         "turbo": cost = 1200
         "brakes": cost = 600
+        "repair": cost = 0
     if action in ["gym_chest","gym_arms","gym_legs","gym_cardio"] and is_instance_valid(player):
         var training_key := action.trim_prefix("gym_")
         var training_level := player.cardio_level if training_key == "cardio" else int(player.get("muscle_" + training_key))
         if training_level >= 5:
             _say("این بخش به حداکثر سطح رسیده است.")
+            return
+    if action == "repair":
+        var repair_vehicle: Node = null
+        for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+            if is_instance_valid(candidate) and player.global_position.distance_to(candidate.global_position) < 14.0 and candidate.has_method("repair_vehicle"):
+                repair_vehicle = candidate
+                break
+        if repair_vehicle == null:
+            _say("برای تعمیر باید خودرو را کنار تعمیرگاه بیاوری.")
+            return
+        cost = maxi(100, int(round((100.0 - float(repair_vehicle.vehicle_health)) * 18.0)))
+        if float(repair_vehicle.vehicle_health) >= 99.5:
+            _say("خودرو سالم است و نیازی به تعمیر ندارد.")
             return
     if action in ["wheels","spoiler","bumper","tint","suspension","engine","turbo","brakes"]:
         var nearby_upgrade_vehicle: Node = null
@@ -594,6 +608,12 @@ func _purchase_option(action: String) -> void:
             new_car.position = player.global_position + player.global_transform.basis.x * 4.0 + Vector3(0,0.1,0)
             get_parent().add_child(new_car)
             _say("خودروی جدید خریداری شد و کنار نمایندگی تحویل داده شد.")
+        "repair":
+            for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+                if is_instance_valid(candidate) and player.global_position.distance_to(candidate.global_position) < 14.0 and candidate.has_method("repair_vehicle"):
+                    candidate.repair_vehicle()
+                    break
+            _say("خودرو تعمیر شد؛ بدنه و سلامت به حالت کامل برگشت.")
         "wheels", "spoiler", "bumper", "tint", "suspension", "engine", "turbo", "brakes":
             var customized := false
             for vehicle in get_tree().get_nodes_in_group("drivable_vehicle"):
