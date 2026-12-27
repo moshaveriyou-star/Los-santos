@@ -121,7 +121,7 @@ func _build_animations() -> void:
     player.name = "AnimationPlayer"
     add_child(player)
     var library := AnimationLibrary.new()
-    for clip in ["idle", "walk", "run", "jump", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive"]:
+    for clip in ["idle", "walk", "run", "jump", "enter_vehicle", "exit_vehicle", "enter_helicopter", "exit_helicopter", "enter_jet", "exit_jet", "enter_plane", "exit_plane", "enter_boat", "exit_boat", "drive", "workout_chest", "workout_arms", "workout_legs", "workout_cardio"]:
         library.add_animation(clip, _make_clip(clip))
     player.add_animation_library("", library)
 
@@ -161,6 +161,13 @@ func _make_clip(clip: String) -> Animation:
             a.track_insert_key(idx, 0.0, Vector3.ZERO)
             a.track_insert_key(idx, 0.35, pose)
             a.track_insert_key(idx, 1.0, pose * 0.35)
+        elif clip.begins_with("workout_"):
+            var pose := Vector3(-1.25, 0, 0) if "Arm" in String(key) else Vector3(0.35, 0, 0)
+            if clip == "workout_legs" and "Leg" in String(key): pose = Vector3(0.65, 0, 0)
+            if clip == "workout_cardio": pose = Vector3(-0.35, 0, 0) if "Arm" in String(key) else Vector3(0.45, 0, 0)
+            a.track_insert_key(idx, 0.0, Vector3.ZERO)
+            a.track_insert_key(idx, 0.5, pose)
+            a.track_insert_key(idx, 1.0, Vector3.ZERO)
         elif clip == "enter_vehicle" or clip.begins_with("enter_"):
             var pose := Vector3(-0.9, 0, 0) if "Arm" in String(key) else Vector3(0.75, 0, 0)
             if clip == "enter_helicopter": pose = Vector3(-1.15, 0, 0) if "Arm" in String(key) else Vector3(0.95, 0, 0)
