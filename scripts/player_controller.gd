@@ -204,7 +204,9 @@ func _save_game() -> void:
         "version": 1,
         "position": [global_position.x, global_position.y, global_position.z],
         "rotation_y": rotation.y,
-        "first_person": first_person
+        "first_person": first_person,
+        "outfit_variant": int(get_meta("outfit_variant", 0)),
+        "hair_variant": int(get_meta("hair_variant", 0))
     }
     var file := FileAccess.open("user://sandbox_save.json", FileAccess.WRITE)
     if file == null:
@@ -230,6 +232,10 @@ func _load_game() -> void:
         global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
     rotation.y = float(parsed.get("rotation_y", rotation.y))
     first_person = bool(parsed.get("first_person", false))
+    set_meta("outfit_variant", int(parsed.get("outfit_variant", 0)))
+    set_meta("hair_variant", int(parsed.get("hair_variant", 0)))
+    apply_outfit_variant()
+    apply_hair_variant()
     if is_instance_valid(camera):
         camera.position = Vector3(0, 0.05, 0) if first_person else Vector3(0, 0.25, 4.3)
 
