@@ -418,12 +418,10 @@ func _physics_process(delta: float) -> void:
             )
             var planar_normal := Vector3(normal.x, 0.0, normal.z).normalized()
             if planar_normal.length() > 0.01:
-                var normal_velocity := planar_velocity.dot(planar_normal)
                 var tangent_velocity := planar_velocity.slide(planar_normal)
                 var bounce := minf(impact_speed * 0.10, 3.2)
                 velocity = tangent_velocity * 0.76 - planar_normal * bounce
                 if absf(local_normal.x) > 0.55:
-                    angular_velocity = 0.0
                     rotate_y(signf(local_normal.x) * minf(impact_speed * 0.003, 0.12))
             collision_cooldown = 0.65
             if vehicle_health <= 0.0:
