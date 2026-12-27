@@ -2067,9 +2067,9 @@ func _physics_process(delta: float) -> void:
                 var target_y := 1.18 if side_windows_open else 1.52
                 var window_tween := create_tween()
                 window_tween.tween_property(side_window, "position:y", target_y, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-    if driver != null and Input.is_key_just_pressed(KEY_V):
+    if driver != null and _key_just_pressed(KEY_V):
         wipers_enabled = not wipers_enabled
-    if driver != null and Input.is_key_just_pressed(KEY_M):
+    if driver != null and _key_just_pressed(KEY_M):
         mirrors_folded = not mirrors_folded
         for mirror_pivot in mirror_pivots:
             if is_instance_valid(mirror_pivot):
@@ -2084,18 +2084,18 @@ func _physics_process(delta: float) -> void:
             var phase := wiper_clock + float(index) * 0.24
             var sweep := sin(phase) * deg_to_rad(30.0) if wipers_enabled and driver != null else 0.0
             pivot.rotation.z = lerpf(pivot.rotation.z, sweep, minf(delta * 12.0, 1.0))
-    if driver != null and Input.is_key_just_pressed(KEY_U):
+    if driver != null and _key_just_pressed(KEY_U):
         sun_visors_down = not sun_visors_down
         for visor_pivot in sun_visor_pivots:
             if is_instance_valid(visor_pivot):
                 var visor_target := deg_to_rad(-68.0) if sun_visors_down else 0.0
                 var visor_tween := create_tween()
                 visor_tween.tween_property(visor_pivot, "rotation:x", visor_target, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-    if driver != null and Input.is_key_just_pressed(KEY_H):
+    if driver != null and _key_just_pressed(KEY_H):
         _toggle_hood()
-    if driver != null and Input.is_key_just_pressed(KEY_J):
+    if driver != null and _key_just_pressed(KEY_J):
         _toggle_trunk()
-    if driver != null and vehicle_style not in ["delivery"] and Input.is_key_just_pressed(KEY_K):
+    if driver != null and vehicle_style not in ["delivery"] and _key_just_pressed(KEY_K):
         _toggle_rear_seats()
     for seat_index in range(rear_seat_backrest_pivots.size()):
         var seat_pivot := rear_seat_backrest_pivots[seat_index]
