@@ -665,6 +665,67 @@ func _make_city() -> void:
             var palette := [Color(0.38, 0.40, 0.43), Color(0.48, 0.43, 0.37), Color(0.34, 0.39, 0.42), Color(0.52, 0.50, 0.44)]
             _building(center, Vector3(width, height, depth), palette[seed % palette.size()], seed)
 
+    _make_neighborhood_props()
+
+
+func _make_neighborhood_props() -> void:
+    # Small, non-colliding street furniture gives each block a lived-in identity.
+    for block_x in range(-6, 7, 2):
+        for block_z in range(-6, 7, 2):
+            var seed := abs(block_x * 31 + block_z * 17)
+            var street_x := float(block_x) * BLOCK_SPACING
+            var street_z := float(block_z) * BLOCK_SPACING
+            var side := -1.0 if seed % 2 == 0 else 1.0
+            var prop_pos := Vector3(street_x + side * 3.28, 0.18, street_z + 5.2)
+
+            # Waste bin: dark body, lid and a small front opening.
+            if seed % 4 != 0:
+                _visual(_flat_box(Vector3(0.52, 0.72, 0.48)),
+                    prop_pos + Vector3(0, 0.18, 0), Color(0.18, 0.23, 0.22))
+                _visual(_flat_box(Vector3(0.58, 0.09, 0.54)),
+                    prop_pos + Vector3(0, 0.57, 0), Color(0.12, 0.16, 0.16))
+                _visual(_flat_box(Vector3(0.26, 0.10, 0.035)),
+                    prop_pos + Vector3(0, 0.35, 0.25), Color(0.07, 0.09, 0.09))
+
+            # Utility cabinet with subtle warning stripe.
+            if seed % 3 == 0:
+                var cabinet_pos := prop_pos + Vector3(side * 0.65, 0.0, -2.0)
+                _visual(_flat_box(Vector3(0.72, 1.05, 0.52)),
+                    cabinet_pos + Vector3(0, 0.53, 0), Color(0.31, 0.36, 0.35))
+                _visual(_flat_box(Vector3(0.74, 0.08, 0.54)),
+                    cabinet_pos + Vector3(0, 0.95, 0), Color(0.82, 0.62, 0.19))
+                _visual(_flat_box(Vector3(0.035, 0.56, 0.025)),
+                    cabinet_pos + Vector3(-0.22, 0.52, 0.27), Color(0.13, 0.16, 0.16))
+
+            # Fire hydrants at selected corners.
+            if seed % 5 == 0:
+                var hydrant_pos := prop_pos + Vector3(-side * 0.9, 0.0, -3.4)
+                var hydrant_body := CylinderMesh.new()
+                hydrant_body.top_radius = 0.16
+                hydrant_body.bottom_radius = 0.22
+                hydrant_body.height = 0.62
+                _visual(hydrant_body, hydrant_pos + Vector3(0, 0.31, 0), Color(0.72, 0.16, 0.10))
+                var hydrant_cap := CylinderMesh.new()
+                hydrant_cap.top_radius = 0.19
+                hydrant_cap.bottom_radius = 0.19
+                hydrant_cap.height = 0.12
+                _visual(hydrant_cap, hydrant_pos + Vector3(0, 0.68, 0), Color(0.82, 0.22, 0.13))
+                for cap_side in [-1.0, 1.0]:
+                    _visual(_flat_box(Vector3(0.22, 0.14, 0.14)),
+                        hydrant_pos + Vector3(cap_side * 0.19, 0.34, 0), Color(0.78, 0.20, 0.12))
+
+            # Short protective bollards near shopfront corners.
+            if seed % 4 == 1:
+                for bollard_index in range(3):
+                    var bollard := CylinderMesh.new()
+                    bollard.top_radius = 0.075
+                    bollard.bottom_radius = 0.09
+                    bollard.height = 0.62
+                    _visual(bollard,
+                        prop_pos + Vector3(side * 0.8, 0.31, -1.0 + float(bollard_index) * 0.72),
+                        Color(0.72, 0.68, 0.54))
+
+
 func _make_road_details() -> void:
     # Compact zebra crossings at selected intersections keep the city readable
     # without creating thousands of expensive collision objects.
