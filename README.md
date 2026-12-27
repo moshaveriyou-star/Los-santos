@@ -2,6 +2,8 @@
 
 An original, offline-first open-world sandbox prototype built with Godot 4. It is an independent project, not a GTA V port or a recreation using Rockstar assets.
 
+Traffic vehicles now choose the next waypoint from their spawn position, steer smoothly, pause briefly at route corners, and brake when a physics ray detects an obstacle ahead. This remains a lightweight prototype: routes are still predefined loops and do not yet include signal-controlled intersections or lane-changing.
+
 ## Mobile simulation streaming
 
 Ambient pedestrians, traffic, and police units use distance-based activation.
