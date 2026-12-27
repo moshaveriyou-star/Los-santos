@@ -60,11 +60,55 @@ func _build_rig() -> void:
     hair.position = Vector3(0, 0.77, 0)
     hair.material_override = _mat(Color(0.06, 0.05, 0.045))
     torso.add_child(hair)
+    var neck := MeshInstance3D.new()
+    var neck_mesh := CylinderMesh.new()
+    neck_mesh.top_radius = 0.09
+    neck_mesh.bottom_radius = 0.11
+    neck_mesh.height = 0.18
+    neck.mesh = neck_mesh
+    neck.position = Vector3(0,0.43,0)
+    neck.material_override = _mat(Color(0.48,0.31,0.22))
+    torso.add_child(neck)
+    # Subtle facial features face the character's forward (-Z) direction.
+    for eye_x in [-0.072,0.072]:
+        var eye := MeshInstance3D.new()
+        var eye_mesh := SphereMesh.new()
+        eye_mesh.radius = 0.026
+        eye_mesh.height = 0.04
+        eye.mesh = eye_mesh
+        eye.position = Vector3(eye_x,0.67,-0.165)
+        eye.material_override = _mat(Color(0.035,0.03,0.025))
+        torso.add_child(eye)
+    var nose := MeshInstance3D.new()
+    var nose_mesh := SphereMesh.new()
+    nose_mesh.radius = 0.045
+    nose_mesh.height = 0.075
+    nose.mesh = nose_mesh
+    nose.position = Vector3(0,0.59,-0.18)
+    nose.material_override = _mat(Color(0.43,0.27,0.19))
+    torso.add_child(nose)
 
     left_arm = _limb("LeftArm", Vector3(-0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
     right_arm = _limb("RightArm", Vector3(0.34, 0.28, 0), 0.105, 0.62, Color(0.48, 0.31, 0.22))
     left_leg = _limb("LeftLeg", Vector3(-0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
     right_leg = _limb("RightLeg", Vector3(0.15, 0.76, 0), 0.14, 0.78, Color(0.12, 0.14, 0.18))
+    for arm in [left_arm,right_arm]:
+        var hand := MeshInstance3D.new()
+        var hand_mesh := SphereMesh.new()
+        hand_mesh.radius = 0.105
+        hand_mesh.height = 0.18
+        hand.mesh = hand_mesh
+        hand.position = Vector3(0,-0.58,0)
+        hand.material_override = _mat(Color(0.48,0.31,0.22))
+        arm.add_child(hand)
+    for leg in [left_leg,right_leg]:
+        var shoe := MeshInstance3D.new()
+        var shoe_mesh := BoxMesh.new()
+        shoe_mesh.size = Vector3(0.29,0.16,0.42)
+        shoe.mesh = shoe_mesh
+        shoe.position = Vector3(0,-0.62,-0.10)
+        shoe.material_override = _mat(Color(0.045,0.045,0.05))
+        leg.add_child(shoe)
     left_arm.position.y += 1.15
     right_arm.position.y += 1.15
     base_torso_scale = torso.scale
