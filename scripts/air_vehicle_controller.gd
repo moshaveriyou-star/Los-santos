@@ -176,12 +176,103 @@ func _build_aircraft() -> void:
                 propeller.add_child(blade)
     _build_aircraft_interior()
     _build_aircraft_door()
+    _build_aircraft_exterior_details(paint)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(12.0, 2.2, 8.0) if vehicle_kind != "helicopter" else Vector3(2.4, 2.4, 7.5)
     collision.shape = shape
     collision.position.y = 1.0
     add_child(collision)
+
+func _build_aircraft_exterior_details(paint: Color) -> void:
+    var glass_mat := _mat(Color(0.055,0.22,0.30))
+    var trim_mat := _mat(Color(0.16,0.18,0.20),0.65)
+    var lamp_mat := _mat(Color(0.92,0.82,0.52))
+    if vehicle_kind == "helicopter":
+        # Side glazing and door hardware make the cabin read as a real utility helicopter.
+        for side in [-1.0,1.0]:
+            for index in range(2):
+                var side_window := MeshInstance3D.new()
+                side_window.mesh = _box_mesh(0.035,0.48,0.62)
+                side_window.position = Vector3(side*0.73,1.36,-0.05 + index*0.82)
+                side_window.material_override = glass_mat
+                add_child(side_window)
+            var step := MeshInstance3D.new()
+            step.mesh = _box_mesh(0.48,0.07,0.10)
+            step.position = Vector3(side*0.98,0.68,-0.15)
+            step.material_override = trim_mat
+            add_child(step)
+        var tail_fin := MeshInstance3D.new()
+        tail_fin.mesh = _box_mesh(0.12,0.82,0.72)
+        tail_fin.position = Vector3(0,1.85,3.55)
+        tail_fin.material_override = _mat(paint.darkened(0.12))
+        add_child(tail_fin)
+        var searchlight := MeshInstance3D.new()
+        var light_mesh := SphereMesh.new()
+        light_mesh.radius = 0.16
+        light_mesh.height = 0.20
+        searchlight.mesh = light_mesh
+        searchlight.position = Vector3(0,0.92,-1.28)
+        searchlight.material_override = lamp_mat
+        add_child(searchlight)
+        var antenna := MeshInstance3D.new()
+        antenna.mesh = _box_mesh(0.035,0.34,0.035)
+        antenna.position = Vector3(0,1.92,0.75)
+        antenna.material_override = trim_mat
+        add_child(antenna)
+    else:
+        # Jet/propeller nacelles get rounded intake lips, dark exhausts and service panels.
+        for side in [-1.0,1.0]:
+            var nacelle := MeshInstance3D.new()
+            var nacelle_mesh := CylinderMesh.new()
+            nacelle_mesh.top_radius = 0.40
+            nacelle_mesh.bottom_radius = 0.40
+            nacelle_mesh.height = 1.95
+            nacelle.mesh = nacelle_mesh
+            nacelle.position = Vector3(side*3.1,0.64,0.25)
+            nacelle.rotation.x = PI*0.5
+            nacelle.material_override = _mat(paint.darkened(0.10),0.45)
+            add_child(nacelle)
+            var intake := MeshInstance3D.new()
+            var intake_mesh := CylinderMesh.new()
+            intake_mesh.top_radius = 0.31
+            intake_mesh.bottom_radius = 0.31
+            intake_mesh.height = 0.055
+            intake.mesh = intake_mesh
+            intake.position = Vector3(side*3.1,0.64,-0.74)
+            intake.rotation.x = PI*0.5
+            intake.material_override = trim_mat
+            add_child(intake)
+            var exhaust := MeshInstance3D.new()
+            var exhaust_mesh := CylinderMesh.new()
+            exhaust_mesh.top_radius = 0.27
+            exhaust_mesh.bottom_radius = 0.27
+            exhaust_mesh.height = 0.07
+            exhaust.mesh = exhaust_mesh
+            exhaust.position = Vector3(side*3.1,0.64,1.24)
+            exhaust.rotation.x = PI*0.5
+            exhaust.material_override = _mat(Color(0.035,0.04,0.045),0.7)
+            add_child(exhaust)
+            var wing_light := MeshInstance3D.new()
+            wing_light.mesh = _box_mesh(0.20,0.12,0.24)
+            wing_light.position = Vector3(side*5.72,1.08,0.10)
+            wing_light.material_override = _mat(Color(0.95,0.12,0.08) if side < 0.0 else Color(0.12,0.88,0.34))
+            add_child(wing_light)
+            var service_panel := MeshInstance3D.new()
+            service_panel.mesh = _box_mesh(0.72,0.018,0.48)
+            service_panel.position = Vector3(side*2.15,1.045,0.92)
+            service_panel.material_override = _mat(paint.lightened(0.12))
+            add_child(service_panel)
+        var nose_light := MeshInstance3D.new()
+        nose_light.mesh = _box_mesh(0.24,0.12,0.12)
+        nose_light.position = Vector3(0,0.78,-3.76)
+        nose_light.material_override = lamp_mat
+        add_child(nose_light)
+        var antenna := MeshInstance3D.new()
+        antenna.mesh = _box_mesh(0.035,0.32,0.035)
+        antenna.position = Vector3(0,1.52,2.1)
+        antenna.material_override = trim_mat
+        add_child(antenna)
 
 func _build_aircraft_door() -> void:
     cabin_door = Node3D.new()
