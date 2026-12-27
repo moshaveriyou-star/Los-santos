@@ -555,12 +555,12 @@ func _make_rough_road_sections() -> void:
         sensor_box.size = Vector3(4.2, 1.4, 2.0)
         sensor_shape.shape = sensor_box
         sensor.add_child(sensor_shape)
-        sensor.body_entered.connect(_on_rough_road_body_entered)
+        sensor.body_entered.connect(_on_rough_road_body_entered.bind(sensor.global_position))
         add_child(sensor)
 
-func _on_rough_road_body_entered(body: Node3D) -> void:
+func _on_rough_road_body_entered(body: Node3D, hit_position: Vector3) -> void:
     if body.is_in_group("drivable_vehicle") and body.has_method("apply_road_roughness"):
-        body.apply_road_roughness(global_position)
+        body.apply_road_roughness(hit_position)
 
 
 func _create_interior(building_pos: Vector3, building_size: Vector3, seed: int) -> void:
