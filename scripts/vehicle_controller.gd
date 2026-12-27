@@ -41,6 +41,10 @@ var front_panel: MeshInstance3D
 var rear_panel: MeshInstance3D
 var left_panel: MeshInstance3D
 var right_panel: MeshInstance3D
+var front_panel_home := Vector3.ZERO
+var rear_panel_home := Vector3.ZERO
+var left_panel_home := Vector3.ZERO
+var right_panel_home := Vector3.ZERO
 var panel_damage := {"front": 0.0, "rear": 0.0, "left": 0.0, "right": 0.0}
 var glass_crack_nodes: Array[MeshInstance3D] = []
 var glass_is_cracked := false
@@ -338,6 +342,10 @@ func _build_vehicle() -> void:
     right_panel_mesh.size = Vector3(0.055, 0.34, length * 0.58)
     _add_mesh(right_panel_mesh, Vector3(width * 0.485, 0.79, 0.0), body_color.lightened(0.02))
     right_panel = get_child(get_child_count() - 1) as MeshInstance3D
+    front_panel_home = front_panel.position
+    rear_panel_home = rear_panel.position
+    left_panel_home = left_panel.position
+    right_panel_home = right_panel.position
     base_paint_color = body_color
     # Distinctive production details: grille, lamps, mirrors, rear lamps and wheel hubs.
     var grille := BoxMesh.new()
@@ -628,28 +636,24 @@ func _refresh_damage_visuals() -> void:
     _refresh_panel_damage()
 
 func _refresh_panel_damage() -> void:
-    var front := panel_damage["front"] as float
-    var rear := panel_damage["rear"] as float
-    var left := panel_damage["left"] as float
-    var right := panel_damage["right"] as float
+    var front: float = panel_damage["front"]
+    var rear: float = panel_damage["rear"]
+    var left: float = panel_damage["left"]
+    var right: float = panel_damage["right"]
     if is_instance_valid(front_panel):
-        front_panel.position.z = -absf(front_panel.position.z) + front * 0.10
-        front_panel.position.y = 0.79 - front * 0.10
+        front_panel.position = front_panel_home + Vector3(0.0, -front * 0.10, front * 0.10)
         front_panel.rotation.x = front * 0.10
         front_panel.scale.y = 1.0 - front * 0.22
     if is_instance_valid(rear_panel):
-        rear_panel.position.z = absf(rear_panel.position.z) - rear * 0.10
-        rear_panel.position.y = 0.79 - rear * 0.09
+        rear_panel.position = rear_panel_home + Vector3(0.0, -rear * 0.09, -rear * 0.10)
         rear_panel.rotation.x = -rear * 0.09
         rear_panel.scale.y = 1.0 - rear * 0.20
     if is_instance_valid(left_panel):
-        left_panel.position.x = -absf(left_panel.position.x) + left * 0.075
-        left_panel.position.y = 0.79 - left * 0.08
+        left_panel.position = left_panel_home + Vector3(left * 0.075, -left * 0.08, 0.0)
         left_panel.rotation.z = left * 0.08
         left_panel.scale.y = 1.0 - left * 0.18
     if is_instance_valid(right_panel):
-        right_panel.position.x = absf(right_panel.position.x) - right * 0.075
-        right_panel.position.y = 0.79 - right * 0.08
+        right_panel.position = right_panel_home + Vector3(-right * 0.075, -right * 0.08, 0.0)
         right_panel.rotation.z = -right * 0.08
         right_panel.scale.y = 1.0 - right * 0.18
 
@@ -748,22 +752,22 @@ func repair_vehicle() -> void:
     if is_instance_valid(rear_bumper):
         rear_bumper.position.z = -original_bumper_position.z
         rear_bumper.scale = Vector3.ONE
-    for panel in [front_panel, rear_panel, left_panel, right_panel]:
-        if is_instance_valid(panel):
-            panel.rotation = Vector3.ZERO
-            panel.scale = Vector3.ONE
     if is_instance_valid(front_panel):
-        front_panel.position.y = 0.79
-        front_panel.position.z = -absf(front_panel.position.z)
+        front_panel.position = front_panel_home
+        front_panel.rotation = Vector3.ZERO
+        front_panel.scale = Vector3.ONE
     if is_instance_valid(rear_panel):
-        rear_panel.position.y = 0.79
-        rear_panel.position.z = absf(rear_panel.position.z)
+        rear_panel.position = rear_panel_home
+        rear_panel.rotation = Vector3.ZERO
+        rear_panel.scale = Vector3.ONE
     if is_instance_valid(left_panel):
-        left_panel.position.y = 0.79
-        left_panel.position.x = -absf(left_panel.position.x)
+        left_panel.position = left_panel_home
+        left_panel.rotation = Vector3.ZERO
+        left_panel.scale = Vector3.ONE
     if is_instance_valid(right_panel):
-        right_panel.position.y = 0.79
-        right_panel.position.x = absf(right_panel.position.x)
+        right_panel.position = right_panel_home
+        right_panel.rotation = Vector3.ZERO
+        right_panel.scale = Vector3.ONE
     _refresh_damage_visuals()
 
 func _add_crash_scuff(local_normal: Vector3, impact_speed: float) -> void:
