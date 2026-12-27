@@ -603,7 +603,7 @@ func _physics_process(delta: float) -> void:
             var hit := get_slide_collision(collision_index)
             var collider := hit.get_collider()
             var impact_speed := maxf(0.0, -incoming_velocity.dot(hit.get_normal()))
-            var vehicle_hit := collider is Node and collider.is_in_group("drivable_vehicle")
+            var vehicle_hit: bool = collider is Node and collider.is_in_group("drivable_vehicle")
             var hard_world_hit := impact_speed > 9.0
             if (vehicle_hit and impact_speed > 4.0) or hard_world_hit:
                 take_damage(clampf(impact_speed * (2.0 if vehicle_hit else 1.15), 8.0, 42.0))
