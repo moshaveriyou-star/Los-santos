@@ -74,7 +74,8 @@ func _ready() -> void:
         {"style": "taxi", "position": Vector3(92.0, 0.05, -62.0), "rotation": 1.5708},
         {"style": "offroad", "position": Vector3(-92.0, 0.05, 62.0), "rotation": -1.5708},
         {"style": "delivery", "position": Vector3(104.0, 0.05, 2.0), "rotation": 3.14159},
-        {"style": "van", "position": Vector3(-104.0, 0.05, -2.0), "rotation": 0.0}
+        {"style": "van", "position": Vector3(-104.0, 0.05, -2.0), "rotation": 0.0},
+        {"style": "bus", "position": Vector3(-54.0, 0.05, 7.0), "rotation": 0.0}
     ]
     for spec in parked_specs:
         var parked := CharacterBody3D.new()
